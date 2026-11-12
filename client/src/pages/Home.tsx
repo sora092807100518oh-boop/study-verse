@@ -317,7 +317,7 @@ export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, el
   const totalSeconds = Math.max(0, (summary?.totalFocusSeconds ?? 0) + (running ? elapsed : 0));
   const totalHours = Math.floor(totalSeconds / 3600); const minutes = Math.floor((totalSeconds % 3600) / 60); const seconds = totalSeconds % 60;
   const totalFocusLabel = totalHours > 0 ? `${totalHours}h ${minutes}m ${seconds}s` : `${minutes}m ${seconds}s`;
-  const dashboard = trpc.learning.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000 });
+  const dashboard = trpc.learning.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000, refetchOnMount: "always" });
   const reviewCount = dashboard.data?.reviewWords.length ?? 0;
   const clearLongPress = () => { if (longPressTimer.current !== null) { window.clearTimeout(longPressTimer.current); longPressTimer.current = null; } };
   useEffect(() => { setLayout(current => normalizeHomeLayout(current, isPersonalUse)); }, [isPersonalUse]);
@@ -342,7 +342,7 @@ export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, el
     accuracy: wrapItem("accuracy", "metric", <button type="button" onClick={action(() => setSheet("trend"))}><small>正答率</small><strong>{summary?.retention ?? 0}<em>%</em></strong></button>),
     streak: wrapItem("streak", "metric", <button type="button" onClick={action(() => setSheet("calendar"))}><small>連続学習</small><strong>{summary?.streak ?? 0}<em>日</em></strong></button>),
     ai: wrapItem("ai", "feature", <button type="button" className="home-feature feature-ai" onPointerEnter={onPreloadAiSelect} onFocus={onPreloadAiSelect} onClick={openAiSelect}><span><BrainCircuit/></span><b>AIセレクト10</b></button>),
-    review: wrapItem("review", "feature", <button type="button" className="home-feature feature-review" disabled={!reviewCount} onClick={action(onOpenReview)}><span><RotateCcw/></span><b>単語カードの復習</b><i>{reviewCount}語</i></button>),
+    review: reviewCount > 0 ? wrapItem("review", "feature", <button type="button" className="home-feature feature-review" onClick={action(onOpenReview)}><span><RotateCcw/></span><b>単語カードの復習</b><i>{reviewCount}語</i></button>) : null,
     calendar: wrapItem("calendar", "feature", <button type="button" className="home-feature feature-calendar" aria-label="予定を開く" onClick={action(() => setSheet("calendar"))}><span><CalendarDays/></span><b>カレンダー</b></button>),
     trend: wrapItem("trend", "feature", <button type="button" className="home-feature feature-trend" aria-label="推移を開く" onClick={action(() => setSheet("trend"))}><span><Target/></span><b>学習の推移</b></button>),
     growth: wrapItem("growth", "feature", <button type="button" className="home-feature feature-growth" aria-label="育成を開く" onClick={action(() => setSheet("growth"))}><span><Sparkles/></span><b>モンスター</b></button>),

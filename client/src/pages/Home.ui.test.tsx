@@ -227,14 +227,18 @@ describe("学習プロフィール", () => {
 });
 
 describe("集中時間の即時表示", () => {
-  const props = { setPage: vi.fn(), onOpenReview: vi.fn(), onPreloadAiSelect: vi.fn(), timerDurationMinutes: 25, showTopTimer: true, onToggleTimer: vi.fn(), onResetTimer: vi.fn(), onDurationChange: vi.fn(), onShowTopTimerChange: vi.fn(), summary: { totalFocusSeconds: 0, retention: 0, streak: 0, records: 0 } };
+  const props = { setPage: vi.fn(), onOpenReview: vi.fn(), onPreloadAiSelect: vi.fn(), running: false, elapsed: 0, timerDurationMinutes: 25, showTopTimer: true, onToggleTimer: vi.fn(), onResetTimer: vi.fn(), onDurationChange: vi.fn(), onShowTopTimerChange: vi.fn(), summary: { totalFocusSeconds: 0, retention: 0, streak: 0, records: 0 } };
   it("あいさつ・誘導文を表示せず、学習状況とメニューの後にタイマーを置く", () => {
     const { container } = render(<HomeView {...props} displayName="テスト" running={false} elapsed={0}/>);
     expect(screen.queryByText(/こんにちは|えらぼう|選ぼう|小さな一歩/)).toBeNull();
     expect(container.querySelector(".home-reorder-grid")).toBeTruthy();
-    expect(Array.from(container.querySelectorAll("[data-home-item]")).map(node => node.getAttribute("data-home-item"))).toEqual(["focus", "accuracy", "streak", "ai", "review", "calendar", "trend", "growth", "mission", "timer", "online"]);
+    expect(Array.from(container.querySelectorAll("[data-home-item]")).map(node => node.getAttribute("data-home-item"))).toEqual(["focus", "accuracy", "streak", "ai", "calendar", "trend", "growth", "mission", "timer", "online"]);
     expect(screen.getByRole("button", { name: "予定を開く" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "育成を開く" })).toBeTruthy();
+  });
+  it("復習対象がないときはホームの復習タイルを表示しない", () => {
+    const { container } = render(<HomeView {...props} />);
+    expect(container.querySelector('[data-home-item="review"]')).toBeNull();
   });
   it("ホーム上で時間を直接選択し、別画面を開かず自由な時間も設定できる", () => {
     const onDurationChange = vi.fn();
@@ -307,7 +311,7 @@ describe("ホームの並び替え", () => {
     expect(screen.getByRole("status").textContent).toContain("並び替え中");
     expect(container.querySelector(".home-reorder-grid")?.classList.contains("is-editing")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "元に戻す" }));
-    expect(Array.from(container.querySelectorAll("[data-home-item]")).map(node => node.getAttribute("data-home-item"))).toEqual(DEFAULT_HOME_LAYOUT);
+    expect(Array.from(container.querySelectorAll("[data-home-item]")).map(node => node.getAttribute("data-home-item"))).toEqual(DEFAULT_HOME_LAYOUT.filter(id => id !== "review"));
     fireEvent.click(screen.getByRole("button", { name: "完了" }));
     expect(screen.queryByRole("status")).toBeNull();
   });
