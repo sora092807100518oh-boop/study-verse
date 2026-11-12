@@ -1768,6 +1768,41 @@ export async function saveMarketReview(userId: number, input: { marketItemId: nu
 }
 
 
+const STUDY_FACTS_SETTING_KEY = "studyverseStudyFacts";
+const DEFAULT_STUDY_FACTS = [
+  "短い時間でも、毎日続けると記憶が定着しやすくなります。",
+  "思い出せなかったカードほど、次の復習で大きな伸びしろになります。",
+  "答えを見る前に、まず数秒だけ思い出す時間を作ってみましょう。",
+  "学習の合間に少し休むと、集中力を保ちやすくなります。",
+  "覚えた単語を例文の中で使うと、意味を思い出す手がかりが増えます。",
+];
+export async function getStudyFacts() {
+  const db = await getDb();
+  if (!db) return DEFAULT_STUDY_FACTS;
+  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, STUDY_FACTS_SETTING_KEY)).limit(1);
+  if (!row[0]) return DEFAULT_STUDY_FACTS;
+  try {
+    const parsed = JSON.parse(row[0].value);
+    if (Array.isArray(parsed)) {
+      const facts = parsed.filter((item): item is string => typeof item === "string" && item.trim().length > 0).map(item => item.trim()).slice(0, 100);
+      return facts.length ? facts : DEFAULT_STUDY_FACTS;
+    }
+  } catch { /* use defaults */ }
+  return DEFAULT_STUDY_FACTS;
+}
+export async function saveStudyFacts(userId: number, facts: string[]) {
+  await requireGlobalAdmin(userId);
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const next = facts.map(item => item.trim()).filter(Boolean).slice(0, 100);
+  if (!next.length) throw new Error("STUDY_FACT_REQUIRED");
+  const value = JSON.stringify(next);
+  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, STUDY_FACTS_SETTING_KEY)).limit(1);
+  if (existing[0]) await db.update(siteSettings).set({ value }).where(eq(siteSettings.key, STUDY_FACTS_SETTING_KEY));
+  else await db.insert(siteSettings).values({ key: STUDY_FACTS_SETTING_KEY, value });
+  await writeActivity({ actorUserId: userId, category: "classroom", action: "site.study_facts_updated", details: `${next.length}件` });
+  return next;
+}
 const LOGIN_BACKGROUND_SETTING_KEY = "loginBackgroundUrl";
 const MAINTENANCE_SETTING_KEY = "studyverseMaintenance";
 

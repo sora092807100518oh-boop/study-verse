@@ -206,6 +206,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 .focus-custom { display: flex; gap: 6px; margin-top: 6px; }
 .focus-custom input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: var(--background); color: var(--home-ink); font-size: 16px; }
 .focus-custom button { flex-shrink: 0; border-radius: 10px; padding: 8px 10px; background: var(--muted); color: var(--foreground); font-size: 12px; font-weight: 700; }
+.timer-settings-trigger { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--border); border-radius: 12px; padding: 0 13px; background: var(--muted); color: var(--foreground); font-size: 12px; font-weight: 750; }
+.timer-settings-trigger svg { width: 20px; height: 20px; }
 .home-online-link { width: 100%; height: 100%; display: flex; min-height: 36px; align-items: center; gap: 8px; padding: 0 5px; color: var(--home-muted); text-align: left; font-size: 11px; font-weight: 650; }
 .home-online-link svg { width: 16px; height: 16px; }
 .home-online-link svg:last-child { width: 14px; margin-left: auto; }
@@ -222,6 +224,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 .timer-settings-actions button:first-child { background: #7864b5; color: white; }
 .timer-visibility { display: flex; min-height: 44px; align-items: center; gap: 8px; margin-top: 18px; color: var(--home-muted); font-size: 12px; }
 .timer-visibility input { width: 18px; height: 18px; accent-color: #7864b5; }
+.home-timer-controls:has(.focus-custom) { flex-wrap: wrap; }
+.home-timer-controls:has(.focus-custom) > .focus-duration-control { flex-basis: 100%; }
 .library-fab { position: fixed; z-index: 35; right: max(16px, calc((100vw - 740px) / 2 + 16px)); bottom: calc(var(--bottom-nav-height) + 16px); display: grid; width: 56px; height: 56px; place-items: center; border-radius: 19px; padding: 0; background: #303c54; color: #fff; box-shadow: 0 7px 22px rgba(33,43,65,.23); }
 .library-fab:disabled { opacity: .45; box-shadow: none; }
 .library-page, .cards-library { padding-bottom: calc(var(--bottom-nav-height) + 96px); }
