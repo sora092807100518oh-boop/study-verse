@@ -851,6 +851,7 @@ export async function uploadVocabularyWordImage(userId: number, vocabularyWordId
 export async function deleteVocabularyWord(userId: number, vocabularyWordId: number) {
   const { db, book, vocabularyWord } = await getVocabularyWordEditor(userId, vocabularyWordId);
   await db.delete(vocabularyWordNotes).where(eq(vocabularyWordNotes.wordId, vocabularyWordId));
+  await db.delete(studyRecords).where(eq(studyRecords.wordId, vocabularyWordId));
   await db.delete(vocabularyWords).where(eq(vocabularyWords.id, vocabularyWordId));
   await writeActivity({ actorUserId: userId, classroomId: book.classroomId ?? undefined, category: "classroom", action: "wordbook.word_deleted", details: vocabularyWord.front });
 }
@@ -920,7 +921,11 @@ export async function updateWordbook(userId: number, wordbookId: number, input: 
 export async function deleteWordbook(userId: number, wordbookId: number) {
   const { db, book } = await getWordbookEditor(userId, wordbookId);
   const wordIds = await db.select({ id: vocabularyWords.id }).from(vocabularyWords).where(eq(vocabularyWords.wordbookId, wordbookId));
-  if (wordIds.length) await db.delete(vocabularyWordNotes).where(inArray(vocabularyWordNotes.wordId, wordIds.map(word => word.id)));
+  if (wordIds.length) {
+    const ids = wordIds.map(word => word.id);
+    await db.delete(vocabularyWordNotes).where(inArray(vocabularyWordNotes.wordId, ids));
+    await db.delete(studyRecords).where(inArray(studyRecords.wordId, ids));
+  }
   await db.delete(vocabularyWords).where(eq(vocabularyWords.wordbookId, wordbookId));
   await db.delete(wordbooks).where(eq(wordbooks.id, wordbookId));
   await writeActivity({ actorUserId: userId, classroomId: book.classroomId ?? undefined, category: "classroom", action: "wordbook.deleted", details: book.title });
@@ -946,8 +951,13 @@ export async function listReviewWords(userId: number) {
   for (const record of records) if (record.wordId !== null && !latestByWord.has(record.wordId)) latestByWord.set(record.wordId, { isCorrect: record.isCorrect, practiceRating: record.practiceRating, answeredAt: record.answeredAt });
   const reviewIds = Array.from(latestByWord.entries()).filter(([, latest]) => !latest.isCorrect || latest.practiceRating === "review" || latest.practiceRating === "slow").map(([wordId]) => wordId);
   if (!reviewIds.length) return [];
-  const words = await db.select().from(vocabularyWords).where(inArray(vocabularyWords.id, reviewIds));
-  return words.map(word => ({ ...word, practiceRating: latestByWord.get(word.id)?.practiceRating ?? "review", missedAt: latestByWord.get(word.id)?.answeredAt ?? new Date(0) }));
+  const visibleBooks = await listVisibleWordbooks(userId);
+  const wordsById = new Map(visibleBooks.flatMap(book => book.words.map(word => [word.id, { ...word, wordbookId: book.id, wordbookTitle: book.title, subject: book.subject }] as const)));
+  return reviewIds.map(wordId => {
+    const word = wordsById.get(wordId);
+    if (!word) return null;
+    return { ...word, practiceRating: latestByWord.get(wordId)?.practiceRating ?? "review", missedAt: latestByWord.get(wordId)?.answeredAt ?? new Date(0) };
+  }).filter((word): word is NonNullable<typeof word> => Boolean(word));
 }
 
 export async function getLearningDashboard(userId: number) {

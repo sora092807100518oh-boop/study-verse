@@ -11,6 +11,7 @@ const hooks = vi.hoisted(() => ({
   setNotes: vi.fn(),
   reviewRefetch: vi.fn().mockResolvedValue(undefined),
   claimWordbook: vi.fn().mockResolvedValue({ receivedWordbookId: 303, alreadyClaimed: false }),
+  reviewWords: [] as Array<{ id: number; front: string; back: string; wordbookId: number; wordbookTitle: string }>,
 }));
 
 vi.mock("@/lib/trpc", () => ({
@@ -24,7 +25,7 @@ vi.mock("@/lib/trpc", () => ({
     },
     classroom: { recommendedTests: { list: { useQuery: () => ({ data: [{ id: 5, wordbookTitle: "配信教材", subject: "english", rangeStart: 2, rangeEnd: 2, questionCount: 1, deliveryType: "test", words: [{ id: 202, front: "gamma", back: "三番目", reading: null }] }] }) }, claimWordbook: { useMutation: () => ({ mutateAsync: hooks.claimWordbook, isPending: false }) } } },
     wordNotes: { list: { useQuery: () => ({ data: [] }) }, save: { useMutation: () => ({ mutateAsync: hooks.saveNote, isPending: false }) } },
-    learning: { review: { useQuery: () => ({ data: [], refetch: hooks.reviewRefetch }) }, dashboard: { useQuery: () => ({ data: { mistakeCounts: [], practiceRatings: [{ wordId: 101, rating: "instant" }, { wordId: 102, rating: "slow" }] }, refetch: hooks.reviewRefetch }) }, recordAnswer: { useMutation: () => ({ mutateAsync: hooks.recordAnswer }) } },
+    learning: { review: { useQuery: () => ({ data: hooks.reviewWords, refetch: hooks.reviewRefetch, isLoading: false }) }, dashboard: { useQuery: () => ({ data: { mistakeCounts: [], practiceRatings: [{ wordId: 101, rating: "instant" }, { wordId: 102, rating: "slow" }] }, refetch: hooks.reviewRefetch }) }, recordAnswer: { useMutation: () => ({ mutateAsync: hooks.recordAnswer }) } },
   },
 }));
 
@@ -34,7 +35,7 @@ import { CardsWorkspace } from "./CardsWorkspace";
 
 const books = { 英単語: [{ id: "local", name: "ローカル教材", words: [{ front: "local", back: "ローカル" }] }], 漢字: [] };
 
-afterEach(() => { cleanup(); window.localStorage.clear(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); window.localStorage.clear(); hooks.reviewWords = []; vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
 describe("保存学習セット方式の単語カード", () => {
   it("単語帳の範囲を学習セットとして保存できる", () => {
@@ -49,6 +50,17 @@ describe("保存学習セット方式の単語カード", () => {
     fireEvent.click(screen.getByRole("button", { name: /保存する/ }));
     expect(hooks.create).toHaveBeenCalledWith(expect.objectContaining({ wordbookId: 10, rangeStart: 1, rangeEnd: 2 }));
     scrollSpy.mockRestore();
+  });
+  it("ホームから開いた復習対象を単語帳ごとに分けて表示する", () => {
+    hooks.reviewWords = [
+      { id: 101, front: "alpha", back: "最初", wordbookId: 10, wordbookTitle: "英語第1章" },
+      { id: 102, front: "beta", back: "次", wordbookId: 10, wordbookTitle: "英語第1章" },
+      { id: 301, front: "学", back: "まなぶ", wordbookId: 11, wordbookTitle: "漢字第1章" },
+    ];
+    render(<CardsWorkspace books={books} initialReview />);
+    expect(screen.getByText("英語第1章の単語カードの復習")).toBeTruthy();
+    expect(screen.getByText("漢字第1章の単語カードの復習")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "練習" })).toHaveLength(2);
   });
   it("保存済みセットをタップすると練習を開始できる", () => {
     render(<CardsWorkspace books={books} />);

@@ -139,9 +139,15 @@ describe("OAuthログイン画面", () => {
     fireEvent.change(screen.getByPlaceholderText("例：STAR-2026"), { target: { value: "school-2026" } });
     fireEvent.click(screen.getByRole("button", { name: "Googleでログイン" }));
     expect(gateProps.onGoogleLogin).toHaveBeenCalledWith({ schoolId: "SCHOOL-2026" });
-    expect(screen.getByText("Googleの認証後、このStudyVerseへ戻ります。")).toBeTruthy();
+    expect(screen.getByText("認証画面へ移動しています。少しお待ちください。")).toBeTruthy();
   });
 
+  it("Googleログイン開始中は待機アニメーションと案内を表示する", () => {
+    render(<LoginGate {...gateProps} />);
+    fireEvent.click(screen.getByRole("button", { name: "Googleでログイン" }));
+    expect(screen.getByText("認証画面へ移動しています。少しお待ちください。")).toBeTruthy();
+    expect((screen.getByRole("button", { name: /ログイン画面を開いています/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
   it("OAuth後は学校IDがあれば学校へ、空欄なら個人利用へ進める", async () => {
     const onEnter = vi.fn().mockResolvedValue(undefined);
     const onPersonalEnter = vi.fn().mockResolvedValue(undefined);
