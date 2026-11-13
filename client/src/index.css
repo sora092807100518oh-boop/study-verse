@@ -543,3 +543,29 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 .session-restore-progress > div:nth-child(2) > div { border-radius: inherit; }
 .session-restore-progress > p { margin-top: .6rem; }
 @media (prefers-reduced-motion: reduce) { .session-restore-progress > div:nth-child(2) > div { transition: none; } }
+
+/* Restart login: compact, readable mobile-first account handoff. */
+.login-resume-panel { margin-top: 2rem; border: 1px solid rgba(126, 103, 211, .18); border-radius: 22px; padding: 1.15rem; background: rgba(248, 246, 255, .72); text-align: center; }
+.login-resume-icon { display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto .8rem; border-radius: 14px; background: #eee9ff; color: #755fc3; }
+.login-resume-panel h2 { margin-top: .45rem; color: #303852; font-size: 1.25rem; font-weight: 800; letter-spacing: -.04em; }
+.login-resume-panel > p:not(.eyebrow) { margin: .55rem auto 0; max-width: 28rem; color: #69738a; font-size: .78rem; line-height: 1.75; }
+.login-resume-button { margin-top: 1rem; }
+.dark .login-resume-panel { border-color: rgba(190, 172, 255, .22); background: rgba(29, 32, 57, .8); }
+.dark .login-resume-panel h2 { color: #f1efff; }
+.dark .login-resume-panel > p:not(.eyebrow) { color: #b7bdd1; }
+@media (max-width: 720px) {
+  .login-canvas { min-height: 100svh; }
+  .login-layout { display: flex; flex-direction: column; justify-content: flex-start; gap: 1rem; padding: max(1.25rem, env(safe-area-inset-top)) .9rem max(1rem, env(safe-area-inset-bottom)); }
+  .login-brand { display: block !important; width: 100%; text-align: center; }
+  .login-mark { width: 42px; height: 42px; margin: 0 auto .8rem; }
+  .login-brand .eyebrow { display: block !important; font-size: 8px; }
+  .login-brand h1 { margin-top: .45rem; font-size: clamp(1.9rem, 9vw, 2.65rem); line-height: 1.14; letter-spacing: -.075em; }
+  .login-form { width: 100%; padding: 1.15rem 1rem; border-radius: 24px; }
+  .login-form > div:first-child { align-items: flex-start; }
+  .login-form > div:first-child p:first-child { font-size: .95rem; }
+  .login-field { min-height: 46px; padding: .45rem 0; }
+  .login-field input { font-size: 1rem; }
+  .login-primary { min-height: 50px; font-size: .9rem; }
+  .login-links { flex-wrap: wrap; row-gap: .45rem; line-height: 1.6; }
+  .login-form > p:last-child { margin-top: 1.15rem; }
+}
