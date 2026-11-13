@@ -528,3 +528,18 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 /* Cover editors may float over the card and neighboring bookshelf items. */
 .library-item:has(.cover-style-popover), .set-item:has(.cover-style-popover) { z-index: 100; }
 .library-item:has(.cover-style-popover) .cover-style-popover, .set-item:has(.cover-style-popover) .cover-style-popover { z-index: 120; }
+
+/* Session restore: the tip is centered while the progress bar stays independent at the bottom. */
+.session-restore-screen { min-height: min(520px, 72vh); display: flex; flex-direction: column; justify-content: center; padding: 2rem 1.25rem 1.5rem; text-align: center; }
+.session-restore-screen > .flex { justify-content: center; }
+.session-restore-screen > .rounded-3xl { border: 0; background: transparent; padding: 1rem 0; }
+.session-restore-screen > .rounded-3xl p:first-child { font-size: 1rem; }
+.session-restore-screen > .rounded-3xl h2 { font-size: clamp(1.5rem, 5vw, 2.25rem); }
+.session-restore-screen > .rounded-3xl p:last-child { margin-inline: auto; max-width: 38rem; font-size: clamp(1rem, 2.5vw, 1.2rem); }
+.session-restore-screen > button { align-self: center; }
+.session-restore-progress { position: fixed; inset-inline: 1rem; bottom: max(1.25rem, env(safe-area-inset-bottom)); z-index: 5; }
+.session-restore-progress > div:first-child { max-width: 58rem; margin-inline: auto; }
+.session-restore-progress > div:nth-child(2) { height: 1.25rem; margin-top: .75rem; padding: 0; border-radius: 999px; background: rgba(255,255,255,.13); box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
+.session-restore-progress > div:nth-child(2) > div { border-radius: inherit; }
+.session-restore-progress > p { margin-top: .6rem; }
+@media (prefers-reduced-motion: reduce) { .session-restore-progress > div:nth-child(2) > div { transition: none; } }

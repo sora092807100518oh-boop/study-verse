@@ -127,7 +127,7 @@ export const appRouter = router({
   }),
   siteConfig: router({
     studyFacts: publicProcedure.query(() => getStudyFacts()),
-    saveStudyFacts: protectedProcedure.input(z.object({ facts: z.array(z.string().trim().min(1).max(300)).min(1).max(100) })).mutation(async ({ ctx, input }) => { try { return await saveStudyFacts(ctx.user.id, input.facts); } catch (error) { return toUserMessage(error); } }),
+    saveStudyFacts: protectedProcedure.input(z.object({ facts: z.array(z.object({ title: z.string().trim().max(100), content: z.string().trim().min(1).max(300) })).min(1).max(100) })).mutation(async ({ ctx, input }) => { try { return await saveStudyFacts(ctx.user.id, input.facts); } catch (error) { return toUserMessage(error); } }),
     loginBackground: publicProcedure.query(() => getLoginBackground()),
     maintenance: publicProcedure.query(() => getMaintenanceConfig()),
     uploadLoginBackground: protectedProcedure.input(z.object({ dataUrl: z.string().max(7_000_000) })).mutation(async ({ ctx, input }) => { try { return await uploadLoginBackground(ctx.user.id, input.dataUrl); } catch (error) { return toUserMessage(error); } }),

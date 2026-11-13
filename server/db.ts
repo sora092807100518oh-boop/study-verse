@@ -1770,13 +1770,14 @@ export async function saveMarketReview(userId: number, input: { marketItemId: nu
 
 const STUDY_FACTS_SETTING_KEY = "studyverseStudyFacts";
 const DEFAULT_STUDY_FACTS = [
-  "短い時間でも、毎日続けると記憶が定着しやすくなります。",
-  "思い出せなかったカードほど、次の復習で大きな伸びしろになります。",
-  "答えを見る前に、まず数秒だけ思い出す時間を作ってみましょう。",
-  "学習の合間に少し休むと、集中力を保ちやすくなります。",
-  "覚えた単語を例文の中で使うと、意味を思い出す手がかりが増えます。",
+  { title: "継続のコツ", content: "短い時間でも、毎日続けると記憶が定着しやすくなります。" },
+  { title: "復習のヒント", content: "思い出せなかったカードほど、次の復習で大きな伸びしろになります。" },
+  { title: "思い出す時間", content: "答えを見る前に、まず数秒だけ思い出す時間を作ってみましょう。" },
+  { title: "休憩も学習", content: "学習の合間に少し休むと、集中力を保ちやすくなります。" },
+  { title: "例文で覚える", content: "覚えた単語を例文の中で使うと、意味を思い出す手がかりが増えます。" },
 ];
-export async function getStudyFacts() {
+type StudyFact = { title: string; content: string };
+export async function getStudyFacts(): Promise<StudyFact[]> {
   const db = await getDb();
   if (!db) return DEFAULT_STUDY_FACTS;
   const row = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, STUDY_FACTS_SETTING_KEY)).limit(1);
@@ -1784,17 +1785,21 @@ export async function getStudyFacts() {
   try {
     const parsed = JSON.parse(row[0].value);
     if (Array.isArray(parsed)) {
-      const facts = parsed.filter((item): item is string => typeof item === "string" && item.trim().length > 0).map(item => item.trim()).slice(0, 100);
+      const facts = parsed.map((item): StudyFact | null => {
+        if (typeof item === "string" && item.trim()) return { title: "豆知識", content: item.trim() };
+        if (item && typeof item === "object" && typeof item.title === "string" && typeof item.content === "string" && item.content.trim()) return { title: item.title.trim() || "豆知識", content: item.content.trim() };
+        return null;
+      }).filter((item): item is StudyFact => Boolean(item)).slice(0, 100);
       return facts.length ? facts : DEFAULT_STUDY_FACTS;
     }
   } catch { /* use defaults */ }
   return DEFAULT_STUDY_FACTS;
 }
-export async function saveStudyFacts(userId: number, facts: string[]) {
+export async function saveStudyFacts(userId: number, facts: StudyFact[]) {
   await requireGlobalAdmin(userId);
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const next = facts.map(item => item.trim()).filter(Boolean).slice(0, 100);
+  const next = facts.map(item => ({ title: item.title.trim() || "豆知識", content: item.content.trim() })).filter(item => item.content).slice(0, 100);
   if (!next.length) throw new Error("STUDY_FACT_REQUIRED");
   const value = JSON.stringify(next);
   const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, STUDY_FACTS_SETTING_KEY)).limit(1);
