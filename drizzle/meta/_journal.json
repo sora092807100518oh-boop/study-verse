@@ -225,6 +225,20 @@
       "when": 1793743872003,
       "tag": "0031_thin_exiles",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "5",
+      "when": 1794540075883,
+      "tag": "0032_amazing_paper_doll",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "5",
+      "when": 1794540171788,
+      "tag": "0033_mushy_thunderball",
+      "breakpoints": true
     }
   ]
 }

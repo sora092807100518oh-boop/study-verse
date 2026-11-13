@@ -207,6 +207,7 @@ describe("学習プロフィール", () => {
     expect(screen.getByTestId("profile-username").textContent).toBe("学習者の名前");
     expect(screen.getByLabelText("プロフィール画像を変更")).toBeTruthy();
     expect(screen.getByAltText("プロフィール画像").getAttribute("src")).toBe("/manus-storage/profile-test.png");
+    expect(screen.queryByText(/^豆知識 (オフ|オン)$/)).toBeNull();
   });
 
   it("表示名保存時に親画面の保持コールバックへ最新値を渡す", async () => {

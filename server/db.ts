@@ -1789,7 +1789,7 @@ export async function getStudyFacts(): Promise<StudyFact[]> {
         if (typeof item === "string" && item.trim()) return { title: "豆知識", content: item.trim() };
         if (item && typeof item === "object" && typeof item.title === "string" && typeof item.content === "string" && item.content.trim()) return { title: item.title.trim() || "豆知識", content: item.content.trim() };
         return null;
-      }).filter((item): item is StudyFact => Boolean(item)).slice(0, 100);
+      }).filter((item): item is StudyFact => Boolean(item)).slice(0, 500);
       return facts.length ? facts : DEFAULT_STUDY_FACTS;
     }
   } catch { /* use defaults */ }
@@ -1799,7 +1799,7 @@ export async function saveStudyFacts(userId: number, facts: StudyFact[]) {
   await requireGlobalAdmin(userId);
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const next = facts.map(item => ({ title: item.title.trim() || "豆知識", content: item.content.trim() })).filter(item => item.content).slice(0, 100);
+  const next = facts.map(item => ({ title: item.title.trim() || "豆知識", content: item.content.trim() })).filter(item => item.content).slice(0, 500);
   if (!next.length) throw new Error("STUDY_FACT_REQUIRED");
   const value = JSON.stringify(next);
   const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, STUDY_FACTS_SETTING_KEY)).limit(1);

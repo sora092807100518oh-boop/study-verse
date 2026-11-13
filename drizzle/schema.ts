@@ -1,4 +1,4 @@
-import { boolean, int, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
+import { boolean, int, mediumtext, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
   id: int("id").autoincrement().primaryKey(),
@@ -15,7 +15,7 @@ export const users = mysqlTable("users", {
 
 export const siteSettings = mysqlTable("siteSettings", {
   key: varchar("key", { length: 120 }).primaryKey(),
-  value: varchar("value", { length: 255 }).notNull(),
+  value: mediumtext("value").notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
