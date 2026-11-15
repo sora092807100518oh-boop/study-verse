@@ -77,6 +77,7 @@ describe("先生IDによる教室限定管理", () => {
       monster: { stage: 1 },
     });
     await expect(teacherCaller.classroom.members.detail({ profileId: otherStudent.profileId })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(teacherCaller.classroom.members.grantCoins({ profileId: ownStudent.profileId, amount: 10 })).rejects.toMatchObject({ code: "FORBIDDEN" });
 
     await teacherCaller.teacherAdmin.logout();
     const loggedOut = await createContext({ req: request, res: response });

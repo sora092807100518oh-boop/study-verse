@@ -529,8 +529,10 @@ export async function createAnnouncement(userId: number, input: { title: string;
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const scope = await getAnnouncementManagementScope(userId);
+  const requestedCoins = Math.floor(input.grantCoins ?? 0);
+  if (!scope.isAdmin && requestedCoins > 0) throw new Error("SITE_ADMIN_REQUIRED");
   const classroomId = await resolveAnnouncementClassroomId(scope, input.visibility, input.classroomId);
-  const grantCoins = Math.max(0, Math.min(100000, Math.floor(input.grantCoins ?? 0)));
+  const grantCoins = Math.max(0, Math.min(100000, requestedCoins));
   const result = await db.insert(announcements).values({ classroomId, authorUserId: userId, title: input.title, body: input.body, visibility: input.visibility, grantCoins, scheduledAt: input.scheduledAt ?? null, expiresAt: input.expiresAt ?? null }).$returningId();
   await writeActivity({ actorUserId: userId, classroomId: classroomId ?? undefined, category: "classroom", action: "announcement.created", details: input.title });
   return result[0];
@@ -562,7 +564,7 @@ export async function grantCoinsToMember(actorUserId: number, profileId: number,
   const target = (await db.select({ profile: studentProfiles, classroom: classrooms }).from(studentProfiles).innerJoin(classrooms, eq(studentProfiles.classroomId, classrooms.id)).where(eq(studentProfiles.id, profileId)).limit(1))[0];
   if (!target || target.profile.classroomRole !== "student") throw new Error("MEMBER_NOT_FOUND");
   const account = (await db.select({ role: users.role }).from(users).where(eq(users.id, actorUserId)).limit(1))[0];
-  if (account?.role !== "admin") { const manager = await requireClassroomManager(actorUserId); if (manager.profile.classroomId !== target.profile.classroomId) throw new Error("MEMBER_DETAIL_FORBIDDEN"); }
+  if (account?.role !== "admin") throw new Error("SITE_ADMIN_REQUIRED");
   await db.transaction(async tx => {
     await tx.update(users).set({ marketCoins: sql`${users.marketCoins} + ${value}` }).where(eq(users.id, target.profile.userId));
     await tx.insert(marketCoinTransactions).values({ userId: target.profile.userId, counterpartyUserId: actorUserId, marketItemId: null, amount: value, type: "admin_grant", referenceKey: `admin-grant:${actorUserId}:${target.profile.userId}:${randomUUID()}` });

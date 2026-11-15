@@ -26,6 +26,7 @@ function toUserMessage(error: unknown): never {
   if (code === "INVALID_CLASSROOM_CODE") throw new TRPCError({ code: "BAD_REQUEST", message: "個人利用コードは英数字とハイフンの3〜32文字で入力してください。" });
   if (code === "CLASSROOM_CODE_ALREADY_USED") throw new TRPCError({ code: "CONFLICT", message: "そのコードは既存の教室で使用されています。" });
   if (code === "WORD_BOOK_NOT_FOUND" || code === "ANNOUNCEMENT_NOT_FOUND") throw new TRPCError({ code: "NOT_FOUND", message: "指定された情報が見つかりません。" });
+  if (code === "SITE_ADMIN_REQUIRED") throw new TRPCError({ code: "FORBIDDEN", message: "コイン配布は全体管理者のみ実行できます。" });
   if (code === "GLOBAL_MANAGER_REQUIRED") throw new TRPCError({ code: "FORBIDDEN", message: "この設定は全体管理者のみ変更できます。" });
   if (code === "CLASSROOM_MANAGER_REQUIRED") throw new TRPCError({ code: "FORBIDDEN", message: "この操作は先生または教室管理者のみが実行できます。" });
   if (code === "MEMBER_DETAIL_FORBIDDEN") throw new TRPCError({ code: "FORBIDDEN", message: "この利用者の詳細を閲覧する権限がありません。" });
