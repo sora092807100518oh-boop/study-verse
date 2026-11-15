@@ -311,6 +311,18 @@ describe("ホームの並び替え", () => {
     expect(moveHomeLayoutItem(["ai", "timer", "focus"], "timer", "ai")).toEqual(["timer", "ai", "focus"]);
     expect(moveHomeLayoutItem(["ai", "timer"], "missing" as never, "ai")).toEqual(["ai", "timer"]);
   });
+  it("長押し後に指を離しても編集状態を維持し、×または外側タップで解除できる", () => {
+    vi.useFakeTimers();
+    const { container } = render(<HomeView {...props} running={false} elapsed={0}/>);
+    const ai = container.querySelector<HTMLElement>('[data-home-item="ai"]')!;
+    fireEvent.pointerDown(ai, { pointerId: 8, pointerType: "touch", clientX: 32, clientY: 220 });
+    act(() => { vi.advanceTimersByTime(430); });
+    fireEvent.pointerUp(ai, { pointerId: 8, pointerType: "touch", clientX: 32, clientY: 220 });
+    expect(screen.getByRole("status").textContent).toContain("並び替え中");
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("status")).toBeNull();
+    vi.useRealTimers();
+  });
   it("長押しで編集状態へ入り、完了と元に戻すを操作できる", () => {
     vi.useFakeTimers();
     const { container } = render(<HomeView {...props} running={false} elapsed={0}/>);

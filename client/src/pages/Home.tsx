@@ -320,12 +320,30 @@ export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, el
   const dashboard = trpc.learning.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000, refetchOnMount: "always" });
   const reviewCount = dashboard.data?.reviewWords.length ?? 0;
   const clearLongPress = () => { if (longPressTimer.current !== null) { window.clearTimeout(longPressTimer.current); longPressTimer.current = null; } };
+  const exitReorderMode = () => { clearLongPress(); press.current = null; setDraggingId(null); setEditingLayout(false); suppressAction.current = false; };
   useEffect(() => { setLayout(current => normalizeHomeLayout(current, isPersonalUse)); }, [isPersonalUse]);
+  useEffect(() => {
+    if (!editingLayout) return;
+    const closeOnOutsideTap = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest(".home-reorder-grid") || target.closest(".home-layout-toolbar")) return;
+      exitReorderMode();
+    };
+    document.addEventListener("pointerdown", closeOnOutsideTap);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideTap);
+  }, [editingLayout]);
   useEffect(() => { try { window.localStorage.setItem(HOME_LAYOUT_STORAGE_KEY, JSON.stringify(layout)); } catch { /* browser storage is optional */ } }, [layout]);
   useEffect(() => () => clearLongPress(), []);
   const beginReorder = (id: HomeLayoutItemId, event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     clearLongPress(); const element = event.currentTarget; const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-home-item]")).map(tile => { const rect = tile.getBoundingClientRect(); return { id: tile.dataset.homeItem as HomeLayoutItemId, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }; }); press.current = { id, pointerId: event.pointerId, element, targets };
+    if (editingLayout) {
+      element.setPointerCapture?.(event.pointerId);
+      setDraggingId(id);
+      suppressAction.current = true;
+      return;
+    }
     longPressTimer.current = window.setTimeout(() => { element.setPointerCapture?.(event.pointerId); setEditingLayout(true); setDraggingId(id); suppressAction.current = true; if ("vibrate" in navigator) navigator.vibrate?.(12); }, 430);
   };
   const moveReorder = (event: React.PointerEvent<HTMLElement>) => {
@@ -333,7 +351,7 @@ export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, el
     const targets = press.current?.targets ?? []; const target = targets.filter(item => item.id !== id).reduce<{ id: HomeLayoutItemId; distance: number } | null>((closest, item) => { const distance = (item.x - event.clientX) ** 2 + (item.y - event.clientY) ** 2; return !closest || distance < closest.distance ? { id: item.id, distance } : closest; }, null)?.id;
     if (target) setLayout(current => moveHomeLayoutItem(current, id, target));
   };
-  const endReorder = (id: HomeLayoutItemId, event?: React.PointerEvent<HTMLDivElement>) => { clearLongPress(); if (draggingId === id) { if (event) moveReorder(event); setDraggingId(null); setEditingLayout(false); suppressAction.current = false; } else if (!editingLayout) { suppressAction.current = false; } press.current = null; };
+  const endReorder = (id: HomeLayoutItemId, event?: React.PointerEvent<HTMLDivElement>) => { clearLongPress(); if (draggingId === id) { if (event) moveReorder(event); try { event?.currentTarget.releasePointerCapture?.(event.pointerId); } catch { /* pointer capture may already be released */ } setDraggingId(null); } else if (!editingLayout) { suppressAction.current = false; } press.current = null; };
   const action = (callback: () => void) => () => { if (!editingLayout && !suppressAction.current) callback(); };
   const openAiSelect = action(() => { onPreloadAiSelect(); setPage("aiSelect"); });
   const wrapItem = (id: HomeLayoutItemId, kind: "metric" | "feature" | "timer" | "online", content: React.ReactNode) => <motion.div key={id} layout="position" transition={{ duration: .28, ease: [0.23, 1, 0.32, 1] }} data-home-item={id} className={`home-grid-item home-grid-item--${kind} ${draggingId === id ? "is-dragging" : ""}`} onPointerDown={event => beginReorder(id, event)} onPointerUp={event => endReorder(id, event)} onPointerCancel={() => endReorder(id)} onContextMenu={event => event.preventDefault()}>{content}</motion.div>;
@@ -352,7 +370,7 @@ export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, el
   };
   return <div className="home-board">
     <section className={`home-reorder-grid ${editingLayout ? "is-editing" : ""} ${isPersonalUse ? "is-personal" : ""}`} aria-label={editingLayout ? "ホームを並び替え中" : "ホームの学習メニュー"} onPointerMove={moveReorder}>{layout.map(id => itemMap[id])}</section>
-    {editingLayout && createPortal(<div className="home-layout-toolbar" role="status"><span>並び替え中</span><button type="button" onClick={() => { suppressAction.current = false; setDraggingId(null); setLayout(normalizeHomeLayout([], isPersonalUse)); }}>元に戻す</button><button type="button" className="done" onClick={() => { suppressAction.current = false; press.current = null; clearLongPress(); setDraggingId(null); setEditingLayout(false); }}>完了</button></div>, document.body)}
+    {editingLayout && createPortal(<div className="home-layout-toolbar" role="status"><span>並び替え中</span><button type="button" aria-label="並び替えを終了" onClick={exitReorderMode}>×</button><button type="button" onClick={() => { setDraggingId(null); setLayout(normalizeHomeLayout([], isPersonalUse)); }}>元に戻す</button><button type="button" className="done" onClick={exitReorderMode}>完了</button></div>, document.body)}
     {sheet && createPortal(<div className="home-sheet-backdrop" role="dialog" aria-modal="true" aria-label={sheet === "timer" ? "タイマー設定" : "ホームの詳細"} onClick={() => setSheet(null)}><motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="home-sheet" onClick={event => event.stopPropagation()}><button type="button" className="home-sheet-close" onClick={() => setSheet(null)} aria-label="閉じる"><X className="h-4 w-4"/></button>{sheet === "calendar" && <LearningCalendar/>}{sheet === "growth" && <MonsterGrowthPanel liveFocusSeconds={running ? elapsed : 0}/>} {sheet === "mission" && <MonsterMissionPanel/>}{sheet === "trend" && <LearningTrendChart liveFocusSeconds={running ? elapsed : 0}/>} {sheet === "timer" && <TimerCard running={running} elapsed={elapsed} durationMinutes={timerDurationMinutes} showTopTimer={showTopTimer} onToggle={onToggleTimer} onReset={onResetTimer} onDurationChange={onDurationChange} onShowTopTimerChange={onShowTopTimerChange}/>}</motion.section></div>, document.body)}
   </div>;
 }
@@ -641,8 +659,10 @@ function MaintenanceScreen({ imageUrl, onAdmin }: { imageUrl: string | null; onA
 
 function SessionRestoreScreen({ facts, onComplete }: { facts: Array<{ title: string; content: string }>; onComplete?: () => void }) {
   const [progress, setProgress] = useState(0);
-  const [fact] = useState(() => facts[Math.floor(Math.random() * Math.max(facts.length, 1))] ?? { title: "学習のヒント", content: "学習を続けることが、いちばんの近道です。" });
-  useEffect(() => { const started = Date.now(); const timer = window.setInterval(() => setProgress(Math.min(100, ((Date.now() - started) / 10000) * 100)), 80); const complete = window.setTimeout(() => onComplete?.(), 10000); return () => { window.clearInterval(timer); window.clearTimeout(complete); }; }, [onComplete]);
+  const fallbackFact = { title: "学習のヒント", content: "学習を続けることが、いちばんの近道です。" };
+  const [fact, setFact] = useState(() => facts[0] ?? fallbackFact);
+  useEffect(() => { if (facts.length) setFact(facts[Math.floor(Math.random() * facts.length)] ?? fallbackFact); }, [facts]);
+  useEffect(() => { const started = Date.now(); const timer = window.setInterval(() => setProgress(Math.min(100, ((Date.now() - started) / 4000) * 100)), 80); const complete = window.setTimeout(() => onComplete?.(), 4000); return () => { window.clearInterval(timer); window.clearTimeout(complete); }; }, [onComplete]);
   return <main className="sky-shell grid min-h-screen place-items-center px-5"><section className="session-restore-screen w-full max-w-3xl"><div className="flex items-center justify-between"><p className="eyebrow">getting ready</p><Loader2 className="h-5 w-5 animate-spin text-cyan-200" /></div><div className="mt-7 rounded-3xl border border-amber-200/20 bg-amber-200/[.07] p-7"><p className="text-sm font-bold tracking-[.14em] text-amber-200">豆知識</p><h2 className="mt-5 text-2xl font-extrabold tracking-tight text-amber-100">{fact.title}</h2><p className="mt-3 text-lg leading-9 text-slate-100">{fact.content}</p></div><div className="session-restore-progress"><div className="flex items-center justify-between"><p className="text-sm font-bold text-slate-300">準備しています</p><p className="font-mono text-sm text-cyan-100">{Math.round(progress)}%</p></div><div className="session-progress-track mt-3 h-5 w-full overflow-hidden rounded-full bg-white/10 p-1"><div className="h-full rounded-full bg-gradient-to-r from-cyan-300 via-sky-300 to-violet-300 transition-[width] duration-100" style={{ width: `${progress}%` }} /></div><p className="mt-3 text-center text-xs text-slate-400">完了すると学習画面へ進みます</p></div></section></main>;
 }
 export default function Home() {
@@ -652,7 +672,7 @@ export default function Home() {
   useEffect(()=>{ if(!entered || demoMode || !pinSession.data?.profile.userId)return; void presencePing.mutateAsync().catch(()=>undefined); const id=window.setInterval(()=>void presencePing.mutateAsync().catch(()=>undefined),30_000); return()=>window.clearInterval(id); },[entered,demoMode,pinSession.data?.profile.userId]);
   useEffect(()=>{ if(siteAdminSession.data){setEntered(true);setPage("admin");} },[siteAdminSession.data]);
   useEffect(()=>{ if(teacherAdminSession.data){setTeacherView(teacherAdminSession.data.teacher);setEntered(true);setPage("admin");} },[teacherAdminSession.data]);
-  useEffect(()=>{ if(preview || pinSession.isLoading || siteAdminSession.isLoading || teacherAdminSession.isLoading || oauthUser.isLoading)return; if(pinSession.data){setAuthResolved(true);return;} const wait=Math.max(0,10000-(Date.now()-restoreStartedAt)); const id=window.setTimeout(()=>setAuthResolved(true),wait); return()=>window.clearTimeout(id); },[preview,pinSession.isLoading,pinSession.data,siteAdminSession.isLoading,teacherAdminSession.isLoading,oauthUser.isLoading,restoreStartedAt]);
+  useEffect(()=>{ if(preview || pinSession.isLoading || siteAdminSession.isLoading || teacherAdminSession.isLoading || oauthUser.isLoading)return; if(pinSession.data){setAuthResolved(true);return;} const wait=Math.max(0,4000-(Date.now()-restoreStartedAt)); const id=window.setTimeout(()=>setAuthResolved(true),wait); return()=>window.clearTimeout(id); },[preview,pinSession.isLoading,pinSession.data,siteAdminSession.isLoading,teacherAdminSession.isLoading,oauthUser.isLoading,restoreStartedAt]);
   useEffect(()=>{ window.localStorage.setItem("studyverse-timer-minutes", String(timerDurationMinutes)); },[timerDurationMinutes]);
   useEffect(()=>{ window.localStorage.setItem("studyverse-show-top-timer", String(showTopTimer)); },[showTopTimer]);
   const pendingFocusKey = "studyverse-pending-focus-session";
