@@ -664,7 +664,25 @@ async function decorateRecommendedTests(rows: Array<typeof recommendedTests.$inf
     const book = (await db.select().from(wordbooks).where(eq(wordbooks.id, item.wordbookId)).limit(1))[0];
     if (!book) return null;
     const words = await db.select().from(vocabularyWords).where(eq(vocabularyWords.wordbookId, item.wordbookId)).orderBy(vocabularyWords.id);
-    return { ...item, wordbookTitle: book.title, subject: book.subject, words: words.slice(item.rangeStart - 1, item.rangeEnd) };
+    const ranged = words.slice(item.rangeStart - 1, item.rangeEnd);
+    const shuffled = [...ranged];
+    let seed = (item.id * 1103515245 + 12345) >>> 0;
+    for (let i = shuffled.length - 1; i > 0; i -= 1) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const j = seed % (i + 1);
+      [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
+    }
+    const selectedWords = item.questionCount < ranged.length ? shuffled.slice(0, item.questionCount) : ranged;
+    const records = await db.select({ userId: studyRecords.userId, userName: users.name, isCorrect: studyRecords.isCorrect }).from(studyRecords).leftJoin(users, eq(users.id, studyRecords.userId)).where(and(eq(studyRecords.recommendedTestId, item.id), eq(studyRecords.mode, "test")));
+    const attemptMap = new Map<number, { userId: number; userName: string | null; correct: number; total: number }>();
+    for (const record of records) {
+      const current = attemptMap.get(record.userId) ?? { userId: record.userId, userName: record.userName, correct: 0, total: 0 };
+      current.total += 1;
+      if (record.isCorrect) current.correct += 1;
+      attemptMap.set(record.userId, current);
+    }
+    const attempts = Array.from(attemptMap.values()).map(attempt => ({ ...attempt, accuracy: attempt.total ? Math.round((attempt.correct / attempt.total) * 100) : 0 }));
+    return { ...item, wordbookTitle: book.title, subject: book.subject, words: selectedWords, randomized: item.questionCount < ranged.length, attempts };
   })).then(items => items.filter((item): item is NonNullable<typeof item> => Boolean(item)));
 }
 
@@ -935,13 +953,13 @@ export async function deleteWordbook(userId: number, wordbookId: number) {
 
 export type PracticeRating = "known" | "review" | "instant" | "slow";
 
-export async function recordLearningResult(userId: number, input: { wordId?: number; mode: "practice" | "test" | "journal" | "ai_select"; isCorrect: boolean; practiceRating?: PracticeRating }) {
+export async function recordLearningResult(userId: number, input: { wordId?: number; mode: "practice" | "test" | "journal" | "ai_select"; isCorrect: boolean; practiceRating?: PracticeRating; recommendedTestId?: number }) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const profile = await getProfile(userId);
   if (!profile) throw new Error("CLASSROOM_REQUIRED");
   const practiceRating = input.practiceRating ?? (input.isCorrect ? "known" : "review");
-  await db.insert(studyRecords).values({ userId, classroomId: profile.profile.classroomId, wordId: input.wordId ?? null, mode: input.mode, isCorrect: input.isCorrect, practiceRating });
+  await db.insert(studyRecords).values({ userId, classroomId: profile.profile.classroomId, wordId: input.wordId ?? null, mode: input.mode, isCorrect: input.isCorrect, practiceRating, recommendedTestId: input.recommendedTestId ?? null });
   await writeActivity({ actorUserId: userId, classroomId: profile.profile.classroomId, category: "learning", action: `answer.${input.mode}`, details: input.isCorrect ? "correct" : "review" });
 }
 

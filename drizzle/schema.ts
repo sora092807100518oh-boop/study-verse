@@ -180,6 +180,7 @@ export const studyRecords = mysqlTable("studyRecords", {
   mode: mysqlEnum("mode", ["practice", "test", "journal", "ai_select"]).notNull(),
   isCorrect: boolean("isCorrect").notNull(),
   practiceRating: mysqlEnum("practiceRating", ["known", "review", "instant", "slow"]).default("known").notNull(),
+  recommendedTestId: int("recommendedTestId"),
   answeredAt: timestamp("answeredAt").defaultNow().notNull(),
 });
 

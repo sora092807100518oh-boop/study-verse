@@ -1,0 +1,1 @@
+ALTER TABLE `studyRecords` ADD `recommendedTestId` int;
