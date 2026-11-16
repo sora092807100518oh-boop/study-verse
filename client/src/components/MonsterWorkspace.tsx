@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import { Check, Crown, Gift, History, Package } from "lucide-react";
+import { Check, Crown, Gift, History, Package, X } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 
@@ -46,9 +46,9 @@ export function MonsterGrowthPanel({ liveFocusSeconds = 0 }: { liveFocusSeconds?
   return <section className="monster-growth-panel relative min-h-[342px] overflow-hidden rounded-[28px] border border-amber-100/25 bg-[#243b2d] p-4 shadow-[0_20px_55px_rgba(4,10,28,.35)]" style={background.data?.imageUrl ? { backgroundImage: `url("${background.data.imageUrl}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
     <div className="absolute inset-0 bg-gradient-to-r from-[#132718]/90 via-[#1d3827]/58 to-[#1a2116]/28" />
     <div className="relative flex min-h-[310px] flex-col">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div><p className="eyebrow text-amber-100">monster garden</p><h2 className="mt-1 text-xl font-bold text-white">モンスター育成</h2><p className="mt-1 text-xs text-emerald-50">20時間ごとに1進化。ミッションポイントは1分として成長を後押しします。</p></div>
-        <div className="flex shrink-0 gap-2"><button onClick={() => void dashboard.refetch()} className="rounded-xl border border-white/25 bg-slate-950/35 px-3 py-2 text-xs font-bold text-white backdrop-blur-sm">更新</button><button onClick={() => setHistoryOpen(value => !value)} className="rounded-xl border border-white/25 bg-slate-950/35 px-3 py-2 text-xs font-bold text-white backdrop-blur-sm"><History className="mr-1 inline h-3.5 w-3.5" />育成履歴</button></div>
+        <div className="flex w-full shrink-0 justify-end gap-2 sm:w-auto"><button onClick={() => void dashboard.refetch()} className="rounded-xl border border-white/25 bg-slate-950/35 px-3 py-2 text-xs font-bold text-white backdrop-blur-sm">更新</button><button onClick={() => setHistoryOpen(value => !value)} className="rounded-xl border border-white/25 bg-slate-950/35 px-3 py-2 text-xs font-bold text-white backdrop-blur-sm"><History className="mr-1 inline h-3.5 w-3.5" />育成履歴</button></div>
       </div>
       {data.allThreeCompleted && <div aria-label="3種類育成達成記章" className="mt-3 flex items-center gap-2 self-start rounded-xl border border-amber-100/25 bg-slate-950/45 px-2.5 py-1.5 text-[10px] font-bold text-amber-50 backdrop-blur-sm"><Crown className="h-3.5 w-3.5 text-amber-200"/><span>3種育成達成</span><span className="flex -space-x-1.5">{ACHIEVEMENT_BADGES.map((badge, index) => <img key={badge} src={badge} alt={`達成記章 ${index + 1}`} className="h-6 w-6 rounded-full border border-amber-100/50 bg-white/10 object-contain"/>)}</span></div>}
       <div className="mt-4 grid flex-1 grid-cols-[1fr_minmax(110px,38%)] gap-4">
@@ -65,7 +65,7 @@ export function MonsterGrowthPanel({ liveFocusSeconds = 0 }: { liveFocusSeconds?
         {isCycleReady ? <div className="mt-3"><p className="text-xs leading-5 text-amber-50">3種類の育成を完走しました。周回では卵1、卵2、卵3の順で再育成します。</p><button disabled={startNew.isPending} onClick={() => void beginNew()} className="mt-3 w-full rounded-xl bg-amber-200 px-3 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-60">{selectedEgg === "1" ? "もう一度始める（卵1）" : `次に卵${selectedEgg}を育てる`}</button></div> : availableEggs.length ? <div className="mt-3 flex gap-2"><select value={selectedEgg} onChange={event => setEggChoice(event.target.value)} className="min-w-0 flex-1 rounded-xl border border-white/20 bg-slate-950/70 px-3 py-2 text-xs text-white">{availableEggs.map(egg => <option key={egg.id} value={egg.eggNumber}>卵 {egg.eggNumber}</option>)}</select><button disabled={startNew.isPending} onClick={() => void beginNew()} className="rounded-xl bg-amber-200 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-60">新しいモンスターを育てる</button></div> : <p className="mt-2 text-xs leading-5 text-slate-200">持ち物の卵を獲得すると、新しいモンスターを育てられます。</p>}
       </div>}
       {historyOpen && <div className="mt-4 rounded-2xl border border-white/18 bg-slate-950/65 p-3 backdrop-blur-md">
-        <div className="flex items-center justify-between"><p className="text-sm font-bold text-white">今まで育てたモンスター</p><span className="text-xs text-amber-100">持ち物：卵 {availableEggs.length}個</span></div>
+        <div className="flex items-start justify-between gap-3"><p className="min-w-0 text-sm font-bold text-white">今まで育てたモンスター</p><div className="flex shrink-0 items-center gap-2"><span className="text-xs text-amber-100">持ち物：卵 {availableEggs.length}個</span><button type="button" onClick={() => setHistoryOpen(false)} aria-label="育成履歴を閉じる" className="grid h-7 w-7 place-items-center rounded-lg border border-white/20 bg-white/10 text-white"><X className="h-3.5 w-3.5" /></button></div></div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{data.history.map(profile => <div key={profile.id} className="rounded-xl bg-white/8 p-2"><div className="h-16"><MonsterArtwork images={data.images} eggNumber={profile.eggNumber} stage={profile.progression.stage} /></div><p className="mt-2 text-xs font-bold text-white">卵{profile.eggNumber}・進化{profile.progression.stage}</p><p className="mt-1 text-[10px] text-slate-300">{profile.active ? "現在育てている" : "育成済み"}</p></div>)}</div>
       </div>}
     </div>
