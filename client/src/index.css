@@ -581,3 +581,29 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 .focus-custom { min-width: 0; max-width: 100%; }
 .focus-custom input, .focus-custom button { min-width: 0; }
 @media (max-width: 430px) { .home-timer-controls > .focus-duration-control { flex-basis: 100%; } .home-timer-controls output { margin-left: auto; } .home-timer-toggle { padding-inline: 10px; } }
+
+/* Compact controls: the start button remains fixed while custom duration uses the selector's second half. */
+.home-timer-heading > button.timer-settings-trigger { display: inline-flex; margin: 0 0 0 auto; width: auto; height: 36px; min-height: 36px; }
+.home-timer-controls { flex-wrap: nowrap !important; align-items: center; }
+.home-timer-controls > .focus-duration-control { flex: 1 1 auto; min-width: 0; }
+.focus-duration-control.is-custom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; }
+.focus-duration-control.is-custom .focus-custom { display: flex; min-width: 0; gap: 6px; margin-top: 0; }
+.focus-duration-control.is-custom .focus-custom input { min-width: 0; width: 100%; }
+.focus-duration-control.is-custom .focus-custom button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0 7px; font-size: 11px; }
+.focus-duration-control.is-custom .focus-duration-select { min-width: 0; }
+.focus-duration-control.is-custom .focus-duration-select select { padding-left: 9px; padding-right: 25px; font-size: 12px; }
+.home-timer-controls output { flex: 0 0 auto; }
+.home-timer-toggle { flex: 0 0 auto; min-width: 76px; }
+.timer-settings-panel .focus-duration-control.is-custom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.timer-settings-panel .focus-duration-control.is-custom .focus-custom button { display: inline-flex; }
+.ai-select-hero { box-shadow: 0 12px 30px rgba(57, 42, 102, .14); }
+.ai-select-panel { border-color: rgba(149, 130, 219, .16); }
+.market-header { box-shadow: 0 12px 28px rgba(23, 35, 64, .12); }
+.market-tabs { margin-top: -2px; }
+.market-filter { border-color: rgba(120, 150, 183, .14); }
+@media (max-width: 430px) {
+  .home-timer-controls { gap: 6px; }
+  .home-timer-controls output { font-size: 14px; }
+  .home-timer-toggle { min-width: 68px; padding-inline: 8px; }
+  .focus-duration-control.is-custom { gap: 4px; }
+}
