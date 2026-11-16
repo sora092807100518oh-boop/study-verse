@@ -253,6 +253,13 @@
       "when": 1794757430071,
       "tag": "0035_friendly_amazoness",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "5",
+      "when": 1794789867875,
+      "tag": "0036_omniscient_lethal_legion",
+      "breakpoints": true
     }
   ]
 }

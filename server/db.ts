@@ -1638,11 +1638,12 @@ export async function acceptMarketTerm(userId: number, termId: number) {
 }
 
 async function decorateMarketItem(userId: number, item: typeof marketItems.$inferSelect, db: NonNullable<Awaited<ReturnType<typeof getDb>>>) {
-  const [source, reviews, download, downloadTotal] = await Promise.all([
+  const [source, reviews, download, downloadTotal, previewWords] = await Promise.all([
     db.select({ title: wordbooks.title, subject: wordbooks.subject }).from(wordbooks).where(eq(wordbooks.id, item.wordbookId)).limit(1),
     db.select({ stars: marketReviews.stars, userId: marketReviews.userId }).from(marketReviews).where(eq(marketReviews.marketItemId, item.id)),
     db.select({ id: marketDownloads.id }).from(marketDownloads).where(and(eq(marketDownloads.marketItemId, item.id), eq(marketDownloads.userId, userId))).limit(1),
     db.select({ count: count() }).from(marketDownloads).where(eq(marketDownloads.marketItemId, item.id)),
+    db.select({ id: vocabularyWords.id, front: vocabularyWords.front, back: vocabularyWords.back, exampleSentence: vocabularyWords.exampleSentence, exampleTranslation: vocabularyWords.exampleTranslation }).from(vocabularyWords).where(eq(vocabularyWords.wordbookId, item.wordbookId)).orderBy(vocabularyWords.id).limit(5),
   ]);
   const averageStars = reviews.length ? Math.round((reviews.reduce((sum, review) => sum + review.stars, 0) / reviews.length) * 10) / 10 : 0;
   const ownReview = reviews.find(review => review.userId === userId)?.stars ?? null;
@@ -1650,7 +1651,7 @@ async function decorateMarketItem(userId: number, item: typeof marketItems.$infe
   const isFreeNow = Boolean(item.freeFrom && item.freeUntil && now >= item.freeFrom && now <= item.freeUntil);
   const isSaleNow = item.salePrice !== null && item.salePrice >= 0 && item.salePrice < item.price;
   const currentPrice = isFreeNow ? 0 : isSaleNow ? item.salePrice : item.price;
-  return { ...item, sourceTitle: source[0]?.title ?? item.name, subject: source[0]?.subject ?? "english", reviewCount: reviews.length, averageStars, downloadCount: Number(downloadTotal[0]?.count ?? 0), downloaded: Boolean(download[0]), ownReview, isOwner: item.ownerUserId === userId, isFreeNow, isSaleNow, currentPrice, publishedAt: item.reviewedAt };
+  return { ...item, previewWords, sourceTitle: source[0]?.title ?? item.name, subject: source[0]?.subject ?? "english", reviewCount: reviews.length, averageStars, downloadCount: Number(downloadTotal[0]?.count ?? 0), downloaded: Boolean(download[0]), ownReview, isOwner: item.ownerUserId === userId, isFreeNow, isSaleNow, currentPrice, publishedAt: item.reviewedAt };
 }
 
 export async function listMarketItems(userId: number) {
@@ -1672,7 +1673,7 @@ export async function listMarketRankingItems(userId: number) {
     return { ...item, rank: sameAsPrevious ? index : index + 1 };
   });
 }
-export async function submitMarketItem(userId: number, input: { wordbookId: number; name: string; price: number; dataUrl: string; targetGrade?: string; difficulty?: string; catalogWordCount?: number }) {
+export async function submitMarketItem(userId: number, input: { wordbookId: number; name: string; price: number; dataUrl: string; targetGrade?: string; difficulty?: string; catalogWordCount?: number; description?: string }) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const source = await db.select().from(wordbooks).where(and(eq(wordbooks.id, input.wordbookId), eq(wordbooks.ownerUserId, userId), eq(wordbooks.visibility, "private"))).limit(1);
@@ -1688,7 +1689,7 @@ export async function submitMarketItem(userId: number, input: { wordbookId: numb
   if (!buffer.length || buffer.length > 5_000_000) throw new Error("MARKET_IMAGE_INVALID");
   const extension = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
   const uploaded = await storagePut(`market/${userId}/${randomUUID()}.${extension}`, buffer, contentType);
-  const inserted = await db.insert(marketItems).values({ ownerUserId: userId, wordbookId: input.wordbookId, name: input.name.trim(), imageUrl: uploaded.url, price: input.price, status: "pending", targetGrade: input.targetGrade?.trim() || null, difficulty: input.difficulty?.trim() || null, catalogWordCount: input.catalogWordCount ?? null }).$returningId();
+  const inserted = await db.insert(marketItems).values({ ownerUserId: userId, wordbookId: input.wordbookId, name: input.name.trim(), imageUrl: uploaded.url, price: input.price, status: "pending", targetGrade: input.targetGrade?.trim() || null, difficulty: input.difficulty?.trim() || null, catalogWordCount: input.catalogWordCount ?? null, description: input.description?.trim() || null }).$returningId();
   await writeActivity({ actorUserId: userId, category: "classroom", action: "market.submitted", details: input.name.trim() });
   return { id: inserted[0]?.id, status: "pending" as const };
 }
@@ -1742,7 +1743,10 @@ export async function listMarketReports(userId: number) {
   const rows = await db.select({ report: marketReports, marketName: marketItems.name, reporterName: users.name, reporterEmail: users.email }).from(marketReports).innerJoin(marketItems, eq(marketReports.marketItemId, marketItems.id)).innerJoin(users, eq(marketReports.reporterUserId, users.id)).orderBy(desc(marketReports.createdAt));
   const owners = await db.select({ id: users.id, name: users.name, email: users.email }).from(users);
   const ownerMap = new Map(owners.map(owner => [owner.id, owner]));
-  return rows.map(row => ({ ...row.report, marketName: row.marketName, reporter: { name: row.reporterName, email: row.reporterEmail }, owner: ownerMap.get(row.report.ownerUserId) ?? { name: null, email: null } }));
+  const reportUserIds = Array.from(new Set(rows.flatMap(row => [row.report.reporterUserId, row.report.ownerUserId])));
+  const reportLearning = new Map<number, Awaited<ReturnType<typeof getLearningSummary>>>();
+  await Promise.all(reportUserIds.map(async id => { reportLearning.set(id, await getLearningSummary(id)); }));
+  return rows.map(row => ({ ...row.report, marketName: row.marketName, reporter: { id: row.report.reporterUserId, name: row.reporterName, email: row.reporterEmail, learning: reportLearning.get(row.report.reporterUserId) ?? { totalFocusSeconds: 0, retention: 0, streak: 0, records: 0 } }, owner: { ...(ownerMap.get(row.report.ownerUserId) ?? { id: row.report.ownerUserId, name: null, email: null }), learning: reportLearning.get(row.report.ownerUserId) ?? { totalFocusSeconds: 0, retention: 0, streak: 0, records: 0 } } }));
 }
 
 export async function deleteMarketItem(userId: number, marketItemId: number) {

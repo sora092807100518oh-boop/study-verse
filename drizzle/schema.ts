@@ -277,6 +277,7 @@ export const marketItems = mysqlTable("marketItems", {
   targetGrade: varchar("targetGrade", { length: 120 }),
   difficulty: varchar("difficulty", { length: 80 }),
   catalogWordCount: int("catalogWordCount"),
+  description: varchar("description", { length: 100 }),
   reviewedAt: timestamp("reviewedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

@@ -573,3 +573,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 .resume-fade-overlay { position: fixed; inset: 0; z-index: 100; pointer-events: none; background: #080e21; animation: resume-fade-out .65s ease-out forwards; }
 @keyframes resume-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .resume-fade-overlay { animation-duration: .01ms; } }
+
+/* Keep the compact home timer inside its tile when online status is present. */
+.home-timer-dock, .home-timer-controls, .focus-duration-control { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.home-timer-controls { flex-wrap: wrap; }
+.home-timer-controls > .focus-duration-control { flex: 1 1 180px; }
+.focus-custom { min-width: 0; max-width: 100%; }
+.focus-custom input, .focus-custom button { min-width: 0; }
+@media (max-width: 430px) { .home-timer-controls > .focus-duration-control { flex-basis: 100%; } .home-timer-controls output { margin-left: auto; } .home-timer-toggle { padding-inline: 10px; } }
