@@ -100,13 +100,13 @@ export async function createTeacherAdminSession(teacherId: number) {
   const classroom = (await db.select().from(classrooms).where(eq(classrooms.teacherUserId, teacherId)).limit(1))[0];
   if (!classroom) throw new Error("TEACHER_ID_NOT_FOUND");
   const teacherOpenId = `teacher-admin:${teacherId}`;
-  await db.insert(users).values({ openId: teacherOpenId, name: `先生 #${teacherId}`, loginMethod: "teacher-id", role: "user", lastSignedIn: new Date() }).onDuplicateKeyUpdate({ set: { name: `先生 #${teacherId}`, lastSignedIn: new Date() } });
+  await db.insert(users).values({ openId: teacherOpenId, name: "先生", loginMethod: "teacher-id", role: "user", lastSignedIn: new Date() }).onDuplicateKeyUpdate({ set: { name: "先生", lastSignedIn: new Date() } });
   const user = await getUserByOpenId(teacherOpenId);
   if (!user) throw new Error("TEACHER_SESSION_UNAVAILABLE");
   const profile = (await db.select().from(studentProfiles).where(and(eq(studentProfiles.userId, user.id), eq(studentProfiles.classroomId, classroom.id))).limit(1))[0];
   if (!profile) {
     const internalPin = `teacher:${teacherId}:${randomUUID()}`;
-    await db.insert(studentProfiles).values({ userId: user.id, classroomId: classroom.id, pinHash: await hashPin(internalPin), pinLookupHash: `teacher-session:${teacherId}`, displayName: `先生 #${teacherId}`, classroomRole: "teacher" });
+    await db.insert(studentProfiles).values({ userId: user.id, classroomId: classroom.id, pinHash: await hashPin(internalPin), pinLookupHash: `teacher-session:${teacherId}`, displayName: "先生", classroomRole: "teacher" });
   }
   const token = createTeacherAdminSessionToken();
   const expiresAt = new Date(Date.now() + TEACHER_ADMIN_SESSION_TTL_MS);
