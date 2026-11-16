@@ -2,7 +2,7 @@ import { and, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql
 import { randomUUID } from "node:crypto";
 import { drizzle } from "drizzle-orm/mysql2";
 import webpush from "web-push";
-import { activityLogs, announcementCoinClaims, announcements, calendarEvents, classrooms, focusSessions, InsertUser, journalEntries, marketCoinTransactions, marketCoinTransfers, marketDownloads, marketItems, marketReviews, marketTermConsents, marketTerms, monsterEggs, monsterImageSettings, monsterMissionClaims, monsterProfiles, oauthClassroomApplications, pinLoginAttempts, pinSessions, recommendedTestClaims, recommendedTests, revivalDays, savedStudySets, siteAdminSessions, siteSettings, smartNotificationSettings, smartNotificationSubscriptions, studentProfiles, studyRecords, teacherAdminSessions, users, vocabularyWordNotes, vocabularyWords, wordbooks } from "../drizzle/schema";
+import { activityLogs, announcementCoinClaims, announcements, calendarEvents, classrooms, focusSessions, InsertUser, journalEntries, marketCoinTransactions, marketCoinTransfers, marketDownloads, marketItems, marketReports, marketReviews, marketTermConsents, marketTerms, monsterEggs, monsterImageSettings, monsterMissionClaims, monsterProfiles, oauthClassroomApplications, pinLoginAttempts, pinSessions, recommendedTestClaims, recommendedTests, revivalDays, savedStudySets, siteAdminSessions, siteSettings, smartNotificationSettings, smartNotificationSubscriptions, studentProfiles, studyRecords, teacherAdminSessions, users, vocabularyWordNotes, vocabularyWords, wordbooks } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { createSessionToken, getAttemptKeyHash, getPinLookupHash, getSessionTokenHash, hashPin, verifyPin } from "./pin-auth";
 import { canManageClassroom, canPublishGlobally } from "./classroom-permissions";
@@ -1650,7 +1650,7 @@ async function decorateMarketItem(userId: number, item: typeof marketItems.$infe
   const isFreeNow = Boolean(item.freeFrom && item.freeUntil && now >= item.freeFrom && now <= item.freeUntil);
   const isSaleNow = item.salePrice !== null && item.salePrice >= 0 && item.salePrice < item.price;
   const currentPrice = isFreeNow ? 0 : isSaleNow ? item.salePrice : item.price;
-  return { ...item, sourceTitle: source[0]?.title ?? item.name, subject: source[0]?.subject ?? "english", reviewCount: reviews.length, averageStars, downloadCount: Number(downloadTotal[0]?.count ?? 0), downloaded: Boolean(download[0]), ownReview, isOwner: item.ownerUserId === userId, isFreeNow, isSaleNow, currentPrice };
+  return { ...item, sourceTitle: source[0]?.title ?? item.name, subject: source[0]?.subject ?? "english", reviewCount: reviews.length, averageStars, downloadCount: Number(downloadTotal[0]?.count ?? 0), downloaded: Boolean(download[0]), ownReview, isOwner: item.ownerUserId === userId, isFreeNow, isSaleNow, currentPrice, publishedAt: item.reviewedAt };
 }
 
 export async function listMarketItems(userId: number) {
@@ -1672,7 +1672,7 @@ export async function listMarketRankingItems(userId: number) {
     return { ...item, rank: sameAsPrevious ? index : index + 1 };
   });
 }
-export async function submitMarketItem(userId: number, input: { wordbookId: number; name: string; price: number; dataUrl: string }) {
+export async function submitMarketItem(userId: number, input: { wordbookId: number; name: string; price: number; dataUrl: string; targetGrade?: string; difficulty?: string; catalogWordCount?: number }) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const source = await db.select().from(wordbooks).where(and(eq(wordbooks.id, input.wordbookId), eq(wordbooks.ownerUserId, userId), eq(wordbooks.visibility, "private"))).limit(1);
@@ -1688,7 +1688,7 @@ export async function submitMarketItem(userId: number, input: { wordbookId: numb
   if (!buffer.length || buffer.length > 5_000_000) throw new Error("MARKET_IMAGE_INVALID");
   const extension = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
   const uploaded = await storagePut(`market/${userId}/${randomUUID()}.${extension}`, buffer, contentType);
-  const inserted = await db.insert(marketItems).values({ ownerUserId: userId, wordbookId: input.wordbookId, name: input.name.trim(), imageUrl: uploaded.url, price: input.price, status: "pending" }).$returningId();
+  const inserted = await db.insert(marketItems).values({ ownerUserId: userId, wordbookId: input.wordbookId, name: input.name.trim(), imageUrl: uploaded.url, price: input.price, status: "pending", targetGrade: input.targetGrade?.trim() || null, difficulty: input.difficulty?.trim() || null, catalogWordCount: input.catalogWordCount ?? null }).$returningId();
   await writeActivity({ actorUserId: userId, category: "classroom", action: "market.submitted", details: input.name.trim() });
   return { id: inserted[0]?.id, status: "pending" as const };
 }
@@ -1720,6 +1720,31 @@ export async function updateMarketItemSettings(userId: number, input: { marketIt
   await db.update(marketItems).set({ isOfficial: input.isOfficial, freeFrom: input.freeFrom, freeUntil: input.freeUntil, salePrice: input.salePrice }).where(eq(marketItems.id, input.marketItemId));
   return { success: true } as const;
 }
+export async function submitMarketReport(userId: number, input: { marketItemId: number; message: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const item = (await db.select({ item: marketItems, downloadId: marketDownloads.id }).from(marketItems).innerJoin(marketDownloads, and(eq(marketDownloads.marketItemId, marketItems.id), eq(marketDownloads.userId, userId))).where(eq(marketItems.id, input.marketItemId)).limit(1))[0];
+  if (!item) throw new Error("MARKET_REPORT_PURCHASE_REQUIRED");
+  const message = input.message.trim();
+  if (!message) throw new Error("MARKET_REPORT_MESSAGE_REQUIRED");
+  await db.transaction(async tx => {
+    await tx.insert(marketReports).values({ marketItemId: input.marketItemId, reporterUserId: userId, ownerUserId: item.item.ownerUserId, message });
+    const ownerProfile = (await tx.select({ classroomId: studentProfiles.classroomId }).from(studentProfiles).where(eq(studentProfiles.userId, item.item.ownerUserId)).limit(1))[0];
+    if (ownerProfile) {
+      await tx.insert(announcements).values({ classroomId: ownerProfile.classroomId, authorUserId: userId, visibility: "classroom", title: `誤字報告：${item.item.name}`, body: `購入者から誤字報告が届きました。\n\n${message}`, grantCoins: 0 });
+    }
+  });
+  return { success: true } as const;
+}
+
+export async function listMarketReports(userId: number) {
+  const db = await assertSiteAdmin(userId);
+  const rows = await db.select({ report: marketReports, marketName: marketItems.name, reporterName: users.name, reporterEmail: users.email }).from(marketReports).innerJoin(marketItems, eq(marketReports.marketItemId, marketItems.id)).innerJoin(users, eq(marketReports.reporterUserId, users.id)).orderBy(desc(marketReports.createdAt));
+  const owners = await db.select({ id: users.id, name: users.name, email: users.email }).from(users);
+  const ownerMap = new Map(owners.map(owner => [owner.id, owner]));
+  return rows.map(row => ({ ...row.report, marketName: row.marketName, reporter: { name: row.reporterName, email: row.reporterEmail }, owner: ownerMap.get(row.report.ownerUserId) ?? { name: null, email: null } }));
+}
+
 export async function deleteMarketItem(userId: number, marketItemId: number) {
   const db = await assertSiteAdmin(userId);
   const item = await db.select().from(marketItems).where(eq(marketItems.id, marketItemId)).limit(1);

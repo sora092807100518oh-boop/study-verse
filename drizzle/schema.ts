@@ -274,6 +274,9 @@ export const marketItems = mysqlTable("marketItems", {
   isOfficial: boolean("isOfficial").default(false).notNull(),
   status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
   reviewNote: varchar("reviewNote", { length: 500 }),
+  targetGrade: varchar("targetGrade", { length: 120 }),
+  difficulty: varchar("difficulty", { length: 80 }),
+  catalogWordCount: int("catalogWordCount"),
   reviewedAt: timestamp("reviewedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -306,6 +309,17 @@ export const marketDownloads = mysqlTable("marketDownloads", {
   downloadedWordbookId: int("downloadedWordbookId").notNull(),
   downloadedAt: timestamp("downloadedAt").defaultNow().notNull(),
 }, table => [uniqueIndex("market_downloads_item_user_unique").on(table.marketItemId, table.userId)]);
+
+export const marketReports = mysqlTable("marketReports", {
+  id: int("id").autoincrement().primaryKey(),
+  marketItemId: int("marketItemId").notNull(),
+  reporterUserId: int("reporterUserId").notNull(),
+  ownerUserId: int("ownerUserId").notNull(),
+  message: varchar("message", { length: 2000 }).notNull(),
+  status: mysqlEnum("status", ["open", "resolved"]).default("open").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  resolvedAt: timestamp("resolvedAt"),
+});
 
 export const marketReviews = mysqlTable("marketReviews", {
   id: int("id").autoincrement().primaryKey(),

@@ -2,7 +2,7 @@ import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-const hooks = vi.hoisted(() => ({ invalidate: vi.fn(), submit: vi.fn(), download: vi.fn(), review: vi.fn() }));
+const hooks = vi.hoisted(() => ({ invalidate: vi.fn(), submit: vi.fn(), download: vi.fn(), review: vi.fn(), report: vi.fn() }));
 const marketItems = [{ id: 1, name: "旅行英語スターター", imageUrl: "/market.png", status: "approved", subject: "english", price: 50, averageStars: 4.5, reviewCount: 2, downloadCount: 12, downloaded: false, ownReview: null, isOwner: false, isOfficial: true, isFreeNow: false }];
 
 vi.mock("@/lib/trpc", () => ({
@@ -15,6 +15,8 @@ vi.mock("@/lib/trpc", () => ({
       submit: { useMutation: () => ({ mutateAsync: hooks.submit, isPending: false }) },
       download: { useMutation: () => ({ mutateAsync: hooks.download, isPending: false }) },
       review: { useMutation: () => ({ mutateAsync: hooks.review, isPending: false }) },
+      report: { useMutation: () => ({ mutateAsync: hooks.report, isPending: false }) },
+      reports: { useQuery: () => ({ data: [], isLoading: false, isError: false }) },
       manage: { useQuery: () => ({ data: [], isLoading: false, isError: false }) },
       moderate: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
       terms: { list: { useQuery: () => ({ data: [], isLoading: false, isError: false }) }, upload: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) }, delete: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) }, accept: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) } },
