@@ -36,12 +36,12 @@ describe("モンスター育成の卵・履歴ワークフロー", () => {
     expect(first.active.eggNumber).toBe("1");
 
     const now = new Date();
-    await db.insert(focusSessions).values({ userId: learner.userId, classroomId: room.id, startedAt: new Date(now.getTime() - 260 * 60 * 60 * 1000), completedAt: now, focusSeconds: 260 * 60 * 60 });
+    await db.insert(focusSessions).values({ userId: learner.userId, classroomId: room.id, source: "cards", startedAt: new Date(now.getTime() - 260 * 60 * 60 * 1000), completedAt: now, focusSeconds: 260 * 60 * 60 });
     const at260 = await getMonsterDashboard(learner.userId);
     expect(at260.eggs.some(egg => egg.eggNumber === "2" && !egg.consumedAt)).toBe(true);
     expect(at260.eggs.some(egg => egg.eggNumber === "3")).toBe(false);
 
-    await db.insert(focusSessions).values({ userId: learner.userId, classroomId: room.id, startedAt: new Date(now.getTime() - 520 * 60 * 60 * 1000), completedAt: now, focusSeconds: 260 * 60 * 60 });
+    await db.insert(focusSessions).values({ userId: learner.userId, classroomId: room.id, source: "cards", startedAt: new Date(now.getTime() - 520 * 60 * 60 * 1000), completedAt: now, focusSeconds: 260 * 60 * 60 });
     const finalForm = await getMonsterDashboard(learner.userId);
     expect(finalForm.active.progression.stage).toBe(13);
     expect(finalForm.eggs.some(egg => egg.eggNumber === "3" && !egg.consumedAt)).toBe(true);
@@ -54,7 +54,7 @@ describe("モンスター育成の卵・履歴ワークフロー", () => {
 
     const completeActive = async () => {
       const completedAt = new Date(Date.now() + 2_000);
-      await db.insert(focusSessions).values({ userId: learner.userId, classroomId: room.id, startedAt: new Date(completedAt.getTime() - 240 * 60 * 60 * 1000), completedAt, focusSeconds: 240 * 60 * 60 });
+      await db.insert(focusSessions).values({ userId: learner.userId, classroomId: room.id, source: "cards", startedAt: new Date(completedAt.getTime() - 240 * 60 * 60 * 1000), completedAt, focusSeconds: 240 * 60 * 60 });
       return getMonsterDashboard(learner.userId);
     };
     const secondComplete = await completeActive();

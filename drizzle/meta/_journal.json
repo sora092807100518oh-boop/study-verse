@@ -260,6 +260,13 @@
       "when": 1794789867875,
       "tag": "0036_omniscient_lethal_legion",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "5",
+      "when": 1794883060025,
+      "tag": "0037_confused_mystique",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { and, eq, inArray } from "drizzle-orm";
 import { activityLogs, announcements, calendarEvents, classrooms, focusSessions, pinSessions, recommendedTests, studentProfiles, studyRecords, users, vocabularyWords, wordbooks } from "../drizzle/schema";
-import { createAnnouncement, createCalendarEvent, createClassroom, createPinAccount, createRecommendedTest, createWordbook, deleteAnnouncement, deletePersonalCalendarEvent, deleteRecommendedTest, deleteWordbook, exportWordbookCsv, getDb, getLearningDashboard, getLearningSummary, getLearningTrend, getOrCreateSiteAdmin, importWordbookCsv, listAnnouncementHistory, listManageableAnnouncements, listManageableRecommendedTests, listManageableWordbooks, listRecommendedTestsForLearner, listReviewWords, listVisibleAnnouncements, listVisibleCalendarEvents, listVisibleWordbooks, previewWordbookCsv, recordFocusSession, recordLearningResult, saveStudySet, updateAnnouncement, updateOwnDisplayName, getProfile, updateWordbook } from "./db";
+import { createAnnouncement, createCalendarEvent, createClassroom, createPinAccount, createRecommendedTest, createWordbook, deleteAnnouncement, deletePersonalCalendarEvent, deleteRecommendedTest, deleteWordbook, exportWordbookCsv, getDb, getLearningDashboard, getLearningSummary, getLearningTrend, getOrCreateSiteAdmin, importWordbookCsv, listAnnouncementHistory, listManageableAnnouncements, listManageableRecommendedTests, listManageableWordbooks, listRecommendedTestsForLearner, listReviewWords, listVisibleAnnouncements, listVisibleCalendarEvents, listVisibleWordbooks, previewWordbookCsv, recordFocusSession, recordLearningSession, recordLearningResult, saveStudySet, updateAnnouncement, updateOwnDisplayName, getProfile, updateWordbook } from "./db";
 
 const createdClassroomIds = new Set<number>();
 const createdUserIds = new Set<number>();
@@ -78,6 +78,8 @@ describe("教材・お知らせ・学習グラフの保存フロー", () => {
     await expect(recordFocusSession(account.userId, focusInput)).resolves.toEqual({ saved: true });
     await expect(recordFocusSession(account.userId, focusInput)).resolves.toEqual({ saved: false });
     await expect(recordFocusSession(account.userId, { clientSessionId: `short-${suffix}`, startedAt: new Date(Date.now() - 12_000), completedAt: new Date(), focusSeconds: 12 })).resolves.toEqual({ saved: true });
+    await expect(recordLearningSession(account.userId, { clientSessionId: `cards-${suffix}`, startedAt: new Date(Date.now() - 20 * 60 * 1000), completedAt: new Date(), focusSeconds: 20 * 60, source: "cards" })).resolves.toEqual({ saved: true });
+    await expect(recordLearningSession(account.userId, { clientSessionId: `ai-${suffix}`, startedAt: new Date(Date.now() - 12_000), completedAt: new Date(), focusSeconds: 12, source: "ai_select" })).resolves.toEqual({ saved: true });
     await recordLearningResult(account.userId, { mode: "practice", isCorrect: true });
     await recordLearningResult(account.userId, { mode: "test", isCorrect: false });
     expect((await getLearningSummary(account.userId)).totalFocusSeconds).toBe(20 * 60 + 12);

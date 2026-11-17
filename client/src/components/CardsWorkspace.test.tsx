@@ -7,6 +7,7 @@ const hooks = vi.hoisted(() => ({
   remove: vi.fn().mockResolvedValue({ success: true }),
   invalidate: vi.fn().mockResolvedValue(undefined),
   recordAnswer: vi.fn().mockResolvedValue({ success: true }),
+  saveLearningSession: vi.fn().mockResolvedValue({ success: true, saved: true }),
   saveNote: vi.fn().mockResolvedValue({ wordId: 101, note: "覚え方メモ" }),
   setNotes: vi.fn(),
   reviewRefetch: vi.fn().mockResolvedValue(undefined),
@@ -25,7 +26,7 @@ vi.mock("@/lib/trpc", () => ({
     },
     classroom: { recommendedTests: { list: { useQuery: () => ({ data: [{ id: 5, wordbookTitle: "配信教材", subject: "english", rangeStart: 2, rangeEnd: 2, questionCount: 1, deliveryType: "test", words: [{ id: 202, front: "gamma", back: "三番目", reading: null }] }] }) }, claimWordbook: { useMutation: () => ({ mutateAsync: hooks.claimWordbook, isPending: false }) } } },
     wordNotes: { list: { useQuery: () => ({ data: [] }) }, save: { useMutation: () => ({ mutateAsync: hooks.saveNote, isPending: false }) } },
-    learning: { review: { useQuery: () => ({ data: hooks.reviewWords, refetch: hooks.reviewRefetch, isLoading: false }) }, dashboard: { useQuery: () => ({ data: { mistakeCounts: [], practiceRatings: [{ wordId: 101, rating: "instant" }, { wordId: 102, rating: "slow" }] }, refetch: hooks.reviewRefetch }) }, recordAnswer: { useMutation: () => ({ mutateAsync: hooks.recordAnswer }) } },
+    learning: { review: { useQuery: () => ({ data: hooks.reviewWords, refetch: hooks.reviewRefetch, isLoading: false }) }, dashboard: { useQuery: () => ({ data: { mistakeCounts: [], practiceRatings: [{ wordId: 101, rating: "instant" }, { wordId: 102, rating: "slow" }] }, refetch: hooks.reviewRefetch }) }, recordAnswer: { useMutation: () => ({ mutateAsync: hooks.recordAnswer }) }, saveLearningSession: { useMutation: () => ({ mutateAsync: hooks.saveLearningSession }) } },
   },
 }));
 

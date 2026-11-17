@@ -37,7 +37,7 @@ export const studentProfiles = mysqlTable("studentProfiles", {
   classroomRole: mysqlEnum("classroomRole", ["student", "teacher", "owner"]).default("student").notNull(),
   displayName: varchar("displayName", { length: 80 }),
   avatarUrl: varchar("avatarUrl", { length: 2048 }),
-  revivalTickets: int("revivalTickets").default(2).notNull(),
+  revivalTickets: int("revivalTickets").default(5).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 }, table => [uniqueIndex("studentProfiles_classroom_pin_lookup_unique").on(table.classroomId, table.pinLookupHash)]);
@@ -189,6 +189,7 @@ export const focusSessions = mysqlTable("focusSessions", {
   userId: int("userId").notNull(),
   classroomId: int("classroomId").notNull(),
   clientSessionId: varchar("clientSessionId", { length: 96 }),
+  source: mysqlEnum("source", ["timer", "cards", "ai_select"]).default("timer").notNull(),
   startedAt: timestamp("startedAt").notNull(),
   completedAt: timestamp("completedAt").notNull(),
   focusSeconds: int("focusSeconds").notNull(),

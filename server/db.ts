@@ -1028,11 +1028,25 @@ export async function recordFocusSession(userId: number, input: { clientSessionI
     if (existing[0].userId !== userId) throw new Error("FOCUS_SESSION_CONFLICT");
     return { saved: false } as const;
   }
-  await db.insert(focusSessions).values({ userId, classroomId: profile.profile.classroomId, ...input });
+  await db.insert(focusSessions).values({ userId, classroomId: profile.profile.classroomId, source: "timer", ...input });
   await writeActivity({ actorUserId: userId, classroomId: profile.profile.classroomId, category: "learning", action: "focus.completed", details: `${input.focusSeconds}s` });
   return { saved: true } as const;
 }
 
+export async function recordLearningSession(userId: number, input: { clientSessionId: string; startedAt: Date; completedAt: Date; focusSeconds: number; source: "cards" | "ai_select" }) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const profile = await getProfile(userId);
+  if (!profile) throw new Error("CLASSROOM_REQUIRED");
+  const existing = await db.select({ userId: focusSessions.userId }).from(focusSessions).where(eq(focusSessions.clientSessionId, input.clientSessionId)).limit(1);
+  if (existing[0]) {
+    if (existing[0].userId !== userId) throw new Error("FOCUS_SESSION_CONFLICT");
+    return { saved: false } as const;
+  }
+  await db.insert(focusSessions).values({ userId, classroomId: profile.profile.classroomId, ...input });
+  await writeActivity({ actorUserId: userId, classroomId: profile.profile.classroomId, category: "learning", action: "learning.session_completed", details: `${input.source}:${input.focusSeconds}s` });
+  return { saved: true } as const;
+}
 export async function getLearningSummary(userId: number) {
   const db = await getDb();
   if (!db) return { totalFocusSeconds: 0, retention: 0, streak: 0, records: 0 };
@@ -1040,7 +1054,7 @@ export async function getLearningSummary(userId: number) {
     db.select().from(focusSessions).where(eq(focusSessions.userId, userId)),
     db.select().from(studyRecords).where(eq(studyRecords.userId, userId)).orderBy(desc(studyRecords.answeredAt)).limit(120),
   ]);
-  const totalFocusSeconds = sessions.reduce((sum, session) => sum + session.focusSeconds, 0);
+  const totalFocusSeconds = sessions.filter(session => session.source !== "timer").reduce((sum, session) => sum + session.focusSeconds, 0);
   const retention = records.length ? Math.round((records.filter(record => record.isCorrect).length / records.length) * 100) : 0;
   const activeDays = new Set(records.map(record => record.answeredAt.toISOString().slice(0, 10)));
   let streak = 0;
@@ -1078,7 +1092,7 @@ export async function getMonsterDashboard(userId: number) {
     db.select().from(monsterMissionClaims).where(eq(monsterMissionClaims.userId, userId)),
     db.select().from(monsterProfiles).where(eq(monsterProfiles.userId, userId)).orderBy(desc(monsterProfiles.createdAt)),
   ]);
-  const totalFocusSeconds = sessions.reduce((sum, session) => sum + session.focusSeconds, 0);
+  const totalFocusSeconds = sessions.filter(session => session.source !== "timer").reduce((sum, session) => sum + session.focusSeconds, 0);
   if (totalFocusSeconds >= 260 * 60 * 60) await ensureMonsterEgg(userId, "2", "focus_260");
   if (totalFocusSeconds >= 520 * 60 * 60) await ensureMonsterEgg(userId, "3", "focus_520");
   let active = profiles.find(profile => profile.active);
@@ -1088,7 +1102,7 @@ export async function getMonsterDashboard(userId: number) {
   const mission = buildMissionState({ startedAt: active.startedAt, records, activities });
   const claimedKeys = new Set(claims.map(claim => `${claim.missionKey}:${claim.periodKey}`));
   const claimedPointsSinceStart = claims.filter(claim => claim.claimedAt >= active!.startedAt).reduce((sum, claim) => sum + claim.points, 0);
-  const focusSessionsSinceStart = sessions.filter(session => session.completedAt >= active!.startedAt);
+  const focusSessionsSinceStart = sessions.filter(session => session.source !== "timer" && session.completedAt >= active!.startedAt);
   const focusSecondsSinceStart = focusSessionsSinceStart.reduce((sum, session) => sum + session.focusSeconds, 0);
   const activeProgress = calculateMonsterStage(focusSecondsSinceStart, claimedPointsSinceStart);
   let activeCompletedAt = active.completedAt;
@@ -1101,7 +1115,7 @@ export async function getMonsterDashboard(userId: number) {
   const eggs = await db.select().from(monsterEggs).where(eq(monsterEggs.userId, userId)).orderBy(desc(monsterEggs.acquiredAt));
   const images = await db.select().from(monsterImageSettings).orderBy(monsterImageSettings.slotKey);
   const history = allProfiles.map(profile => {
-    const profileFocus = sessions.filter(session => session.completedAt >= profile.startedAt && (!profile.completedAt || session.completedAt <= profile.completedAt)).reduce((sum, session) => sum + session.focusSeconds, 0);
+    const profileFocus = sessions.filter(session => session.source !== "timer" && session.completedAt >= profile.startedAt && (!profile.completedAt || session.completedAt <= profile.completedAt)).reduce((sum, session) => sum + session.focusSeconds, 0);
     const profilePoints = claims.filter(claim => claim.claimedAt >= profile.startedAt && (!profile.completedAt || claim.claimedAt <= profile.completedAt)).reduce((sum, claim) => sum + claim.points, 0);
     return { ...profile, progression: calculateMonsterStage(profileFocus, profilePoints) };
   });
@@ -1263,7 +1277,7 @@ export async function getLearningTrend(userId: number, period: LearningTrendPeri
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const [sessions, records] = await Promise.all([db.select().from(focusSessions).where(eq(focusSessions.userId, userId)), db.select().from(studyRecords).where(eq(studyRecords.userId, userId))]);
   const points = createTrendBuckets(period); const byKey = new Map(points.map(point => [point.key, point]));
-  for (const session of sessions) { const point = byKey.get(getTrendKey(session.completedAt, period)); if (point) point.focusMinutes += session.focusSeconds / 60; }
+  for (const session of sessions.filter(session => session.source !== "timer")) { const point = byKey.get(getTrendKey(session.completedAt, period)); if (point) point.focusMinutes += session.focusSeconds / 60; }
   for (const record of records) { const point = byKey.get(getTrendKey(record.answeredAt, period)); if (point) { point.answers += 1; if (record.isCorrect) point.correct += 1; } }
   return points.map(({ correct, ...point }) => ({ ...point, focusMinutes: Math.round(point.focusMinutes * 10) / 10, accuracy: point.answers ? Math.round((correct / point.answers) * 100) : 0 }));
 }
@@ -1280,7 +1294,7 @@ export async function getManagementInsights(userId: number) {
   ]);
   const include = (classroomId: number) => classroomFilter === undefined || classroomId === classroomFilter;
   const scopedMembers = members.filter(member => member.classroomRole === "student" && include(member.classroomId)); const scopedSessions = sessions.filter(session => include(session.classroomId)); const scopedRecords = records.filter(record => include(record.classroomId));
-  const totalFocusSeconds = scopedSessions.reduce((sum, session) => sum + session.focusSeconds, 0);
+  const totalFocusSeconds = scopedSessions.filter(session => session.source !== "timer").reduce((sum, session) => sum + session.focusSeconds, 0);
   const correct = scopedRecords.filter(record => record.isCorrect).length;
   return { memberCount: scopedMembers.length, totalFocusSeconds, answers: scopedRecords.length, retention: scopedRecords.length ? Math.round((correct / scopedRecords.length) * 100) : 0, recentActivities: logs.filter(row => classroomFilter === undefined ? true : row.log.classroomId !== null && include(row.log.classroomId)).map(row => ({ id: row.log.id, category: row.log.category, action: row.log.action, details: row.log.details, createdAt: row.log.createdAt, actorName: row.actorName ?? "管理者", classroomName: row.classroomName ?? "全体" })) };
 }
@@ -1353,13 +1367,13 @@ export async function listClassroomOnlineStatus(userId: number) {
   const [members, sessions, focusRows, answerRows] = await Promise.all([
     db.select({ id: studentProfiles.id, userId: studentProfiles.userId, displayName: studentProfiles.displayName, avatarUrl: studentProfiles.avatarUrl, classroomRole: studentProfiles.classroomRole }).from(studentProfiles).where(eq(studentProfiles.classroomId, viewer.profile.classroomId)),
     db.select({ userId: pinSessions.userId, lastSeenAt: pinSessions.lastSeenAt }).from(pinSessions).where(and(eq(pinSessions.classroomId, viewer.profile.classroomId), isNull(pinSessions.revokedAt), gt(pinSessions.expiresAt, now))),
-    db.select({ userId: focusSessions.userId, focusSeconds: focusSessions.focusSeconds }).from(focusSessions).where(and(eq(focusSessions.classroomId, viewer.profile.classroomId), gte(focusSessions.completedAt, todayStart))),
+    db.select({ userId: focusSessions.userId, focusSeconds: focusSessions.focusSeconds, source: focusSessions.source }).from(focusSessions).where(and(eq(focusSessions.classroomId, viewer.profile.classroomId), gte(focusSessions.completedAt, todayStart))),
     db.select({ userId: studyRecords.userId, wordId: studyRecords.wordId, practiceRating: studyRecords.practiceRating }).from(studyRecords).where(and(eq(studyRecords.classroomId, viewer.profile.classroomId), gte(studyRecords.answeredAt, todayStart), isNotNull(studyRecords.wordId))),
   ]);
   const lastSeenByUser = new Map<number, Date>();
   for (const session of sessions) { const previous = lastSeenByUser.get(session.userId); if (!previous || session.lastSeenAt > previous) lastSeenByUser.set(session.userId, session.lastSeenAt); }
   const focusByUser = new Map<number, number>();
-  for (const session of focusRows) focusByUser.set(session.userId, (focusByUser.get(session.userId) ?? 0) + session.focusSeconds);
+  for (const session of focusRows.filter(session => session.source !== "timer")) focusByUser.set(session.userId, (focusByUser.get(session.userId) ?? 0) + session.focusSeconds);
   const masteredByUser = new Map<number, Set<number>>();
   for (const record of answerRows) if (record.wordId !== null && (record.practiceRating === "known" || record.practiceRating === "instant")) { const ids = masteredByUser.get(record.userId) ?? new Set<number>(); ids.add(record.wordId); masteredByUser.set(record.userId, ids); }
   const rows = await Promise.all(members.map(async member => {
@@ -1373,8 +1387,11 @@ export async function listClassroomOnlineStatus(userId: number) {
 export async function getCalendarDashboard(userId: number) {
   const db = await getDb(); if (!db) throw new Error("DATABASE_UNAVAILABLE"); const profile = await getProfile(userId); if (!profile) throw new Error("CLASSROOM_REQUIRED");
   const [sessions, records, events, restored] = await Promise.all([db.select().from(focusSessions).where(eq(focusSessions.userId, userId)), db.select().from(studyRecords).where(eq(studyRecords.userId, userId)), listVisibleCalendarEvents(userId), db.select().from(revivalDays).where(eq(revivalDays.userId, userId))]);
+  const monthKey = japanDateKey(new Date()).slice(0, 7);
+  const latestTicketMonth = profile.profile.updatedAt ? japanDateKey(profile.profile.updatedAt).slice(0, 7) : monthKey;
+  if (latestTicketMonth !== monthKey) { await db.update(studentProfiles).set({ revivalTickets: 5 }).where(eq(studentProfiles.id, profile.profile.id)); profile.profile.revivalTickets = 5; }
   const days = new Map<string, { focusSeconds: number; answers: number; events: Array<{ id: number; title: string; startsAt: Date; endsAt: Date | null }> }>();
-  for (const session of sessions) { const key = japanDateKey(session.completedAt); const day = days.get(key) ?? { focusSeconds: 0, answers: 0, events: [] }; day.focusSeconds += session.focusSeconds; days.set(key, day); }
+  for (const session of sessions.filter(session => session.source !== "timer")) { const key = japanDateKey(session.completedAt); const day = days.get(key) ?? { focusSeconds: 0, answers: 0, events: [] }; day.focusSeconds += session.focusSeconds; days.set(key, day); }
   for (const record of records) { const key = japanDateKey(record.answeredAt); const day = days.get(key) ?? { focusSeconds: 0, answers: 0, events: [] }; day.answers += 1; days.set(key, day); }
   for (const event of events) { const key = japanDateKey(event.startsAt); const day = days.get(key) ?? { focusSeconds: 0, answers: 0, events: [] }; day.events.push({ id: event.id, title: event.title, startsAt: event.startsAt, endsAt: event.endsAt }); days.set(key, day); }
   return { days: Array.from(days, ([dateKey, value]) => ({ dateKey, ...value, revived: restored.some((item: { dateKey: string }) => item.dateKey === dateKey) })), revivalTickets: profile.profile.revivalTickets, futureEvents: (events as Array<{ id: number; title: string; startsAt: Date; endsAt: Date | null }>).filter((event) => event.startsAt >= new Date()).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()) };
@@ -1392,9 +1409,9 @@ export async function resetRevivalTickets(actorUserId: number, profileId: number
   const permissionInput = { siteRole: account[0]?.role, classroomRole: membership?.profile.classroomRole, actorClassroomId: membership?.profile.classroomId, targetClassroomId: target[0].classroomId } as const;
   if (!membership && account[0]?.role !== "admin") throw new Error("CLASSROOM_REQUIRED");
   if (!canManageClassroom(permissionInput)) throw new Error("CLASSROOM_MANAGER_REQUIRED");
-  await db.update(studentProfiles).set({ revivalTickets: 2 }).where(eq(studentProfiles.id, profileId));
+  await db.update(studentProfiles).set({ revivalTickets: 5 }).where(eq(studentProfiles.id, profileId));
   await writeActivity({ actorUserId, classroomId: target[0].classroomId, category: "member", action: "revival_tickets.reset", details: `profile:${profileId}` });
-  return { revivalTickets: 2 };
+  return { revivalTickets: 5 };
 }
 
 
