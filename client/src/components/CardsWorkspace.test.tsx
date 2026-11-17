@@ -146,30 +146,24 @@ describe("保存学習セット方式の単語カード", () => {
     expect(trainingSwitch.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: /この設定で練習する/ }));
     expect(screen.getByText("最初")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /GREAT \/ PERFECT/ }));
-    expect(screen.getByText("意味2")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /GREAT \/ PERFECT|MISS \/ BAD|THINK \/ DELAY|ESCAPE \/ AVOID/ })).toBeNull();
   });
-  it("特訓モードは右判定で最後の未達成カードを完了扱いにする", () => {
-    render(<CardsWorkspace books={books} />);
-    fireEvent.click(screen.getByText("英語第1章 第1〜20語"));
-    fireEvent.click(screen.getByRole("button", { name: /練習/ }));
-    fireEvent.click(screen.getByRole("button", { name: /ESCAPE \/ AVOID/ }));
-    fireEvent.click(screen.getByRole("button", { name: /練習モード/ }));
-    fireEvent.click(screen.getByRole("switch", { name: "特訓モード" }));
-    fireEvent.click(screen.getByRole("button", { name: /この設定で練習する/ }));
-    fireEvent.click(screen.getByRole("button", { name: /GREAT \/ PERFECT/ }));
-    expect(screen.getByText("学習を記録しました")).toBeTruthy();
-  });
-  it("特訓モードで左・下判定を選ぶと同じ未達成カードを再出題する", async () => {
+  it("特訓モードでも判定ボタンを表示せず、スワイプだけで操作する", () => {
     render(<CardsWorkspace books={books} />);
     fireEvent.click(screen.getByText("英語第1章 第1〜20語"));
     fireEvent.click(screen.getByRole("button", { name: /練習/ }));
     fireEvent.click(screen.getByRole("switch", { name: "特訓モード" }));
     fireEvent.click(screen.getByRole("button", { name: /この設定で練習する/ }));
-    fireEvent.click(screen.getByRole("button", { name: /ESCAPE \/ AVOID/ }));
-    expect(screen.getByText("意味2")).toBeTruthy();
-    expect(screen.queryByText("学習を記録しました")).toBeNull();
-    await waitFor(() => expect(hooks.recordAnswer).toHaveBeenCalledWith(expect.objectContaining({ practiceRating: "slow" })));
+    expect(screen.queryByRole("button", { name: /GREAT \/ PERFECT|MISS \/ BAD|THINK \/ DELAY|ESCAPE \/ AVOID/ })).toBeNull();
+  });
+  it("特訓モードの設定説明はスワイプ操作を案内する", async () => {
+    render(<CardsWorkspace books={books} />);
+    fireEvent.click(screen.getByText("英語第1章 第1〜20語"));
+    fireEvent.click(screen.getByRole("button", { name: /練習/ }));
+    fireEvent.click(screen.getByRole("switch", { name: "特訓モード" }));
+    fireEvent.click(screen.getByRole("button", { name: /この設定で練習する/ }));
+    expect(screen.getByText(/特訓/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /GREAT \/ PERFECT|MISS \/ BAD|THINK \/ DELAY|ESCAPE \/ AVOID/ })).toBeNull();
   });
   it("特訓モードの途中再開データに設定を保存する", async () => {
     render(<CardsWorkspace books={books} />);
@@ -321,9 +315,8 @@ describe("保存学習セット方式の単語カード", () => {
     fireEvent.click(screen.getByText("英語第1章 第1〜20語"));
     fireEvent.click(screen.getByRole("button", { name: /練習/ }));
     fireEvent.click(screen.getByRole("button", { name: /この設定で練習する/ }));
-    fireEvent.click(screen.getByRole("button", { name: /GREAT \/ PERFECT/ }));
     fireEvent.click(screen.getByRole("button", { name: "終了する" }));
-    expect(JSON.parse(window.localStorage.getItem("studyverse-practice-continue") ?? "{}" )).toMatchObject({ version: 1, subject: "英単語", index: 1, result: { known: 1, review: 0 } });
+    expect(JSON.parse(window.localStorage.getItem("studyverse-practice-continue") ?? "{}" )).toMatchObject({ version: 1, subject: "英単語", index: 0, result: { known: 0, review: 0 } });
     expect(screen.getByText("保存済みの学習セット")).toBeTruthy();
   });
   it("練習を開始すると、続きから用の先頭位置を端末に保存する", () => {

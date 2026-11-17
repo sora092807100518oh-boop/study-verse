@@ -239,13 +239,13 @@ describe("集中時間の即時表示", () => {
     const { container } = render(<HomeView {...props} displayName="テスト" running={false} elapsed={0}/>);
     expect(screen.queryByText(/こんにちは|えらぼう|選ぼう|小さな一歩/)).toBeNull();
     expect(container.querySelector(".home-reorder-grid")).toBeTruthy();
-    expect(Array.from(container.querySelectorAll("[data-home-item]")).map(node => node.getAttribute("data-home-item"))).toEqual(["focus", "accuracy", "streak", "ai", "review", "calendar", "trend", "growth", "mission", "timer", "online"]);
+    expect(Array.from(container.querySelectorAll("[data-home-item]")).map(node => node.getAttribute("data-home-item"))).toEqual(["focus", "accuracy", "streak", "ai", "calendar", "trend", "growth", "mission", "timer", "online"]);
     expect(screen.getByRole("button", { name: "予定を開く" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "育成を開く" })).toBeTruthy();
   });
-  it("復習対象がないときはホームの復習タイルを薄く無効表示する", () => {
+  it("復習対象がないときはホームの復習エッジボタンを表示しない", () => {
     render(<HomeView {...props} />);
-    expect((screen.getByRole("button", { name: /単語カードの復習/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /復習必要単語/ })).toBeNull();
   });
   it("ホーム上で時間を直接選択し、別画面を開かず自由な時間も設定できる", () => {
     const onDurationChange = vi.fn();
@@ -280,14 +280,14 @@ describe("集中時間の即時表示", () => {
     expect(screen.getByLabelText("ホームの残り時間").textContent).toBe("23:55");
     expect(screen.queryByRole("button", { name: "オンライン状況を開く" })).toBeNull();
   });
-  it("タイマー作動中は、保存前の経過秒数をホーム合計と学習推移へ反映する", () => {
+  it("タイマー作動中も、タイマーの経過秒数を学習時間へ加算しない", () => {
     const { rerender } = render(<HomeView {...props} running elapsed={65} />);
-    expect(screen.getByText("1m 5s")).toBeTruthy();
+    expect(screen.getByText("0m 0s")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "推移を開く" }));
-    expect(screen.getByTestId("live-learning-trend").textContent).toBe("65");
+    expect(screen.queryByTestId("live-learning-trend")?.textContent ?? "").toBe("");
     rerender(<HomeView {...props} running elapsed={130} />);
-    expect(screen.getByText("2m 10s")).toBeTruthy();
-    expect(screen.getByTestId("live-learning-trend").textContent).toBe("130");
+    expect(screen.getByText("0m 0s")).toBeTruthy();
+    expect(screen.queryByTestId("live-learning-trend")?.textContent ?? "").toBe("");
   });
   it("ホーム最下部のオンライン状況ボタンから専用ページへ移動できる", () => {
     const setPage = vi.fn();
