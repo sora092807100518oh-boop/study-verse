@@ -167,13 +167,11 @@ describe("OAuthログイン画面", () => {
     expect(screen.getByRole("button", { name: "Googleでログイン" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "学校IDを読み取る" })).toBeTruthy();
   });
-  it("既存セッションがある場合は始めるボタンだけを表示する", () => {
-    const onResume = vi.fn();
-    render(<LoginGate {...gateProps} hasExistingSession onResume={onResume} />);
-    expect(screen.getByRole("button", { name: "始める" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Googleでログイン" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "始める" }));
-    expect(onResume).toHaveBeenCalledTimes(1);
+  it("新規ログイン画面はStudyVerseの名前とログイン操作を表示する", () => {
+    render(<LoginGate {...gateProps} hasExistingSession />);
+    expect(screen.getByRole("heading", { name: "StudyVerse" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Googleでログイン" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "始める" })).toBeNull();
   });
 });
 

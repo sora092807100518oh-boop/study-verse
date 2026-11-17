@@ -607,3 +607,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
   .home-timer-toggle { min-width: 68px; padding-inline: 8px; }
   .focus-duration-control.is-custom { gap: 4px; }
 }
+
+/* Mobile-first login refresh: keep the app name and the actual sign-in action central. */
+@media (max-width: 720px) {
+  .login-canvas { background: radial-gradient(circle at 50% 0%, #eee8ff 0, transparent 22rem), #fbfaf8; }
+  .login-canvas::before { mask-image: linear-gradient(180deg, black, transparent 70%); opacity: .28; }
+  .login-layout { min-height: 100svh; justify-content: center; align-content: center; gap: 1.5rem; padding: max(1.25rem, env(safe-area-inset-top)) 1.1rem max(1.1rem, env(safe-area-inset-bottom)); }
+  .login-brand { display: block !important; width: 100%; text-align: center; }
+  .login-brand .login-mark, .login-brand .eyebrow, .login-brand .login-lead, .login-brand .login-mini-points { display: none !important; }
+  .login-brand h1 { margin: 0; color: #2d3650; font-size: clamp(2.45rem, 14vw, 4rem); font-weight: 900; letter-spacing: -.09em; line-height: 1; }
+  .login-form { width: min(100%, 430px); margin: 0 auto; padding: 1.2rem 1.05rem 1.05rem; border: 1px solid rgba(126, 103, 211, .13); border-radius: 26px; background: rgba(255,255,255,.78); box-shadow: 0 18px 50px rgba(69,74,105,.1); }
+  .login-form > div:first-child { align-items: center; }
+  .login-form > div:first-child p:first-child { font-size: .92rem; }
+  .login-field { min-height: 48px; }
+  .login-primary { min-height: 50px; border-radius: 15px; font-size: .88rem; }
+  .login-links { margin-top: .9rem; }
+}
+.dark .login-brand h1 { color: #f5f4ff; }
+.dark .login-form { border-color: rgba(190,172,255,.2); background: rgba(20,24,43,.78); }
