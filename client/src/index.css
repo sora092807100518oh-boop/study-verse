@@ -679,3 +679,16 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
   .home-monster-mini > em { width: auto; max-width: none; flex: 1 1 auto; height: 9px; }
   .home-monster-mini > strong { font-size: 12px; white-space: nowrap; }
 }
+
+/* The configured monster artwork is shown directly; no pale veil is added. */
+.home-monster-feature { background-color: transparent; }
+.home-monster-feature .home-monster-egg { background: transparent; box-shadow: none; }
+.home-monster-feature .home-monster-egg img { display: block; filter: none; }
+@media (max-width: 520px) {
+  .home-monster-feature { min-height: 126px; padding: 12px 13px; justify-content: flex-start; background-color: transparent; }
+  .home-monster-feature > b { position: relative; z-index: 1; }
+  .home-monster-feature .home-monster-mini { position: absolute; right: 12px; bottom: 9px; left: 12px; width: auto; height: 70px; margin: 0; align-items: flex-end; }
+  .home-monster-mini .home-monster-egg { width: 70px; height: 70px; flex: 0 0 70px; border-radius: 12px; }
+  .home-monster-mini > em { align-self: flex-end; margin-bottom: 7px; }
+  .home-monster-mini > strong { align-self: flex-end; margin-bottom: 4px; }
+}
