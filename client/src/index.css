@@ -679,31 +679,3 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
   .home-monster-mini > em { width: auto; max-width: none; flex: 1 1 auto; height: 9px; }
   .home-monster-mini > strong { font-size: 12px; white-space: nowrap; }
 }
-
-/* The configured monster artwork is shown directly; no pale veil is added. */
-.home-monster-feature { background-color: transparent; }
-.home-monster-feature .home-monster-egg { background: transparent; box-shadow: none; }
-.home-monster-feature .home-monster-egg img { display: block; filter: none; }
-@media (max-width: 520px) {
-  .home-monster-feature { min-height: 126px; padding: 12px 13px; justify-content: flex-start; background-color: transparent; }
-  .home-monster-feature > b { position: relative; z-index: 1; }
-  .home-monster-feature .home-monster-mini { position: absolute; right: 12px; bottom: 9px; left: 12px; width: auto; height: 70px; margin: 0; align-items: flex-end; }
-  .home-monster-mini .home-monster-egg { width: 70px; height: 70px; flex: 0 0 70px; border-radius: 12px; }
-  .home-monster-mini > em { align-self: flex-end; margin-bottom: 7px; }
-  .home-monster-mini > strong { align-self: flex-end; margin-bottom: 4px; }
-}
-
-/* Keep the home grid tile at its original size; only the artwork scales by viewport. */
-.home-monster-feature { min-height: 0; height: 100%; }
-@media (max-width: 520px) {
-  .home-monster-feature { min-height: 0; height: 100%; padding: clamp(12px, 2dvh, 20px); }
-  .home-monster-feature .home-monster-mini { position: static; width: 100%; height: auto; margin-top: 1px; }
-  .home-monster-mini .home-monster-egg { width: 46px; height: 46px; flex-basis: 46px; }
-  .home-monster-mini > em { margin-bottom: 0; }
-  .home-monster-mini > strong { margin-bottom: 0; }
-}
-@media (min-width: 521px) and (max-width: 900px) {
-  .home-monster-feature .home-monster-mini { width: 100%; }
-  .home-monster-mini .home-monster-egg { width: 56px; height: 56px; flex-basis: 56px; }
-  .home-monster-mini > em { max-width: 94px; }
-}
