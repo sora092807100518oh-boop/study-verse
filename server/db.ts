@@ -608,6 +608,16 @@ export async function createCalendarEvent(userId: number, input: { title: string
   return result[0];
 }
 
+export async function updatePersonalCalendarEvent(userId: number, calendarEventId: number, input: { title?: string; startsAt?: Date; endsAt?: Date | null }) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const event = (await db.select().from(calendarEvents).where(eq(calendarEvents.id, calendarEventId)).limit(1))[0];
+  if (!event) throw new Error("CALENDAR_EVENT_NOT_FOUND");
+  if (event.visibility !== "personal" || event.authorUserId !== userId) throw new Error("CALENDAR_EVENT_FORBIDDEN");
+  const startsAt = input.startsAt ?? event.startsAt;
+  if (input.endsAt && input.endsAt < startsAt) throw new Error("CALENDAR_EVENT_TIME_INVALID");
+  await db.update(calendarEvents).set({ title: input.title ?? event.title, startsAt, endsAt: input.endsAt === undefined ? event.endsAt : input.endsAt }).where(eq(calendarEvents.id, calendarEventId));
+}
 export async function deletePersonalCalendarEvent(userId: number, calendarEventId: number) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
@@ -1114,6 +1124,7 @@ export async function getMonsterDashboard(userId: number) {
   }
   const eggs = await db.select().from(monsterEggs).where(eq(monsterEggs.userId, userId)).orderBy(desc(monsterEggs.acquiredAt));
   const images = await db.select().from(monsterImageSettings).orderBy(monsterImageSettings.slotKey);
+  const background = await getMonsterBackground();
   const history = allProfiles.map(profile => {
     const profileFocus = sessions.filter(session => session.source !== "timer" && session.completedAt >= profile.startedAt && (!profile.completedAt || session.completedAt <= profile.completedAt)).reduce((sum, session) => sum + session.focusSeconds, 0);
     const profilePoints = claims.filter(claim => claim.claimedAt >= profile.startedAt && (!profile.completedAt || claim.claimedAt <= profile.completedAt)).reduce((sum, claim) => sum + claim.points, 0);
@@ -1124,7 +1135,7 @@ export async function getMonsterDashboard(userId: number) {
   const allThreeCompleted = eggNumbers.every(eggNumber => completedEggNumbers.has(eggNumber));
   const completionCounts = new Map<MonsterEggNumber, number>(eggNumbers.map(eggNumber => [eggNumber, history.filter(profile => profile.eggNumber === eggNumber && profile.progression.stage === 13).length]));
   const nextCycleEggNumber = allThreeCompleted ? [...eggNumbers].sort((left, right) => (completionCounts.get(left) ?? 0) - (completionCounts.get(right) ?? 0) || Number(left) - Number(right))[0] : null;
-  return { active: { ...active, completedAt: activeCompletedAt, progression: activeProgress }, totalFocusSeconds, claimedPoints: claimedPointsSinceStart, eggs, history, images, completedEggNumbers: Array.from(completedEggNumbers), allThreeCompleted, nextCycleEggNumber, mission: { daily: { ...mission.daily, periodKey: mission.today }, monthly: { ...mission.monthly, periodKey: mission.month }, normal: mission.normal, claimable: mission.rewards.filter(reward => !claimedKeys.has(`${reward.missionKey}:${reward.periodKey}`)), claimedKeys: Array.from(claimedKeys) } };
+  return { active: { ...active, completedAt: activeCompletedAt, progression: activeProgress }, totalFocusSeconds, claimedPoints: claimedPointsSinceStart, eggs, history, images, background, completedEggNumbers: Array.from(completedEggNumbers), allThreeCompleted, nextCycleEggNumber, mission: { daily: { ...mission.daily, periodKey: mission.today }, monthly: { ...mission.monthly, periodKey: mission.month }, normal: mission.normal, claimable: mission.rewards.filter(reward => !claimedKeys.has(`${reward.missionKey}:${reward.periodKey}`)), claimedKeys: Array.from(claimedKeys) } };
 }
 
 export async function claimMonsterMission(userId: number, missionKey: string, periodKey: string) {

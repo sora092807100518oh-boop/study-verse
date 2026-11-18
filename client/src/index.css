@@ -639,3 +639,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 .review-edge-panel { position: fixed; z-index: 38; right: 0; bottom: calc(var(--bottom-nav-height) + 18px); display: flex; align-items: center; gap: 7px; border: 1px solid rgba(197,136,53,.25); border-right: 0; border-radius: 17px 0 0 17px; padding: 11px 13px 11px 11px; background: #fff5e8; color: #9b6829; font-size: 11px; font-weight: 800; box-shadow: 0 10px 28px rgba(65,50,35,.16); }
 .review-edge-panel b { border-radius: 999px; background: rgba(197,136,53,.12); padding: 3px 6px; font-size: 9px; }
 @media (max-width: 520px) { .feature-ai { padding: 10px 12px; } .feature-ai b { font-size: 12px; } .feature-ai .home-feature-subtitle { margin-left: auto; } .home-monster-mini { min-width: 70px; } .review-edge-panel { bottom: calc(var(--bottom-nav-height) + 12px); } }
+
+/* Review alerts participate in the same home long-press grid as every other tile. */
+.home-feature.feature-review { min-height: 72px; flex-direction: row; align-items: center; gap: 10px; background: linear-gradient(135deg, #fff5e8, #ffe7bd); color: #87551d; }
+.home-feature.feature-review svg { flex: 0 0 auto; }
+.home-feature.feature-review small { margin-left: auto; font-size: 11px; font-weight: 900; }
+.home-monster-feature { background-repeat: no-repeat; background-position: center; background-size: cover; }
+.home-monster-mini { align-items: center; gap: 7px; }
+.home-monster-mini .home-monster-egg { display: grid; width: 30px; height: 30px; place-items: center; overflow: hidden; border-radius: 9px; background: rgba(255,255,255,.15); }
+.home-monster-mini .home-monster-egg img { width: 100%; height: 100%; object-fit: contain; }
+.home-monster-mini > em { width: 76px; height: 7px; }
+.home-monster-mini > strong { font-size: 10px; color: var(--home-muted); }
