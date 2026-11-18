@@ -718,3 +718,18 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 @media (min-width: 521px) and (max-width: 900px) {
   .home-monster-art { width: 56px; height: 56px; }
 }
+
+/* The home tile shows one evolution image beside the label; the background stays unchanged. */
+.home-monster-feature { min-width: 0; overflow: hidden; }
+.home-monster-feature > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-monster-icon { display: inline-grid; flex: 0 0 auto; place-items: center; }
+.home-monster-icon svg { width: 21px; height: 21px; }
+.home-monster-stage-art { display: inline-grid; flex: 0 0 auto; width: 46px; height: 46px; place-items: center; overflow: hidden; border-radius: 12px; background: transparent; }
+.home-monster-stage-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.home-monster-feature .home-monster-mini { min-width: 0; }
+@media (max-width: 520px) {
+  .home-monster-feature { flex-wrap: nowrap; align-items: center; gap: 5px; }
+  .home-monster-feature > b { flex: 1 1 auto; }
+  .home-monster-stage-art { width: 42px; height: 42px; }
+  .home-monster-feature .home-monster-mini { order: 3; flex: 0 0 100%; width: 100%; margin-top: 6px; }
+}
