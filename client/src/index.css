@@ -679,3 +679,16 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
   .home-monster-mini > em { width: auto; max-width: none; flex: 1 1 auto; height: 9px; }
   .home-monster-mini > strong { font-size: 12px; white-space: nowrap; }
 }
+
+/* Evolution artwork: keep the uploaded background, remove the pale tile veil, and enlarge the artwork safely. */
+.home-monster-feature { background-color: transparent; }
+.home-monster-feature .home-monster-egg { width: 58px; height: 58px; flex: 0 0 58px; background: transparent !important; box-shadow: none !important; border: 0; }
+.home-monster-feature .home-monster-egg img { width: 100%; height: 100%; object-fit: contain; background: transparent !important; filter: none; }
+@media (max-width: 520px) {
+  .home-monster-feature .home-monster-egg { width: 58px; height: 58px; flex-basis: 58px; }
+}
+@media (min-width: 521px) and (max-width: 900px) {
+  .home-monster-feature .home-monster-egg { width: 68px; height: 68px; flex-basis: 68px; }
+}
+.monster-growth-panel > .absolute.inset-0 { background: linear-gradient(90deg, rgba(19,39,24,.66), rgba(29,56,39,.30), rgba(26,33,22,.12)); }
+.monster-growth-panel img { filter: none; }
