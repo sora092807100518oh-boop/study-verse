@@ -12,7 +12,7 @@ const ACHIEVEMENT_BADGES = [
 export function MonsterArtwork({ images, eggNumber, stage, className = "" }: { images: Array<{ slotKey: string; imageUrl: string }>; eggNumber: string; stage: number; className?: string }) {
   const eggImage = images.find(item => item.slotKey === `monster-${eggNumber}-egg`) ?? images.find(item => item.slotKey === `egg-${eggNumber}`);
   const evolutionImage = images.find(item => item.slotKey === `monster-${eggNumber}-evolution-${stage}`) ?? (eggNumber === "1" ? images.find(item => item.slotKey === `evolution-${stage}`) : undefined);
-  const image = evolutionImage ?? eggImage;
+  const image = stage === 1 ? eggImage : evolutionImage ?? eggImage;
   if (image) return <img src={image.imageUrl} alt={`進化 ${stage}`} className={`h-full w-full object-contain ${className}`} />;
   return <div className={`grid h-full w-full place-items-center rounded-2xl border border-dashed border-amber-100/50 bg-slate-950/25 p-3 text-center text-xs leading-5 text-amber-50 ${className}`}>画像未登録<br />卵{eggNumber}・進化{stage}</div>;
 }
