@@ -9,7 +9,7 @@ import { canManageClassroom, canPublishGlobally } from "./classroom-permissions"
 import { createSiteAdminSessionToken, getSiteAdminSessionTokenHash } from "./site-admin-auth";
 import { createTeacherAdminSessionToken, getTeacherAdminSessionTokenHash } from "./teacher-admin-auth";
 import { previewVocabularyRows } from "./studyverse.utils";
-import { buildMissionState, calculateMonsterStage } from "./monster";
+import { buildMissionState, calculateMonsterStage, tokyoDay } from "./monster";
 import { storagePut } from "./storage";
 import { getActiveMembership } from "./active-membership";
 
@@ -243,7 +243,16 @@ export async function getPinSession(token: string) {
   if (!db) return undefined;
   const tokenHash = getSessionTokenHash(token, getPinPepper());
   const rows = await db.select({ session: pinSessions, profile: studentProfiles, classroom: classrooms }).from(pinSessions).innerJoin(studentProfiles, eq(pinSessions.profileId, studentProfiles.id)).innerJoin(classrooms, eq(pinSessions.classroomId, classrooms.id)).where(and(eq(pinSessions.tokenHash, tokenHash), isNull(pinSessions.revokedAt), gt(pinSessions.expiresAt, new Date()))).limit(1);
-  if (rows[0]) await db.update(pinSessions).set({ lastSeenAt: new Date() }).where(eq(pinSessions.id, rows[0].session.id));
+  if (rows[0]) {
+    const now = new Date();
+    await db.update(pinSessions).set({ lastSeenAt: now }).where(eq(pinSessions.id, rows[0].session.id));
+    // A persisted classroom session still represents a login when the app is
+    // opened on a new Tokyo calendar day. Record it once per day so the daily
+    // login mission is checked even when OAuth itself was completed earlier.
+    const dayStart = new Date(`${tokyoDay(now)}T00:00:00+09:00`);
+    const todayLogin = await db.select({ id: activityLogs.id }).from(activityLogs).where(and(eq(activityLogs.actorUserId, rows[0].session.userId), eq(activityLogs.action, "login.success"), gte(activityLogs.createdAt, dayStart))).limit(1);
+    if (!todayLogin[0]) await writeActivity({ actorUserId: rows[0].session.userId, classroomId: rows[0].session.classroomId, category: "learning", action: "login.success", details: "session-open" });
+  }
   return rows[0];
 }
 

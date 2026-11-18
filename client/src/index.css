@@ -667,3 +667,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
   .home-monster-mini .home-monster-egg { width: 38px; height: 38px; flex-basis: 38px; }
   .home-monster-mini > em { max-width: 76px; }
 }
+
+/* The review action can be dragged vertically with a finger and stays clear of the bottom nav. */
+.review-edge-panel { top: 62%; bottom: auto; touch-action: none; user-select: none; cursor: grab; }
+.review-edge-panel:active { cursor: grabbing; }
+@media (max-width: 520px) {
+  .home-monster-feature { display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 4px 7px; }
+  .home-monster-feature > b { flex: 1 1 auto; min-width: 0; }
+  .home-monster-feature .home-monster-mini { order: 3; width: 100%; flex: 0 0 100%; margin-top: 1px; }
+  .home-monster-mini .home-monster-egg { width: 52px; height: 52px; flex-basis: 52px; }
+  .home-monster-mini > em { width: auto; max-width: none; flex: 1 1 auto; height: 9px; }
+  .home-monster-mini > strong { font-size: 12px; white-space: nowrap; }
+}
