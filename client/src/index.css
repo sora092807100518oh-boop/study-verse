@@ -692,3 +692,43 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 }
 .monster-growth-panel > .absolute.inset-0 { background: linear-gradient(90deg, rgba(19,39,24,.66), rgba(29,56,39,.30), rgba(26,33,22,.12)); }
 .monster-growth-panel img { filter: none; }
+
+/* Mobile safety: keep the evolution artwork, meter, and stage label inside the tile. */
+@media (max-width: 520px) {
+  .home-monster-feature {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding-inline: 10px;
+    overflow: hidden;
+  }
+  .home-monster-feature > b {
+    max-width: calc(100% - 30px);
+  }
+  .home-monster-feature .home-monster-mini {
+    box-sizing: border-box;
+    display: flex;
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+    gap: 4px;
+    overflow: hidden;
+  }
+  .home-monster-feature .home-monster-egg {
+    width: 48px;
+    height: 48px;
+    flex: 0 1 48px;
+    min-width: 0;
+  }
+  .home-monster-feature .home-monster-mini > em {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 10px;
+    max-width: none;
+  }
+  .home-monster-feature .home-monster-mini > strong {
+    flex: 0 0 auto;
+    font-size: 10px;
+  }
+}
