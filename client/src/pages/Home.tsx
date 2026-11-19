@@ -316,16 +316,34 @@ function dateChip(offset: number) {
   date.setDate(date.getDate() + offset);
   return { day: date.toLocaleDateString("ja-JP", { weekday: "short" }), date: `${date.getMonth() + 1}/${date.getDate()}` };
 }
-function StreakPage({ streak = 0 }: { streak?: number }) {
+function StreakPage({ streak = 0, totalSeconds = 0 }: { streak?: number; totalSeconds?: number }) {
   const today = new Date();
   const days = Array.from({ length: 14 }, (_, index) => { const date = new Date(today); date.setDate(today.getDate() - (13 - index)); return date; });
   const start = new Date(today); start.setDate(today.getDate() - Math.max(streak - 1, 0));
-  return <div className="streak-page">
-    <div className="streak-hero"><p className="eyebrow">daily rhythm</p><h2>{streak}<span>日</span></h2><p>連続学習</p><small>{streak > 0 ? `${start.toLocaleDateString("ja-JP")}から継続中` : "今日から学習を始めましょう"}</small></div>
+  const [groupPage, setGroupPage] = useState(false);
+  const [joined, setJoined] = useState(() => { try { return window.localStorage.getItem("studyverse-four-group-joined") === "true"; } catch { return false; } });
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const isAfterMondayDeadline = today.getDay() > 1 || (today.getDay() === 1 && today.getHours() >= 18);
+  const joinGroup = () => { setJoined(true); try { window.localStorage.setItem("studyverse-four-group-joined", "true"); } catch {} };
+  const participants = [
+    { name: "あなた", minutes: Math.floor(totalSeconds / 60), color: "#6d5dfc", icon: "🙂", monster: "🐣" },
+    { name: "ミント", minutes: 15, color: "#22b8a7", icon: "🌱", monster: "🦊" },
+    { name: "ソラ", minutes: 15, color: "#f59e0b", icon: "☀️", monster: "🐰" },
+    { name: "ナギ", minutes: 15, color: "#ec6297", icon: "🌸", monster: "🐼" },
+  ];
+  const totalGoal = 7 * 60;
+  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => { touchStart.current = { x: event.changedTouches[0]?.clientX ?? 0, y: event.changedTouches[0]?.clientY ?? 0 }; };
+  const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => { if (!touchStart.current) return; const dx = (event.changedTouches[0]?.clientX ?? 0) - touchStart.current.x; const dy = (event.changedTouches[0]?.clientY ?? 0) - touchStart.current.y; touchStart.current = null; if (dx < -55 && Math.abs(dx) > Math.abs(dy)) setGroupPage(true); if (dx > 55 && Math.abs(dx) > Math.abs(dy)) setGroupPage(false); };
+  if (groupPage) return <div className="streak-page group-study-page" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+    <div className="group-study-header"><button type="button" onClick={() => setGroupPage(false)} aria-label="連続日数へ戻る">‹</button><div><p className="eyebrow">weekly challenge</p><h2>4人グループ学習</h2></div><span>1週間</span></div>
+    <section className="group-study-card"><div className="group-study-status"><span>{joined ? "参加中" : "参加受付中"}</span><small>{isAfterMondayDeadline ? "今週の途中参加" : "月曜18:00まで参加受付"}</small></div><p className="group-study-period">日曜18:00に結果発表。次の月曜18:00までに参加できます。</p>{!joined && <button type="button" onClick={joinGroup} className="group-join-button">グループに参加する</button>}{joined && <p className="group-joined-note">この週のグループに参加しています。{isAfterMondayDeadline ? "途中参加のため残りはBOTです。" : "メンバーが集まるまで待機中です。"}</p>}</section>
+    <section className="group-meter-card"><h3>今週の学習時間</h3><div className="group-meter-legend">{participants.map(member => <span key={member.name}><i style={{ background: member.color }} />{member.name}</span>)}</div><div className="group-meter-track">{participants.map(member => <div key={member.name} className="group-meter-segment" style={{ width: `${Math.max(8, Math.min(100, member.minutes / totalGoal * 100))}%`, background: member.color }} title={`${member.name} ${member.minutes}分`} />)}</div><div className="group-members">{participants.map(member => <div key={member.name} className="group-member"><div className="group-member-avatar" style={{ borderColor: member.color }}>{member.icon}</div><div className="group-member-monster">{member.monster}</div><b>{member.name}</b><small>{member.minutes}分</small></div>)}</div><p className="group-bot-note">空き枠はBOTが参加し、1日15分の学習として進みます。</p></section>
+  </div>;
+  return <div className="streak-page" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+    <div className="streak-hero"><p className="eyebrow">daily rhythm</p><h2>{streak}<span>日</span></h2><p>連続学習</p><small>{streak > 0 ? `${start.toLocaleDateString("ja-JP")}から継続中` : "今日から学習を始めましょう"}</small><small className="streak-swipe-hint">左へスワイプで4人グループ学習</small></div>
     <section className="streak-calendar"><div className="flex items-center justify-between"><h3>最近の学習</h3><span>直近14日</span></div><div className="streak-days">{days.map(date => { const isToday = date.toDateString() === today.toDateString(); const active = date >= start && streak > 0; return <div key={date.toISOString()} className={active ? "is-active" : ""}><small>{date.toLocaleDateString("ja-JP", { weekday: "short" })}</small><b>{date.getDate()}</b>{isToday && <i>今日</i>}</div>; })}</div></section>
   </div>;
 }
-
 export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, elapsed, timerDurationMinutes, showTopTimer, onToggleTimer, onResetTimer, onDurationChange, onShowTopTimerChange, summary, isPersonalUse = false }: { setPage: (page: NavKey) => void; onOpenReview: () => void; onPreloadAiSelect: () => void; running: boolean; elapsed: number; timerDurationMinutes: number; showTopTimer: boolean; onToggleTimer: () => void; onResetTimer: () => void; onDurationChange: (minutes: number) => void; onShowTopTimerChange: (show: boolean) => void; summary?: { totalFocusSeconds: number; retention: number; streak: number; records: number }; displayName?: string | null; isPersonalUse?: boolean }) {
   const [sheet, setSheet] = useState<"calendar" | "growth" | "mission" | "trend" | "timer" | "streak" | null>(null);
   const [editingLayout, setEditingLayout] = useState(false); const [draggingId, setDraggingId] = useState<HomeLayoutItemId | null>(null);
@@ -335,6 +353,9 @@ export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, el
   const totalHours = Math.floor(totalSeconds / 3600); const minutes = Math.floor((totalSeconds % 3600) / 60); const seconds = totalSeconds % 60;
   const totalFocusLabel = totalHours > 0 ? `${totalHours}h ${minutes}m ${seconds}s` : `${minutes}m ${seconds}s`;
   const dashboard = trpc.learning.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000, refetchOnMount: "always" });
+  const calendarDashboard = trpc.calendar.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000 });
+  const todayCalendarKey = tokyoDayKey();
+  const todayEvents = calendarDashboard.data?.days?.find(day => day.dateKey === todayCalendarKey)?.events ?? [];
   const monsterDashboard = trpc.monster.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000 });
   const reviewCount = dashboard.data?.reviewWords.length ?? 0;
   const [reviewEdgeTop, setReviewEdgeTop] = useState(() => {
@@ -404,7 +425,7 @@ export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, el
     streak: wrapItem("streak", "metric", <button type="button" onClick={action(() => setSheet("streak"))}><small>連続学習</small><strong>{summary?.streak ?? 0}<em>日</em></strong></button>),
     ai: wrapItem("ai", "feature", <button type="button" className="home-feature feature-ai" onPointerEnter={onPreloadAiSelect} onFocus={onPreloadAiSelect} onClick={openAiSelect}><span><BrainCircuit/></span><b>AIセレクト10</b></button>),
     review: null,
-    calendar: wrapItem("calendar", "feature", <button type="button" className="home-feature feature-calendar" aria-label="予定を開く" onClick={action(() => setSheet("calendar"))}><span><CalendarDays/></span><b>カレンダー</b><div className="home-date-preview"><strong>{dateChip(0).date}</strong></div></button>),
+    calendar: wrapItem("calendar", "feature", <button type="button" className="home-feature feature-calendar" aria-label="予定を開く" onClick={action(() => setSheet("calendar"))}><span><CalendarDays/></span><b>カレンダー</b><div className="home-date-preview"><strong>{dateChip(0).date}</strong><small className="home-date-event">{todayEvents.length ? todayEvents.length === 1 ? todayEvents[0].title : `${todayEvents[0].title} ほか${todayEvents.length - 1}件` : "予定なし"}</small></div></button>),
     trend: wrapItem("trend", "feature", <button type="button" className="home-feature feature-trend" aria-label="推移を開く" onClick={action(() => setSheet("trend"))}><span><Target/></span><b>学習の推移</b></button>),
     growth: wrapItem("growth", "feature", <button type="button" className="home-feature feature-growth home-monster-feature" aria-label="育成を開く" onClick={action(() => setSheet("growth"))} style={monsterDashboard.data?.background?.imageUrl ? { backgroundImage: `linear-gradient(90deg, rgba(15,23,42,.68), rgba(15,23,42,.32)), url("${monsterDashboard.data.background.imageUrl}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}><span><Sparkles/></span><b>モンスター</b>{(() => { const eggNumber = monsterDashboard.data?.active?.eggNumber ?? "1"; const stage = monsterDashboard.data?.active?.progression?.stage ?? 1; const evolution = monsterDashboard.data?.images?.find(item => item.slotKey === `monster-${eggNumber}-evolution-${stage}`) ?? monsterDashboard.data?.images?.find(item => item.slotKey === `evolution-${stage}`); return <small className="home-monster-mini"><i className="home-monster-egg">{evolution ? <img src={evolution.imageUrl} alt={`モンスター進化段階${stage}`} /> : <Sparkles className="h-5 w-5"/>}</i><em><span style={{ width: `${monsterDashboard.data?.active?.progression?.stageProgress ?? 0}%` }}/></em><strong>{stage}/13</strong></small>; })()}</button>),
     mission: wrapItem("mission", "feature", <button type="button" className="home-feature feature-mission" aria-label="ミッションを開く" onClick={action(() => setSheet("mission"))}><span><Trophy/></span><b>ミッション</b></button>),
@@ -415,7 +436,7 @@ export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, el
     {reviewCount > 0 && <button type="button" className="review-edge-panel" style={{ top: `${reviewEdgeTop}%` }} aria-label="復習必要単語を開く" onPointerDown={startReviewEdgeDrag} onPointerMove={moveReviewEdgeDrag} onPointerUp={endReviewEdgeDrag} onPointerCancel={endReviewEdgeDrag} onClick={event => { if (reviewEdgeDrag.current?.moved) { event.preventDefault(); return; } onOpenReview(); }}><RotateCcw className="h-4 w-4"/><span>復習必要単語</span><b>{reviewCount}語</b></button>}
     <section className={`home-reorder-grid ${editingLayout ? "is-editing" : ""} ${isPersonalUse ? "is-personal" : ""}`} aria-label={editingLayout ? "ホームを並び替え中" : "ホームの学習メニュー"} onPointerMove={moveReorder}>{layout.map(id => itemMap[id])}</section>
     {editingLayout && createPortal(<div className="home-layout-toolbar" role="status"><span>並び替え中</span><button type="button" aria-label="並び替えを終了" onClick={exitReorderMode}>×</button><button type="button" onClick={() => { setDraggingId(null); setLayout(normalizeHomeLayout([], isPersonalUse)); }}>元に戻す</button><button type="button" className="done" onClick={exitReorderMode}>完了</button></div>, document.body)}
-    {sheet && createPortal(<div className="home-sheet-backdrop" role="dialog" aria-modal="true" aria-label={sheet === "timer" ? "タイマー設定" : "ホームの詳細"} onClick={() => setSheet(null)}><motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="home-sheet" onClick={event => event.stopPropagation()}><button type="button" className="home-sheet-close" onClick={() => setSheet(null)} aria-label="閉じる"><X className="h-4 w-4"/></button>{sheet === "calendar" && <LearningCalendar/>}{sheet === "streak" && <StreakPage streak={summary?.streak ?? 0}/>} {sheet === "growth" && <MonsterGrowthPanel/>} {sheet === "mission" && <MonsterMissionPanel/>}{sheet === "trend" && <LearningTrendChart/>} {sheet === "timer" && <TimerCard running={running} elapsed={elapsed} durationMinutes={timerDurationMinutes} showTopTimer={showTopTimer} onToggle={onToggleTimer} onReset={onResetTimer} onDurationChange={onDurationChange} onShowTopTimerChange={onShowTopTimerChange}/>}</motion.section></div>, document.body)}
+    {sheet && createPortal(<div className="home-sheet-backdrop" role="dialog" aria-modal="true" aria-label={sheet === "timer" ? "タイマー設定" : "ホームの詳細"} onClick={() => setSheet(null)}><motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="home-sheet" onClick={event => event.stopPropagation()}><button type="button" className="home-sheet-close" onClick={() => setSheet(null)} aria-label="閉じる"><X className="h-4 w-4"/></button>{sheet === "calendar" && <LearningCalendar/>}{sheet === "streak" && <StreakPage streak={summary?.streak ?? 0} totalSeconds={totalSeconds}/>} {sheet === "growth" && <MonsterGrowthPanel/>} {sheet === "mission" && <MonsterMissionPanel/>}{sheet === "trend" && <LearningTrendChart/>} {sheet === "timer" && <TimerCard running={running} elapsed={elapsed} durationMinutes={timerDurationMinutes} showTopTimer={showTopTimer} onToggle={onToggleTimer} onReset={onResetTimer} onDurationChange={onDurationChange} onShowTopTimerChange={onShowTopTimerChange}/>}</motion.section></div>, document.body)}
   </div>;
 }
 
