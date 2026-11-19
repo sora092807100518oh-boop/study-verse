@@ -770,11 +770,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 }
 
 
-.home-date-preview { position: absolute; right: 12px; top: 50%; display: grid; width: 94px; grid-template-columns: 1fr 1.25fr 1fr; align-items: center; gap: 3px; transform: translateY(-50%); text-align: center; }
+.home-date-preview { position: absolute; right: 12px; top: 50%; display: grid; width: 82px; grid-template-columns: 1fr; align-items: center; gap: 3px; transform: translateY(-50%); text-align: center; }
 .home-date-preview small { color: var(--home-muted); font-size: 9px; line-height: 1.3; }
-.home-date-preview strong { color: var(--home-ink); font-size: 13px; line-height: 1.2; }
+.home-date-preview strong { color: var(--home-ink); font-size: 23px; font-weight: 900; line-height: 1; white-space: nowrap; }
 .feature-calendar > span, .feature-calendar > b { position: relative; z-index: 1; }
-.home-date-preview strong em { display: block; color: var(--tile-accent); font-size: 10px; font-style: normal; }
+
 .streak-page { display: grid; gap: 16px; padding: 8px 0 18px; }
 .streak-hero { border-radius: 24px; padding: 24px; background: linear-gradient(135deg, #edf7ff, #f1edff); color: #273653; text-align: center; }
 .streak-hero h2 { margin-top: 6px; font-size: 54px; line-height: 1; font-weight: 900; }
@@ -790,4 +790,4 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 .streak-days small { font-size: 9px; color: var(--muted-foreground); }
 .streak-days b { font-size: 16px; }
 .streak-days i { position: absolute; bottom: 3px; font-size: 7px; font-style: normal; }
-@media (max-width: 520px) { .home-date-preview { right: 9px; width: 82px; gap: 2px; } .home-date-preview strong { font-size: 12px; } .streak-days { gap: 4px; } .streak-days > div { min-height: 52px; } }
+@media (max-width: 520px) { .home-date-preview { right: 9px; width: 76px; } .home-date-preview strong { font-size: 20px; } .streak-days { gap: 4px; } .streak-days > div { min-height: 52px; } }
