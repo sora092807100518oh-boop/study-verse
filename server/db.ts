@@ -1068,7 +1068,7 @@ export async function recordLearningSession(userId: number, input: { clientSessi
 }
 export async function getLearningSummary(userId: number) {
   const db = await getDb();
-  if (!db) return { totalFocusSeconds: 0, retention: 0, streak: 0, records: 0 };
+  if (!db) return { totalFocusSeconds: 0, retention: 0, streak: 0, highestStreak: 0, records: 0 };
   const [sessions, records] = await Promise.all([
     db.select().from(focusSessions).where(eq(focusSessions.userId, userId)),
     db.select().from(studyRecords).where(eq(studyRecords.userId, userId)).orderBy(desc(studyRecords.answeredAt)).limit(120),
@@ -1078,7 +1078,17 @@ export async function getLearningSummary(userId: number) {
   const activeDays = new Set(records.map(record => record.answeredAt.toISOString().slice(0, 10)));
   let streak = 0;
   for (let offset = 0; offset < 365; offset += 1) { const date = new Date(); date.setUTCDate(date.getUTCDate() - offset); if (activeDays.has(date.toISOString().slice(0, 10))) streak += 1; else if (offset > 0) break; }
-  return { totalFocusSeconds, retention, streak, records: records.length };
+  const orderedDays = Array.from(activeDays).sort();
+  let highestStreak = 0;
+  let run = 0;
+  let previous: Date | null = null;
+  for (const dayKey of orderedDays) {
+    const day = new Date(`${dayKey}T00:00:00Z`);
+    run = previous && Math.round((day.getTime() - previous.getTime()) / 86_400_000) === 1 ? run + 1 : 1;
+    highestStreak = Math.max(highestStreak, run);
+    previous = day;
+  }
+  return { totalFocusSeconds, retention, streak, highestStreak, records: records.length };
 }
 
 type MonsterEggNumber = "1" | "2" | "3";
