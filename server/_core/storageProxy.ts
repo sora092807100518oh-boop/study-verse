@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { ENV } from "./env";
 
 const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
-const SIGNED_URL_CACHE_MS = 4 * 60 * 1000;
+const SIGNED_URL_CACHE_MS = 20 * 1000;
 
 export function registerStorageProxy(app: Express) {
   app.get("/manus-storage/*", async (req, res) => {
@@ -20,7 +20,7 @@ export function registerStorageProxy(app: Express) {
     try {
       const cached = signedUrlCache.get(key);
       if (cached && cached.expiresAt > Date.now()) {
-        res.set("Cache-Control", "public, max-age=300, stale-while-revalidate=60");
+        res.set("Cache-Control", "private, max-age=20, must-revalidate");
         res.redirect(307, cached.url);
         return;
       }
@@ -49,7 +49,7 @@ export function registerStorageProxy(app: Express) {
       }
 
       signedUrlCache.set(key, { url, expiresAt: Date.now() + SIGNED_URL_CACHE_MS });
-      res.set("Cache-Control", "public, max-age=300, stale-while-revalidate=60");
+      res.set("Cache-Control", "private, max-age=20, must-revalidate");
       res.redirect(307, url);
     } catch (err) {
       console.error("[StorageProxy] failed:", err);

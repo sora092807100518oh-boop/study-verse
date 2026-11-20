@@ -1069,15 +1069,22 @@ export async function recordLearningSession(userId: number, input: { clientSessi
 export async function getLearningSummary(userId: number) {
   const db = await getDb();
   if (!db) return { totalFocusSeconds: 0, retention: 0, streak: 0, highestStreak: 0, records: 0 };
-  const [sessions, records] = await Promise.all([
+  const [sessions, records, restored] = await Promise.all([
     db.select().from(focusSessions).where(eq(focusSessions.userId, userId)),
     db.select().from(studyRecords).where(eq(studyRecords.userId, userId)).orderBy(desc(studyRecords.answeredAt)).limit(120),
+    db.select({ dateKey: revivalDays.dateKey }).from(revivalDays).where(eq(revivalDays.userId, userId)),
   ]);
   const totalFocusSeconds = sessions.filter(session => session.source !== "timer").reduce((sum, session) => sum + session.focusSeconds, 0);
   const retention = records.length ? Math.round((records.filter(record => record.isCorrect).length / records.length) * 100) : 0;
-  const activeDays = new Set(records.map(record => record.answeredAt.toISOString().slice(0, 10)));
+  // 「休」は学習を休んだ日ですが、連続学習の途切れを防ぐ日として扱います。
+  // 日付は日本時間で統一し、過去日に後から登録した場合も次回取得時に streak が復元されます。
+  const activeDays = new Set<string>([
+    ...records.map(record => japanDateKey(record.answeredAt)),
+    ...restored.map(day => day.dateKey),
+  ]);
   let streak = 0;
-  for (let offset = 0; offset < 365; offset += 1) { const date = new Date(); date.setUTCDate(date.getUTCDate() - offset); if (activeDays.has(date.toISOString().slice(0, 10))) streak += 1; else if (offset > 0) break; }
+  const today = new Date(`${japanDateKey(new Date())}T00:00:00Z`);
+  for (let offset = 0; offset < 365; offset += 1) { const date = new Date(today); date.setUTCDate(date.getUTCDate() - offset); if (activeDays.has(date.toISOString().slice(0, 10))) streak += 1; else if (offset > 0) break; }
   const orderedDays = Array.from(activeDays).sort();
   let highestStreak = 0;
   let run = 0;

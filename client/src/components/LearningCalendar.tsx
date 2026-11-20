@@ -49,7 +49,7 @@ export function LearningCalendar() {
     }
   }, [futureEvents, countdownNotice]);
 
-  const useTicket = async () => { if (!selected) return; try { await revive.mutateAsync({ dateKey: selected }); await utils.calendar.dashboard.invalidate(); toast.success("お休みチケットを使いました。この日は「休」と表示されます。"); } catch (error) { toast.error(error instanceof Error ? error.message : "お休みチケットを使えませんでした。"); } };
+  const useTicket = async () => { if (!selected) return; try { await revive.mutateAsync({ dateKey: selected }); await Promise.all([utils.calendar.dashboard.invalidate(), utils.learning.summary.invalidate()]); toast.success("お休みチケットを使いました。この日は「休」と表示され、連続学習日数が維持されます。"); } catch (error) { toast.error(error instanceof Error ? error.message : "お休みチケットを使えませんでした。"); } };
   const saveEditedEvent = async () => {
     if (!editingEvent) return;
     try { await updateEvent.mutateAsync({ calendarEventId: editingEvent.id, title: editingEvent.title.trim(), startsAt: new Date(`${selected}T${editingEvent.time}:00`) }); await utils.calendar.dashboard.invalidate(); setEditingEvent(null); toast.success("予定を更新しました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "予定を更新できませんでした。"); }
