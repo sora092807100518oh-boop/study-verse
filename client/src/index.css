@@ -961,3 +961,18 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 .dark .group-ranking-list > button { border-color: rgba(205,211,255,.08); background: linear-gradient(100deg, rgba(35,39,71,.94), rgba(25,48,54,.92)); }
 .dark .group-ranking-list > button > span b { color: #f0f2ff; }
 .dark .group-week-badge, .dark .group-meter-title > span { background: rgba(183,173,255,.16) !important; color: #c9c1ff !important; }
+
+/* Floating navigation inspired by the compact pill bar in the reference image. */
+.floating-bottom-nav { pointer-events: none; }
+.floating-bottom-nav-inner { pointer-events: auto; width: min(430px, 100%); min-height: 58px; align-items: center; gap: 4px; padding: 5px; border: 1px solid rgba(148, 163, 184, .22); border-radius: 24px; background: color-mix(in srgb, var(--surface-nav) 88%, transparent); box-shadow: 0 14px 34px rgba(35, 45, 75, .2), inset 0 1px rgba(255,255,255,.72); backdrop-filter: blur(22px) saturate(135%); }
+.floating-bottom-nav-inner > button { min-width: 0; color: var(--muted-foreground); }
+.floating-bottom-nav-inner > button.floating-nav-active { background: linear-gradient(135deg, #d9f7f0, #dfe9ff); color: #3f5192; box-shadow: 0 5px 14px rgba(85, 109, 171, .16); }
+.floating-nav-dot { position: absolute; top: 4px; width: 4px; height: 4px; border-radius: 99px; background: #168f9f; }
+.header-menu-panel { background: color-mix(in srgb, var(--surface-header) 96%, transparent); color: var(--foreground); backdrop-filter: blur(24px) saturate(140%); }
+.header-menu-item { display: flex; width: 100%; align-items: center; gap: 10px; border-radius: 15px; padding: 12px 11px; color: var(--foreground); font-size: 12px; font-weight: 800; text-align: left; transition: background 160ms ease-out, transform 160ms ease-out; }
+.header-menu-item:hover { background: color-mix(in srgb, var(--muted) 78%, transparent); }
+.header-menu-item:active { transform: scale(.98); }
+.header-menu-item.has-unread { color: #087f92; }
+@media (max-width: 520px) { .floating-bottom-nav { padding-inline: 10px; } .floating-bottom-nav-inner { min-height: 54px; border-radius: 21px; } .floating-bottom-nav-inner > button { padding-block: 8px; } .floating-bottom-nav-inner > button:not(.floating-nav-active) span { display: none; } }
+.dark .floating-bottom-nav-inner { border-color: rgba(205,224,255,.16); background: rgba(8,14,33,.86); box-shadow: 0 14px 34px rgba(0,0,0,.3), inset 0 1px rgba(255,255,255,.08); }
+.dark .floating-bottom-nav-inner > button.floating-nav-active { background: linear-gradient(135deg, rgba(109,232,221,.22), rgba(145,130,255,.25)); color: #d5fffa; }
