@@ -990,3 +990,40 @@ button:focus-visible, input:focus-visible { outline: 2px solid #79ebe0; outline-
 .dark .group-waiting-card { background: radial-gradient(circle at 82% 18%, rgba(129,116,232,.28), transparent 32%), linear-gradient(145deg, #26234d, #18213a 55%, #123b3b); color: #eef0ff; }
 .dark .group-waiting-card h3 { color: #cbc3ff; }
 .dark .group-waiting-card p:not(.eyebrow), .dark .group-waiting-card small { color: #b0b4ca; }
+
+
+/* Header clock and persistent time tools */
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.header-clock-button { display: inline-flex; align-items: baseline; gap: 5px; min-height: 38px; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 0 10px; background: rgba(255,255,255,.06); color: var(--foreground); font-variant-numeric: tabular-nums; }
+.header-clock-button span { color: var(--muted-foreground); font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.header-clock-button strong { font-size: 14px; font-weight: 850; }
+.header-clock-button:active { transform: scale(.97); }
+.time-tools-backdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(17,24,39,.42); backdrop-filter: blur(8px); }
+.time-tools-panel { width: min(100%, 520px); max-height: min(720px, calc(100dvh - 32px)); overflow-y: auto; border: 1px solid var(--border); border-radius: 26px; background: var(--background); color: var(--foreground); box-shadow: 0 24px 70px rgba(20,25,45,.28); }
+.time-tools-heading { display: flex; align-items: center; justify-content: space-between; padding: 20px 22px 10px; }
+.time-tools-heading h2 { margin-top: 3px; font-size: 19px; font-weight: 850; }
+.time-tools-heading > button { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--border); border-radius: 11px; background: var(--card); }
+.time-tools-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 4px 22px 0; padding: 4px; border-radius: 13px; background: var(--muted); }
+.time-tools-tabs button { min-height: 38px; border-radius: 10px; color: var(--muted-foreground); font-size: 12px; font-weight: 800; }
+.time-tools-tabs button.is-active { background: var(--card); color: var(--foreground); box-shadow: 0 2px 8px rgba(30,35,60,.1); }
+.time-tools-panel .timer-settings-panel { padding: 20px 22px 24px; }
+.stopwatch-panel { padding: 20px 22px 26px; }
+.stopwatch-panel-heading { display: flex; align-items: center; justify-content: space-between; }
+.stopwatch-panel-heading h3 { margin-top: 3px; font-size: 17px; font-weight: 850; }
+.stopwatch-panel-heading > span { border-radius: 999px; padding: 5px 9px; background: var(--muted); color: var(--muted-foreground); font-size: 10px; font-weight: 800; }
+.stopwatch-time { display: block; margin: 26px 0; color: var(--foreground); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(42px, 12vw, 66px); font-weight: 800; letter-spacing: -.06em; text-align: center; }
+.stopwatch-actions { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.stopwatch-actions button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 5px; border-radius: 12px; background: var(--muted); color: var(--foreground); font-size: 11px; font-weight: 800; }
+.stopwatch-actions button:first-child { background: #7864b5; color: #fff; }
+.stopwatch-actions button:disabled { opacity: .4; }
+.stopwatch-laps { display: grid; gap: 6px; max-height: 190px; margin-top: 18px; overflow-y: auto; }
+.stopwatch-laps li { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 8px 2px; color: var(--muted-foreground); font-size: 11px; }
+.stopwatch-laps li b { color: var(--foreground); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.home-grid-item--timer:has(.home-timer-legacy) { display: none; }
+.calendar-sheet-card { padding-top: 58px !important; }
+@media (max-width: 520px) { .header-clock-button { min-height: 36px; padding: 0 8px; } .header-clock-button strong { font-size: 13px; } .header-actions { gap: 5px; } .time-tools-backdrop { align-items: end; padding: 10px; } .time-tools-panel { max-height: calc(100dvh - 20px); border-radius: 24px 24px 18px 18px; } }
+
+.time-tab-panel { display: grid; justify-items: center; gap: 8px; padding: 42px 22px 48px; text-align: center; }
+.time-tab-panel strong { color: var(--muted-foreground); font-size: 13px; letter-spacing: .12em; }
+.time-tab-panel b { color: var(--foreground); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(56px, 18vw, 90px); letter-spacing: -.08em; line-height: 1; }
+.time-tab-panel small { color: var(--muted-foreground); font-size: 11px; font-weight: 700; }
