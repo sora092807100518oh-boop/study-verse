@@ -1,39 +1,151 @@
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Bell, BookOpen, BrainCircuit, CalendarDays, Check, ChevronDown, Egg, Grid2X2,
-  ChevronLeft, CircleUserRound, Clock3, Crown, Dices, Flame, GraduationCap, Heart,
-  ImagePlus, KeyRound, LibraryBig, LogOut, Menu, MoonStar, NotebookPen, Pause, Play, Plus,
-  RotateCcw, ScanLine, Settings2, List, ShieldCheck, Sparkles, Star, Target, TimerReset,
-  Store, Trophy, Trash2, UserRound, UsersRound, Volume2, WandSparkles, Wifi, X, Zap, Search, Coins, Loader2,
+  ArrowLeft,
+  ArrowRight,
+  Bell,
+  BookOpen,
+  BrainCircuit,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Egg,
+  Grid2X2,
+  ChevronLeft,
+  CircleUserRound,
+  Clock3,
+  Crown,
+  Dices,
+  Flame,
+  GraduationCap,
+  Heart,
+  ImagePlus,
+  KeyRound,
+  LibraryBig,
+  LogOut,
+  Menu,
+  MoonStar,
+  NotebookPen,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  ScanLine,
+  Settings2,
+  List,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Target,
+  TimerReset,
+  Store,
+  Trophy,
+  Trash2,
+  UserRound,
+  UsersRound,
+  Volume2,
+  WandSparkles,
+  Wifi,
+  X,
+  Zap,
+  Search,
+  Coins,
+  Loader2,
 } from "lucide-react";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { FloatingAddButton } from "@/components/FloatingAddButton";
-import { CoverStylePicker, COVER_STYLE_EVENT, readCoverStyles, type CoverStyle } from "@/components/CoverStylePicker";
+import {
+  CoverStylePicker,
+  COVER_STYLE_EVENT,
+  readCoverStyles,
+  type CoverStyle,
+} from "@/components/CoverStylePicker";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
-import { deleteStudyWord, getSwipeOutcome, saveAnswerAndGetProgress, saveStudyWord, searchStudyWords } from "@/lib/studyverse-state";
+import {
+  deleteStudyWord,
+  getSwipeOutcome,
+  saveAnswerAndGetProgress,
+  saveStudyWord,
+  searchStudyWords,
+} from "@/lib/studyverse-state";
 import { trpc } from "@/lib/trpc";
-import { isValidClassroomCode, isValidPin, normalizeClassroomCode } from "@/lib/auth-input";
+import {
+  isValidClassroomCode,
+  isValidPin,
+  normalizeClassroomCode,
+} from "@/lib/auth-input";
 import { CsvWordImporter } from "@/components/CsvWordImporter";
 import { LearningTrendChart } from "@/components/LearningTrendChart";
-import { AnnouncementHistoryPanel, ClassroomContentManager, ClassroomCsvUploader, RecommendedTestManager } from "@/components/ClassroomContentManager";
+import {
+  AnnouncementHistoryPanel,
+  ClassroomContentManager,
+  ClassroomCsvUploader,
+  RecommendedTestManager,
+} from "@/components/ClassroomContentManager";
 import { CardsWorkspace } from "@/components/CardsWorkspace";
 import { CoinSharePanel } from "@/components/CoinSharePanel";
 import { AiSelectWorkspace } from "@/components/AiSelectWorkspace";
-import { MonsterArtwork, MonsterGrowthPanel, MonsterMissionPanel, MonsterSettingsManager } from "@/components/MonsterWorkspace";
+import {
+  MonsterArtwork,
+  MonsterGrowthPanel,
+  MonsterMissionPanel,
+  MonsterSettingsManager,
+} from "@/components/MonsterWorkspace";
 import { useTheme } from "@/contexts/ThemeContext";
 import { LearningCalendar } from "@/components/LearningCalendar";
 import { DemoMode } from "@/components/DemoMode";
 import { MarketModerationPanel, MarketPage } from "@/components/MarketPage";
-import { OAUTH_ENTRY_INTENT_KEY, readOAuthEntryIntent, startGoogleLogin, startLogin, type OAuthEntryIntent } from "@/const";
+import {
+  OAUTH_ENTRY_INTENT_KEY,
+  readOAuthEntryIntent,
+  startGoogleLogin,
+  startLogin,
+  type OAuthEntryIntent,
+} from "@/const";
 
-function tokyoDayKey(date = new Date()) { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(date); }
-const REVIEW_NOTIFICATION_MUTE_KEY = "studyverse-review-notifications-muted-day";
-type NavKey = "home" | "books" | "cards" | "market" | "admin" | "aiSelect" | "online";
+function tokyoDayKey(date = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+const REVIEW_NOTIFICATION_MUTE_KEY =
+  "studyverse-review-notifications-muted-day";
+type NavKey =
+  | "home"
+  | "books"
+  | "cards"
+  | "market"
+  | "admin"
+  | "aiSelect"
+  | "online";
 type Subject = "英単語" | "漢字";
-type Word = { id?: number; front: string; back: string; reading?: string; known?: boolean };
-type Book = { id: string; remoteId?: number; name: string; count: number; scope: string; tone: string; words: Word[]; canEdit?: boolean };
+type Word = {
+  id?: number;
+  front: string;
+  back: string;
+  reading?: string;
+  known?: boolean;
+};
+type Book = {
+  id: string;
+  remoteId?: number;
+  name: string;
+  count: number;
+  scope: string;
+  tone: string;
+  words: Word[];
+  canEdit?: boolean;
+};
 
 export function isLearnerOnlyBook(book: Pick<Book, "scope">) {
   return book.scope !== "自分の教材";
@@ -41,20 +153,61 @@ export function isLearnerOnlyBook(book: Pick<Book, "scope">) {
 
 const initialBooks: Record<Subject, Book[]> = {
   英単語: [
-    { id: "foundation", name: "初期英単語帳", count: 12, scope: "自分の教材", tone: "from-cyan-400 to-blue-500", words: [
-      { front: "observe", back: "観察する" }, { front: "sustain", back: "維持する" }, { front: "contrast", back: "対比" }, { front: "approach", back: "取り組む" }, { front: "retain", back: "保持する" }, { front: "significant", back: "重要な" },
-    ] },
-    { id: "academic", name: "2026 標準単語帳 1", count: 48, scope: "教室公開", tone: "from-violet-400 to-indigo-500", words: [
-      { front: "analyze", back: "分析する" }, { front: "indicate", back: "示す" }, { front: "derive", back: "導く" }, { front: "assume", back: "仮定する" },
-    ] },
+    {
+      id: "foundation",
+      name: "初期英単語帳",
+      count: 12,
+      scope: "自分の教材",
+      tone: "from-cyan-400 to-blue-500",
+      words: [
+        { front: "observe", back: "観察する" },
+        { front: "sustain", back: "維持する" },
+        { front: "contrast", back: "対比" },
+        { front: "approach", back: "取り組む" },
+        { front: "retain", back: "保持する" },
+        { front: "significant", back: "重要な" },
+      ],
+    },
+    {
+      id: "academic",
+      name: "2026 標準単語帳 1",
+      count: 48,
+      scope: "教室公開",
+      tone: "from-violet-400 to-indigo-500",
+      words: [
+        { front: "analyze", back: "分析する" },
+        { front: "indicate", back: "示す" },
+        { front: "derive", back: "導く" },
+        { front: "assume", back: "仮定する" },
+      ],
+    },
   ],
   漢字: [
-    { id: "kanji-base", name: "初期漢字単語帳", count: 10, scope: "自分の教材", tone: "from-emerald-400 to-teal-500", words: [
-      { front: "継続", back: "けいぞく", reading: "けいぞく" }, { front: "概念", back: "がいねん", reading: "がいねん" }, { front: "環境", back: "かんきょう", reading: "かんきょう" }, { front: "習慣", back: "しゅうかん", reading: "しゅうかん" },
-    ] },
-    { id: "kanji-standard", name: "高校漢字コア", count: 36, scope: "教室公開", tone: "from-amber-400 to-orange-500", words: [
-      { front: "顕著", back: "けんちょ", reading: "けんちょ" }, { front: "促進", back: "そくしん", reading: "そくしん" }, { front: "克服", back: "こくふく", reading: "こくふく" },
-    ] },
+    {
+      id: "kanji-base",
+      name: "初期漢字単語帳",
+      count: 10,
+      scope: "自分の教材",
+      tone: "from-emerald-400 to-teal-500",
+      words: [
+        { front: "継続", back: "けいぞく", reading: "けいぞく" },
+        { front: "概念", back: "がいねん", reading: "がいねん" },
+        { front: "環境", back: "かんきょう", reading: "かんきょう" },
+        { front: "習慣", back: "しゅうかん", reading: "しゅうかん" },
+      ],
+    },
+    {
+      id: "kanji-standard",
+      name: "高校漢字コア",
+      count: 36,
+      scope: "教室公開",
+      tone: "from-amber-400 to-orange-500",
+      words: [
+        { front: "顕著", back: "けんちょ", reading: "けんちょ" },
+        { front: "促進", back: "そくしん", reading: "そくしん" },
+        { front: "克服", back: "こくふく", reading: "こくふく" },
+      ],
+    },
   ],
 };
 
@@ -67,24 +220,66 @@ const navItems: { key: NavKey; label: string; icon: typeof MoonStar }[] = [
 ];
 
 function formatSeconds(total: number) {
-  const minutes = Math.floor(total / 60).toString().padStart(2, "0");
+  const minutes = Math.floor(total / 60)
+    .toString()
+    .padStart(2, "0");
   const seconds = (total % 60).toString().padStart(2, "0");
   return `${minutes}:${seconds}`;
 }
 
 function MoonPhaseBadge() {
   // 2000-01-06 18:14 UTC の新月を基準にした平均朔望月による表示。
-  const normalized = (((Date.now() / 86400000 - 10962.2597) / 29.53058867) % 1 + 1) % 1;
-  const phaseName = normalized < .0625 || normalized >= .9375 ? "新月" : normalized < .1875 ? "三日月" : normalized < .3125 ? "上弦" : normalized < .4375 ? "十三夜" : normalized < .5625 ? "満月" : normalized < .6875 ? "十六夜" : normalized < .8125 ? "下弦" : "細い月";
-  const illumination = Math.round((1 - Math.cos(normalized * Math.PI * 2)) * 50);
-  const phasePath = normalized < .0625 || normalized >= .9375
-    ? ""
-    : normalized >= .4375 && normalized < .5625
-      ? "M 50 0 A 50 50 0 1 1 49.99 0 Z"
-      : normalized < .5
-        ? (() => { const rx = Math.max(1, 50 * Math.cos(normalized * Math.PI * 2)); return `M 50 0 A 50 50 0 0 1 50 100 A ${rx} 50 0 0 0 50 0 Z`; })()
-        : (() => { const rx = Math.max(1, 50 * Math.abs(Math.cos(normalized * Math.PI * 2))); return `M 50 0 A 50 50 0 0 0 50 100 A ${rx} 50 0 0 0 50 0 Z`; })();
-  return <span className="moon-phase-badge" title={`現在の月相：${phaseName}（照明率 約${illumination}%）`} aria-label={`現在の月相 ${phaseName}`}><svg className="moon-svg" viewBox="0 0 100 100" aria-hidden="true"><circle className="moon-svg-base" cx="50" cy="50" r="50" />{phasePath && <path className="moon-svg-lit" d={phasePath} />}</svg><span className="moon-phase-label">{phaseName}</span></span>;
+  const normalized =
+    ((((Date.now() / 86400000 - 10962.2597) / 29.53058867) % 1) + 1) % 1;
+  const phaseName =
+    normalized < 0.0625 || normalized >= 0.9375
+      ? "新月"
+      : normalized < 0.1875
+        ? "三日月"
+        : normalized < 0.3125
+          ? "上弦"
+          : normalized < 0.4375
+            ? "十三夜"
+            : normalized < 0.5625
+              ? "満月"
+              : normalized < 0.6875
+                ? "十六夜"
+                : normalized < 0.8125
+                  ? "下弦"
+                  : "細い月";
+  const illumination = Math.round(
+    (1 - Math.cos(normalized * Math.PI * 2)) * 50
+  );
+  const phasePath =
+    normalized < 0.0625 || normalized >= 0.9375
+      ? ""
+      : normalized >= 0.4375 && normalized < 0.5625
+        ? "M 50 0 A 50 50 0 1 1 49.99 0 Z"
+        : normalized < 0.5
+          ? (() => {
+              const rx = Math.max(1, 50 * Math.cos(normalized * Math.PI * 2));
+              return `M 50 0 A 50 50 0 0 1 50 100 A ${rx} 50 0 0 0 50 0 Z`;
+            })()
+          : (() => {
+              const rx = Math.max(
+                1,
+                50 * Math.abs(Math.cos(normalized * Math.PI * 2))
+              );
+              return `M 50 0 A 50 50 0 0 0 50 100 A ${rx} 50 0 0 0 50 0 Z`;
+            })();
+  return (
+    <span
+      className="moon-phase-badge"
+      title={`現在の月相：${phaseName}（照明率 約${illumination}%）`}
+      aria-label={`現在の月相 ${phaseName}`}
+    >
+      <svg className="moon-svg" viewBox="0 0 100 100" aria-hidden="true">
+        <circle className="moon-svg-base" cx="50" cy="50" r="50" />
+        {phasePath && <path className="moon-svg-lit" d={phasePath} />}
+      </svg>
+      <span className="moon-phase-label">{phaseName}</span>
+    </span>
+  );
 }
 
 function playFocusTimerCompletionSound() {
@@ -96,7 +291,10 @@ function playFocusTimerCompletionSound() {
     [0, 0.24].forEach(offset => {
       const oscillator = context.createOscillator();
       oscillator.type = "sine";
-      oscillator.frequency.setValueAtTime(offset ? 784 : 659, context.currentTime + offset);
+      oscillator.frequency.setValueAtTime(
+        offset ? 784 : 659,
+        context.currentTime + offset
+      );
       oscillator.connect(gain);
       oscillator.start(context.currentTime + offset);
       oscillator.stop(context.currentTime + offset + 0.16);
@@ -107,223 +305,2421 @@ function playFocusTimerCompletionSound() {
   }
 }
 
-function CalendarPanel({ events }: { events: Array<{ id: number; startsAt: Date; title: string }> }) {
-  const now = new Date(); const year = now.getFullYear(); const month = now.getMonth(); const first = new Date(year, month, 1); const daysInMonth = new Date(year, month + 1, 0).getDate(); const leading = (first.getDay() + 6) % 7; const slotCount = Math.ceil((leading + daysInMonth) / 7) * 7; const weekdays = ["月", "火", "水", "木", "金", "土", "日"];
-  const eventDays = new Set(events.filter(event => { const date = new Date(event.startsAt); return date.getFullYear() === year && date.getMonth() === month; }).map(event => new Date(event.startsAt).getDate()));
-  return <section className="glass-card overflow-hidden rounded-[28px] p-4"><div className="mb-3"><p className="eyebrow">learning calendar</p><h2 className="mt-1 text-lg font-bold">{year}年 {month + 1}月</h2><p className="mt-1 text-xs text-slate-400">保存済みの予定だけを表示します。</p></div><div className="grid grid-cols-7 gap-y-1 text-center text-[10px] text-slate-400">{weekdays.map(day => <span key={day}>{day}</span>)}</div><div className="mt-1 grid grid-cols-7 gap-1">{Array.from({ length: slotCount }, (_, index) => { const day = index - leading + 1; const current = day === now.getDate(); const hasEvent = eventDays.has(day); return <span key={index} className={`relative mx-auto grid h-8 w-8 place-items-center rounded-full text-xs ${day < 1 || day > daysInMonth ? "text-transparent" : current ? "bg-cyan-300 font-bold text-slate-950 shadow-[0_0_22px_rgba(109,232,221,.45)]" : hasEvent ? "bg-white/10 text-slate-50" : "text-slate-500"}`}>{day >= 1 && day <= daysInMonth ? day : ""}{hasEvent && !current && <i className="absolute bottom-1 h-1 w-1 rounded-full bg-cyan-300" />}</span>; })}</div><div className="mt-4 rounded-2xl bg-slate-950/30 px-3 py-3 text-xs text-slate-300">{events.length ? `今後の予定 ${events.length}件` : "登録済みの予定はありません。"}</div></section>;
+function CalendarPanel({
+  events,
+}: {
+  events: Array<{ id: number; startsAt: Date; title: string }>;
+}) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const first = new Date(year, month, 1);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const leading = (first.getDay() + 6) % 7;
+  const slotCount = Math.ceil((leading + daysInMonth) / 7) * 7;
+  const weekdays = ["月", "火", "水", "木", "金", "土", "日"];
+  const eventDays = new Set(
+    events
+      .filter(event => {
+        const date = new Date(event.startsAt);
+        return date.getFullYear() === year && date.getMonth() === month;
+      })
+      .map(event => new Date(event.startsAt).getDate())
+  );
+  return (
+    <section className="glass-card overflow-hidden rounded-[28px] p-4">
+      <div className="mb-3">
+        <p className="eyebrow">learning calendar</p>
+        <h2 className="mt-1 text-lg font-bold">
+          {year}年 {month + 1}月
+        </h2>
+        <p className="mt-1 text-xs text-slate-400">
+          保存済みの予定だけを表示します。
+        </p>
+      </div>
+      <div className="grid grid-cols-7 gap-y-1 text-center text-[10px] text-slate-400">
+        {weekdays.map(day => (
+          <span key={day}>{day}</span>
+        ))}
+      </div>
+      <div className="mt-1 grid grid-cols-7 gap-1">
+        {Array.from({ length: slotCount }, (_, index) => {
+          const day = index - leading + 1;
+          const current = day === now.getDate();
+          const hasEvent = eventDays.has(day);
+          return (
+            <span
+              key={index}
+              className={`relative mx-auto grid h-8 w-8 place-items-center rounded-full text-xs ${day < 1 || day > daysInMonth ? "text-transparent" : current ? "bg-cyan-300 font-bold text-slate-950 shadow-[0_0_22px_rgba(109,232,221,.45)]" : hasEvent ? "bg-white/10 text-slate-50" : "text-slate-500"}`}
+            >
+              {day >= 1 && day <= daysInMonth ? day : ""}
+              {hasEvent && !current && (
+                <i className="absolute bottom-1 h-1 w-1 rounded-full bg-cyan-300" />
+              )}
+            </span>
+          );
+        })}
+      </div>
+      <div className="mt-4 rounded-2xl bg-slate-950/30 px-3 py-3 text-xs text-slate-300">
+        {events.length
+          ? `今後の予定 ${events.length}件`
+          : "登録済みの予定はありません。"}
+      </div>
+    </section>
+  );
 }
 
 function PersonalCalendarPlanner() {
-  const utils = trpc.useUtils(); const calendar = trpc.classroom.calendar.list.useQuery(undefined, { retry: false, staleTime: 30_000 }); const createEvent = trpc.classroom.calendar.create.useMutation(); const deleteEvent = trpc.classroom.calendar.deletePersonal.useMutation();
-  const [title, setTitle] = useState(""); const [startsAt, setStartsAt] = useState(""); const [endsAt, setEndsAt] = useState(""); const personalEvents = (calendar.data ?? []).filter(event => event.visibility === "personal");
-  const save = async (event: React.FormEvent) => { event.preventDefault(); if (!title.trim() || !startsAt) return toast.error("予定名と開始日時を入力してください。"); const start = new Date(startsAt); const end = endsAt ? new Date(endsAt) : undefined; if (Number.isNaN(start.getTime()) || (end && Number.isNaN(end.getTime()))) return toast.error("日時の形式を確認してください。"); try { await createEvent.mutateAsync({ title: title.trim(), startsAt: start, endsAt: end, visibility: "personal" }); await utils.classroom.calendar.list.invalidate(); setTitle(""); setStartsAt(""); setEndsAt(""); toast.success("自分の予定を保存しました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "予定を保存できませんでした。"); } };
-  const remove = async (calendarEventId: number) => { try { await deleteEvent.mutateAsync({ calendarEventId }); await utils.classroom.calendar.list.invalidate(); toast.success("自分の予定を削除しました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "予定を削除できませんでした。"); } };
-  return <section className="glass-card rounded-[26px] p-4"><div><p className="eyebrow">my schedule</p><h2 className="mt-1 text-lg font-bold">自分の予定</h2><p className="mt-1 text-xs leading-5 text-slate-400">ここで登録した予定は自分だけに表示され、教室の予定には共有されません。</p></div><form onSubmit={save} className="mt-4 grid gap-2 sm:grid-cols-2"><label className="text-xs font-bold text-slate-200 sm:col-span-2">予定名<input aria-label="予定名" value={title} onChange={event => setTitle(event.target.value)} placeholder="例：英単語の復習" className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" /></label><label className="text-xs font-bold text-slate-200">開始日時<input aria-label="開始日時" type="datetime-local" value={startsAt} onChange={event => setStartsAt(event.target.value)} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" /></label><label className="text-xs font-bold text-slate-200">終了日時（任意）<input aria-label="終了日時" type="datetime-local" value={endsAt} onChange={event => setEndsAt(event.target.value)} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" /></label><button disabled={createEvent.isPending} className="rounded-xl bg-cyan-300 py-3 text-xs font-bold text-slate-950 disabled:opacity-60">{createEvent.isPending ? "保存しています…" : "予定を追加"}</button></form><div className="mt-4 space-y-2">{calendar.isLoading ? <p className="text-xs text-slate-400">予定を読み込んでいます…</p> : personalEvents.length ? personalEvents.map(event => <div key={event.id} className="flex items-center gap-3 rounded-xl bg-slate-950/30 p-3"><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{event.title}</p><p className="mt-1 text-[11px] text-slate-400">{new Date(event.startsAt).toLocaleString("ja-JP")}{event.endsAt ? ` 〜 ${new Date(event.endsAt).toLocaleString("ja-JP")}` : ""}</p></div><button onClick={() => void remove(event.id)} disabled={deleteEvent.isPending} className="rounded-lg px-2 py-1 text-xs font-bold text-red-200 disabled:opacity-50">削除</button></div>) : <p className="rounded-xl bg-slate-950/30 p-3 text-xs text-slate-400">まだ自分の予定はありません。</p>}</div></section>;
+  const utils = trpc.useUtils();
+  const calendar = trpc.classroom.calendar.list.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+  });
+  const createEvent = trpc.classroom.calendar.create.useMutation();
+  const deleteEvent = trpc.classroom.calendar.deletePersonal.useMutation();
+  const [title, setTitle] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+  const personalEvents = (calendar.data ?? []).filter(
+    event => event.visibility === "personal"
+  );
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!title.trim() || !startsAt)
+      return toast.error("予定名と開始日時を入力してください。");
+    const start = new Date(startsAt);
+    const end = endsAt ? new Date(endsAt) : undefined;
+    if (Number.isNaN(start.getTime()) || (end && Number.isNaN(end.getTime())))
+      return toast.error("日時の形式を確認してください。");
+    try {
+      await createEvent.mutateAsync({
+        title: title.trim(),
+        startsAt: start,
+        endsAt: end,
+        visibility: "personal",
+      });
+      await utils.classroom.calendar.list.invalidate();
+      setTitle("");
+      setStartsAt("");
+      setEndsAt("");
+      toast.success("自分の予定を保存しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "予定を保存できませんでした。"
+      );
+    }
+  };
+  const remove = async (calendarEventId: number) => {
+    try {
+      await deleteEvent.mutateAsync({ calendarEventId });
+      await utils.classroom.calendar.list.invalidate();
+      toast.success("自分の予定を削除しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "予定を削除できませんでした。"
+      );
+    }
+  };
+  return (
+    <section className="glass-card rounded-[26px] p-4">
+      <div>
+        <p className="eyebrow">my schedule</p>
+        <h2 className="mt-1 text-lg font-bold">自分の予定</h2>
+        <p className="mt-1 text-xs leading-5 text-slate-400">
+          ここで登録した予定は自分だけに表示され、教室の予定には共有されません。
+        </p>
+      </div>
+      <form onSubmit={save} className="mt-4 grid gap-2 sm:grid-cols-2">
+        <label className="text-xs font-bold text-slate-200 sm:col-span-2">
+          予定名
+          <input
+            aria-label="予定名"
+            value={title}
+            onChange={event => setTitle(event.target.value)}
+            placeholder="例：英単語の復習"
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+          />
+        </label>
+        <label className="text-xs font-bold text-slate-200">
+          開始日時
+          <input
+            aria-label="開始日時"
+            type="datetime-local"
+            value={startsAt}
+            onChange={event => setStartsAt(event.target.value)}
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+          />
+        </label>
+        <label className="text-xs font-bold text-slate-200">
+          終了日時（任意）
+          <input
+            aria-label="終了日時"
+            type="datetime-local"
+            value={endsAt}
+            onChange={event => setEndsAt(event.target.value)}
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+          />
+        </label>
+        <button
+          disabled={createEvent.isPending}
+          className="rounded-xl bg-cyan-300 py-3 text-xs font-bold text-slate-950 disabled:opacity-60"
+        >
+          {createEvent.isPending ? "保存しています…" : "予定を追加"}
+        </button>
+      </form>
+      <div className="mt-4 space-y-2">
+        {calendar.isLoading ? (
+          <p className="text-xs text-slate-400">予定を読み込んでいます…</p>
+        ) : personalEvents.length ? (
+          personalEvents.map(event => (
+            <div
+              key={event.id}
+              className="flex items-center gap-3 rounded-xl bg-slate-950/30 p-3"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{event.title}</p>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  {new Date(event.startsAt).toLocaleString("ja-JP")}
+                  {event.endsAt
+                    ? ` 〜 ${new Date(event.endsAt).toLocaleString("ja-JP")}`
+                    : ""}
+                </p>
+              </div>
+              <button
+                onClick={() => void remove(event.id)}
+                disabled={deleteEvent.isPending}
+                className="rounded-lg px-2 py-1 text-xs font-bold text-red-200 disabled:opacity-50"
+              >
+                削除
+              </button>
+            </div>
+          ))
+        ) : (
+          <p className="rounded-xl bg-slate-950/30 p-3 text-xs text-slate-400">
+            まだ自分の予定はありません。
+          </p>
+        )}
+      </div>
+    </section>
+  );
 }
 
 export function CardRegistrationPanel() {
-  const utils = trpc.useUtils(); const wordbooks = trpc.wordbooks.list.useQuery(undefined, { retry: false }); const addWord = trpc.wordbooks.addWord.useMutation();
-  const [wordbookId, setWordbookId] = useState(""); const [front, setFront] = useState(""); const [back, setBack] = useState(""); const [reading, setReading] = useState("");
-  const editableBooks = (wordbooks.data ?? []).filter(book => book.visibility === "private" && book.canEdit !== false);
+  const utils = trpc.useUtils();
+  const wordbooks = trpc.wordbooks.list.useQuery(undefined, { retry: false });
+  const addWord = trpc.wordbooks.addWord.useMutation();
+  const [wordbookId, setWordbookId] = useState("");
+  const [front, setFront] = useState("");
+  const [back, setBack] = useState("");
+  const [reading, setReading] = useState("");
+  const editableBooks = (wordbooks.data ?? []).filter(
+    book => book.visibility === "private" && book.canEdit !== false
+  );
   const selected = editableBooks.find(book => String(book.id) === wordbookId);
-  const submit = async (event: React.FormEvent) => { event.preventDefault(); if (!selected) return toast.error("自分で作成した単語帳を選択してください。教室教材は編集できません。"); if (!front.trim() || !back.trim()) return toast.error("カード表面とカード裏面を入力してください。"); try { await addWord.mutateAsync({ wordbookId: selected.id, front: front.trim(), back: back.trim(), reading: reading.trim() || undefined, source: "manual" }); await Promise.all([utils.wordbooks.list.invalidate(), utils.wordbooks.managed.invalidate()]); setFront(""); setBack(""); setReading(""); toast.success("単語カードを登録しました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "単語カードを登録できませんでした。"); } };
-  return <section className="glass-card mx-4 mt-5 rounded-[26px] p-4"><p className="eyebrow">card register</p><h2 className="mt-1 text-lg font-bold">単語カードを登録</h2><p className="mt-1 text-xs leading-5 text-slate-400">自分で作成した単語帳だけに、カードを追加できます。管理画面から追加された教室教材は学習専用です。</p><form onSubmit={submit} className="mt-4 grid gap-2 sm:grid-cols-2"><label className="text-xs font-bold text-slate-200 sm:col-span-2">登録先の単語帳<select aria-label="登録先の単語帳" value={wordbookId} onChange={event => setWordbookId(event.target.value)} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"><option value="">単語帳を選択</option>{editableBooks.map(book => <option key={book.id} value={book.id}>{book.title}（{book.subject === "english" ? "英単語" : "漢字"}）</option>)}</select></label><label className="text-xs font-bold text-slate-200">カード表面<input aria-label="カード表面" value={front} onChange={event => setFront(event.target.value)} placeholder={selected?.subject === "kanji" ? "例：継続" : "例：observe"} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" /></label><label className="text-xs font-bold text-slate-200">カード裏面<input aria-label="カード裏面" value={back} onChange={event => setBack(event.target.value)} placeholder={selected?.subject === "kanji" ? "例：けいぞく" : "例：観察する"} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" /></label>{selected?.subject === "kanji" && <label className="text-xs font-bold text-slate-200 sm:col-span-2">読み（任意）<input aria-label="読み" value={reading} onChange={event => setReading(event.target.value)} placeholder="例：けいぞく" className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" /></label>}<button disabled={!selected || addWord.isPending || wordbooks.isLoading} className="rounded-xl bg-cyan-300 py-3 text-xs font-bold text-slate-950 disabled:opacity-60">{addWord.isPending ? "登録しています…" : "単語カードを登録"}</button></form></section>;
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selected)
+      return toast.error(
+        "自分で作成した単語帳を選択してください。教室教材は編集できません。"
+      );
+    if (!front.trim() || !back.trim())
+      return toast.error("カード表面とカード裏面を入力してください。");
+    try {
+      await addWord.mutateAsync({
+        wordbookId: selected.id,
+        front: front.trim(),
+        back: back.trim(),
+        reading: reading.trim() || undefined,
+        source: "manual",
+      });
+      await Promise.all([
+        utils.wordbooks.list.invalidate(),
+        utils.wordbooks.managed.invalidate(),
+      ]);
+      setFront("");
+      setBack("");
+      setReading("");
+      toast.success("単語カードを登録しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "単語カードを登録できませんでした。"
+      );
+    }
+  };
+  return (
+    <section className="glass-card mx-4 mt-5 rounded-[26px] p-4">
+      <p className="eyebrow">card register</p>
+      <h2 className="mt-1 text-lg font-bold">単語カードを登録</h2>
+      <p className="mt-1 text-xs leading-5 text-slate-400">
+        自分で作成した単語帳だけに、カードを追加できます。管理画面から追加された教室教材は学習専用です。
+      </p>
+      <form onSubmit={submit} className="mt-4 grid gap-2 sm:grid-cols-2">
+        <label className="text-xs font-bold text-slate-200 sm:col-span-2">
+          登録先の単語帳
+          <select
+            aria-label="登録先の単語帳"
+            value={wordbookId}
+            onChange={event => setWordbookId(event.target.value)}
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+          >
+            <option value="">単語帳を選択</option>
+            {editableBooks.map(book => (
+              <option key={book.id} value={book.id}>
+                {book.title}（{book.subject === "english" ? "英単語" : "漢字"}）
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs font-bold text-slate-200">
+          カード表面
+          <input
+            aria-label="カード表面"
+            value={front}
+            onChange={event => setFront(event.target.value)}
+            placeholder={
+              selected?.subject === "kanji" ? "例：継続" : "例：observe"
+            }
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+          />
+        </label>
+        <label className="text-xs font-bold text-slate-200">
+          カード裏面
+          <input
+            aria-label="カード裏面"
+            value={back}
+            onChange={event => setBack(event.target.value)}
+            placeholder={
+              selected?.subject === "kanji" ? "例：けいぞく" : "例：観察する"
+            }
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+          />
+        </label>
+        {selected?.subject === "kanji" && (
+          <label className="text-xs font-bold text-slate-200 sm:col-span-2">
+            読み（任意）
+            <input
+              aria-label="読み"
+              value={reading}
+              onChange={event => setReading(event.target.value)}
+              placeholder="例：けいぞく"
+              className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+            />
+          </label>
+        )}
+        <button
+          disabled={!selected || addWord.isPending || wordbooks.isLoading}
+          className="rounded-xl bg-cyan-300 py-3 text-xs font-bold text-slate-950 disabled:opacity-60"
+        >
+          {addWord.isPending ? "登録しています…" : "単語カードを登録"}
+        </button>
+      </form>
+    </section>
+  );
 }
 
 function MonsterPanel({ onEvolve }: { onEvolve: () => void }) {
-  return <section className="glass-card relative min-h-[342px] overflow-hidden rounded-[28px] p-4">
-    <img loading="lazy" decoding="async" src="/manus-storage/studyverse-monster-nebula_b655e6ad.png" alt="宇宙をテーマにした学習モンスター" className="absolute inset-0 h-full w-full object-cover opacity-55 mix-blend-screen" />
-    <div className="absolute inset-0 bg-gradient-to-r from-[#091631] via-[#0b1937]/80 to-[#071123]/30" />
-    <div className="relative flex h-full min-h-[310px] flex-col justify-between">
-      <div><p className="eyebrow">growth capsule</p><h2 className="mt-1 text-xl font-bold">モンスター育成</h2><p className="mt-1 text-xs text-slate-300">学習時間が、次の形をつくる。</p></div>
-      <div className="max-w-[60%] rounded-2xl bg-slate-950/45 p-3 backdrop-blur-md"><p className="text-xs text-slate-300">進化段階</p><p className="mt-1 text-2xl font-bold">03 <span className="text-sm font-medium text-slate-400">/ 13</span></p><div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full w-[68%] rounded-full bg-gradient-to-r from-cyan-300 to-violet-400" /></div><p className="mt-2 font-mono text-[10px] text-cyan-100">次の進化まで 06:24:18</p></div>
-      <button onClick={onEvolve} className="w-fit rounded-xl border border-cyan-200/30 bg-cyan-300/15 px-4 py-2.5 text-sm font-bold text-cyan-50 transition hover:bg-cyan-300/25 active:scale-[.97]">進化の条件を見る <ArrowRight className="ml-1 inline h-4 w-4" /></button>
-    </div>
-  </section>;
+  return (
+    <section className="glass-card relative min-h-[342px] overflow-hidden rounded-[28px] p-4">
+      <img
+        loading="lazy"
+        decoding="async"
+        src="/manus-storage/studyverse-monster-nebula_b655e6ad.png"
+        alt="宇宙をテーマにした学習モンスター"
+        className="absolute inset-0 h-full w-full object-cover opacity-55 mix-blend-screen"
+      />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#091631] via-[#0b1937]/80 to-[#071123]/30" />
+      <div className="relative flex h-full min-h-[310px] flex-col justify-between">
+        <div>
+          <p className="eyebrow">growth capsule</p>
+          <h2 className="mt-1 text-xl font-bold">モンスター育成</h2>
+          <p className="mt-1 text-xs text-slate-300">
+            学習時間が、次の形をつくる。
+          </p>
+        </div>
+        <div className="max-w-[60%] rounded-2xl bg-slate-950/45 p-3 backdrop-blur-md">
+          <p className="text-xs text-slate-300">進化段階</p>
+          <p className="mt-1 text-2xl font-bold">
+            03 <span className="text-sm font-medium text-slate-400">/ 13</span>
+          </p>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full w-[68%] rounded-full bg-gradient-to-r from-cyan-300 to-violet-400" />
+          </div>
+          <p className="mt-2 font-mono text-[10px] text-cyan-100">
+            次の進化まで 06:24:18
+          </p>
+        </div>
+        <button
+          onClick={onEvolve}
+          className="w-fit rounded-xl border border-cyan-200/30 bg-cyan-300/15 px-4 py-2.5 text-sm font-bold text-cyan-50 transition hover:bg-cyan-300/25 active:scale-[.97]"
+        >
+          進化の条件を見る <ArrowRight className="ml-1 inline h-4 w-4" />
+        </button>
+      </div>
+    </section>
+  );
 }
 
 function MissionPanel({ onClaim }: { onClaim: () => void }) {
   const tasks = ["ログイン", "AIセレクト 10", "テストを1回", "単語カード練習"];
-  return <section className="glass-card min-h-[342px] rounded-[28px] p-4">
-    <div className="flex items-start justify-between"><div><p className="eyebrow">mission orbit</p><h2 className="mt-1 text-xl font-bold">今日のミッション</h2></div><span className="rounded-full bg-amber-300/15 px-2.5 py-1 text-xs font-bold text-amber-200">4 / 5</span></div>
-    <div className="mt-5 space-y-2.5">{tasks.map((task, i) => <div key={task} className="flex items-center gap-3 rounded-2xl bg-slate-950/25 px-3 py-3"><span className={`grid h-6 w-6 place-items-center rounded-full ${i < 3 ? "bg-cyan-300 text-slate-950" : "border border-white/25 text-slate-300"}`}>{i < 3 ? <Check className="h-4 w-4" /> : "4"}</span><span className="flex-1 text-sm">{task}</span><span className="font-mono text-xs text-slate-400">+1</span></div>)}</div>
-    <button onClick={onClaim} className="mt-4 w-full rounded-xl bg-gradient-to-r from-cyan-300 to-teal-200 py-3 text-sm font-extrabold text-slate-950 transition hover:brightness-105 active:scale-[.98]">まとめて受け取る <Sparkles className="ml-1 inline h-4 w-4" /></button>
-  </section>;
+  return (
+    <section className="glass-card min-h-[342px] rounded-[28px] p-4">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="eyebrow">mission orbit</p>
+          <h2 className="mt-1 text-xl font-bold">今日のミッション</h2>
+        </div>
+        <span className="rounded-full bg-amber-300/15 px-2.5 py-1 text-xs font-bold text-amber-200">
+          4 / 5
+        </span>
+      </div>
+      <div className="mt-5 space-y-2.5">
+        {tasks.map((task, i) => (
+          <div
+            key={task}
+            className="flex items-center gap-3 rounded-2xl bg-slate-950/25 px-3 py-3"
+          >
+            <span
+              className={`grid h-6 w-6 place-items-center rounded-full ${i < 3 ? "bg-cyan-300 text-slate-950" : "border border-white/25 text-slate-300"}`}
+            >
+              {i < 3 ? <Check className="h-4 w-4" /> : "4"}
+            </span>
+            <span className="flex-1 text-sm">{task}</span>
+            <span className="font-mono text-xs text-slate-400">+1</span>
+          </div>
+        ))}
+      </div>
+      <button
+        onClick={onClaim}
+        className="mt-4 w-full rounded-xl bg-gradient-to-r from-cyan-300 to-teal-200 py-3 text-sm font-extrabold text-slate-950 transition hover:brightness-105 active:scale-[.98]"
+      >
+        まとめて受け取る <Sparkles className="ml-1 inline h-4 w-4" />
+      </button>
+    </section>
+  );
 }
 
-function QrScannerModal({ onDetected, onClose }: { onDetected: (value: string) => void; onClose: () => void }) {
-  const videoRef = useRef<HTMLVideoElement>(null); const [message,setMessage]=useState("カメラを起動しています…");
-  useEffect(()=>{let stream:MediaStream|undefined;let timer:number|undefined;let closed=false;const boot=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw new Error("CAMERA_UNAVAILABLE");stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});if(closed){stream.getTracks().forEach(track=>track.stop());return;}if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play();}const Detector=(window as Window & { BarcodeDetector?: new (options:{formats:string[]})=>{detect:(source:unknown)=>Promise<Array<{rawValue?:string}>>} }).BarcodeDetector;if(!Detector){setMessage("このブラウザはQRの自動読取に対応していません。教室コードを手入力してください。");return;}const detector=new Detector({formats:["qr_code"]});setMessage("QRコードを枠内に写してください。");timer=window.setInterval(async()=>{if(!videoRef.current)return;try{const found=await detector.detect(videoRef.current);const raw=found[0]?.rawValue?.trim();if(raw){const code=raw.replace(/^STUDYVERSE:/i,"").trim();onDetected(code);}}catch{/* フレーム読取失敗時は次の周期で再試行 */}},450);}catch(error){setMessage(error instanceof DOMException&&error.name==="NotAllowedError"?"カメラの利用が許可されませんでした。教室コードを手入力してください。":"カメラを開始できませんでした。教室コードを手入力してください。");}};void boot();return()=>{closed=true;if(timer)window.clearInterval(timer);stream?.getTracks().forEach(track=>track.stop());};},[onDetected]);
-  return <div className="fixed inset-0 z-50 grid place-items-end bg-slate-950/80 p-4 sm:place-items-center"><section className="glass-card w-full max-w-md rounded-[28px] p-5"><div className="flex items-center justify-between"><div><p className="eyebrow">qr classroom code</p><h2 className="mt-1 text-lg font-bold">教室コードを読み取る</h2></div><button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-xl bg-white/8" aria-label="閉じる"><X className="h-4 w-4"/></button></div><div className="mt-5 overflow-hidden rounded-2xl border border-cyan-200/20 bg-slate-950/45"><video ref={videoRef} muted playsInline className="aspect-video w-full object-cover"/><div className="relative -mt-[55%] mx-auto h-40 w-40 rounded-2xl border-2 border-cyan-200/80 shadow-[0_0_0_9999px_rgba(2,6,23,.2)]"/></div><p className="mt-5 text-center text-xs leading-5 text-slate-300">{message}</p><button onClick={onClose} className="mt-4 w-full rounded-xl border border-white/12 py-3 text-sm font-bold text-slate-200">手入力に戻る</button></section></div>;
+function QrScannerModal({
+  onDetected,
+  onClose,
+}: {
+  onDetected: (value: string) => void;
+  onClose: () => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [message, setMessage] = useState("カメラを起動しています…");
+  useEffect(() => {
+    let stream: MediaStream | undefined;
+    let timer: number | undefined;
+    let closed = false;
+    const boot = async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia)
+          throw new Error("CAMERA_UNAVAILABLE");
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+        if (closed) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        const Detector = (
+          window as Window & {
+            BarcodeDetector?: new (options: { formats: string[] }) => {
+              detect: (
+                source: unknown
+              ) => Promise<Array<{ rawValue?: string }>>;
+            };
+          }
+        ).BarcodeDetector;
+        if (!Detector) {
+          setMessage(
+            "このブラウザはQRの自動読取に対応していません。教室コードを手入力してください。"
+          );
+          return;
+        }
+        const detector = new Detector({ formats: ["qr_code"] });
+        setMessage("QRコードを枠内に写してください。");
+        timer = window.setInterval(async () => {
+          if (!videoRef.current) return;
+          try {
+            const found = await detector.detect(videoRef.current);
+            const raw = found[0]?.rawValue?.trim();
+            if (raw) {
+              const code = raw.replace(/^STUDYVERSE:/i, "").trim();
+              onDetected(code);
+            }
+          } catch {
+            /* フレーム読取失敗時は次の周期で再試行 */
+          }
+        }, 450);
+      } catch (error) {
+        setMessage(
+          error instanceof DOMException && error.name === "NotAllowedError"
+            ? "カメラの利用が許可されませんでした。教室コードを手入力してください。"
+            : "カメラを開始できませんでした。教室コードを手入力してください。"
+        );
+      }
+    };
+    void boot();
+    return () => {
+      closed = true;
+      if (timer) window.clearInterval(timer);
+      stream?.getTracks().forEach(track => track.stop());
+    };
+  }, [onDetected]);
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-end bg-slate-950/80 p-4 sm:place-items-center">
+      <section className="glass-card w-full max-w-md rounded-[28px] p-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="eyebrow">qr classroom code</p>
+            <h2 className="mt-1 text-lg font-bold">教室コードを読み取る</h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="grid h-9 w-9 place-items-center rounded-xl bg-white/8"
+            aria-label="閉じる"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="mt-5 overflow-hidden rounded-2xl border border-cyan-200/20 bg-slate-950/45">
+          <video
+            ref={videoRef}
+            muted
+            playsInline
+            className="aspect-video w-full object-cover"
+          />
+          <div className="relative -mt-[55%] mx-auto h-40 w-40 rounded-2xl border-2 border-cyan-200/80 shadow-[0_0_0_9999px_rgba(2,6,23,.2)]" />
+        </div>
+        <p className="mt-5 text-center text-xs leading-5 text-slate-300">
+          {message}
+        </p>
+        <button
+          onClick={onClose}
+          className="mt-4 w-full rounded-xl border border-white/12 py-3 text-sm font-bold text-slate-200"
+        >
+          手入力に戻る
+        </button>
+      </section>
+    </div>
+  );
 }
 
 function AdminBootstrap({ onClose }: { onClose: () => void }) {
-  const auth=trpc.siteAdmin.me.useQuery(); const login=trpc.siteAdmin.login.useMutation(); const createRoom=trpc.classroom.rooms.create.useMutation(); const createOwner=trpc.classroom.members.createPinAccount.useMutation(); const utils=trpc.useUtils(); const [password,setPassword]=useState(""); const [name,setName]=useState(""); const [code,setCode]=useState(""); const [owner,setOwner]=useState(""); const [pin,setPin]=useState("");
-  const signIn=async(event:React.FormEvent)=>{event.preventDefault();try{await login.mutateAsync({password});setPassword("");await utils.siteAdmin.me.invalidate();toast.success("全体管理者として認証しました。");}catch(error){toast.error(error instanceof Error?error.message:"認証できませんでした。");}};
-  const submit=async(event:React.FormEvent)=>{event.preventDefault();if(!/^[A-Z0-9-]{3,32}$/.test(code.trim().toUpperCase()))return toast.error("教室コードは英数字とハイフンで3〜32文字にしてください。");if(!/^[0-9]{4}$/.test(pin))return toast.error("オーナーPINは4桁の数字で入力してください。");try{const room=await createRoom.mutateAsync({name:name.trim(),code:code.trim().toUpperCase()});if(!room.id)throw new Error("教室を作成できませんでした。");await createOwner.mutateAsync({classroomId:room.id,displayName:owner.trim(),pin,classroomRole:"owner"});toast.success("教室とオーナーPINを作成しました。PINは安全な場所で管理してください。");onClose();}catch(error){toast.error(error instanceof Error?error.message:"初期設定を保存できませんでした。");}};
-  if(auth.isLoading)return <Modal title="管理者の初期設定" onClose={onClose}><p className="py-6 text-sm text-slate-300">管理者情報を確認しています…</p></Modal>;
-  if(auth.data?.role!=="admin")return <Modal title="全体管理者ログイン" onClose={onClose}><p className="mt-4 text-sm leading-6 text-slate-300">このサイト固有の全体管理者パスワードを入力してください。外部アカウントとの連携は不要です。</p><form onSubmit={signIn}><label className="mt-5 block text-xs font-bold text-slate-200">全体管理者パスワード<input autoFocus required type="password" value={password} onChange={event=>setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" placeholder="パスワードを入力"/></label><button disabled={login.isPending} className="mt-4 w-full rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950 disabled:opacity-60">{login.isPending?"認証しています…":"全体管理者として認証"}</button></form></Modal>;
-  return <Modal title="教室とオーナーPINを作成" onClose={onClose}><form onSubmit={submit} className="mt-4 space-y-3"><label className="block text-xs font-bold text-slate-200">教室名<input required value={name} onChange={event=>setName(event.target.value)} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" placeholder="例：東南学習教室"/></label><label className="block text-xs font-bold text-slate-200">教室コード<input required value={code} onChange={event=>setCode(event.target.value.toUpperCase())} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" placeholder="例：STAR-2026"/></label><label className="block text-xs font-bold text-slate-200">オーナー表示名<input required value={owner} onChange={event=>setOwner(event.target.value)} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" placeholder="例：教室管理者"/></label><label className="block text-xs font-bold text-slate-200">オーナーPIN<input required inputMode="numeric" maxLength={4} value={pin} onChange={event=>setPin(event.target.value.replace(/\D/g,""))} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-center font-mono text-lg tracking-[.4em]" placeholder="••••"/></label><p className="text-[10px] leading-4 text-slate-400">PINは保存後に表示できません。作成直後に安全な経路で管理者へ共有してください。</p><button disabled={createRoom.isPending||createOwner.isPending} className="w-full rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950 disabled:opacity-60">{createRoom.isPending||createOwner.isPending?"作成しています…":"教室とPINを作成"}</button></form></Modal>;
+  const auth = trpc.siteAdmin.me.useQuery();
+  const login = trpc.siteAdmin.login.useMutation();
+  const createRoom = trpc.classroom.rooms.create.useMutation();
+  const createOwner = trpc.classroom.members.createPinAccount.useMutation();
+  const utils = trpc.useUtils();
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const [owner, setOwner] = useState("");
+  const [pin, setPin] = useState("");
+  const signIn = async (event: React.FormEvent) => {
+    event.preventDefault();
+    try {
+      await login.mutateAsync({ password });
+      setPassword("");
+      await utils.siteAdmin.me.invalidate();
+      toast.success("全体管理者として認証しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "認証できませんでした。"
+      );
+    }
+  };
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!/^[A-Z0-9-]{3,32}$/.test(code.trim().toUpperCase()))
+      return toast.error(
+        "教室コードは英数字とハイフンで3〜32文字にしてください。"
+      );
+    if (!/^[0-9]{4}$/.test(pin))
+      return toast.error("オーナーPINは4桁の数字で入力してください。");
+    try {
+      const room = await createRoom.mutateAsync({
+        name: name.trim(),
+        code: code.trim().toUpperCase(),
+      });
+      if (!room.id) throw new Error("教室を作成できませんでした。");
+      await createOwner.mutateAsync({
+        classroomId: room.id,
+        displayName: owner.trim(),
+        pin,
+        classroomRole: "owner",
+      });
+      toast.success(
+        "教室とオーナーPINを作成しました。PINは安全な場所で管理してください。"
+      );
+      onClose();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "初期設定を保存できませんでした。"
+      );
+    }
+  };
+  if (auth.isLoading)
+    return (
+      <Modal title="管理者の初期設定" onClose={onClose}>
+        <p className="py-6 text-sm text-slate-300">
+          管理者情報を確認しています…
+        </p>
+      </Modal>
+    );
+  if (auth.data?.role !== "admin")
+    return (
+      <Modal title="全体管理者ログイン" onClose={onClose}>
+        <p className="mt-4 text-sm leading-6 text-slate-300">
+          このサイト固有の全体管理者パスワードを入力してください。外部アカウントとの連携は不要です。
+        </p>
+        <form onSubmit={signIn}>
+          <label className="mt-5 block text-xs font-bold text-slate-200">
+            全体管理者パスワード
+            <input
+              autoFocus
+              required
+              type="password"
+              value={password}
+              onChange={event => setPassword(event.target.value)}
+              className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+              placeholder="パスワードを入力"
+            />
+          </label>
+          <button
+            disabled={login.isPending}
+            className="mt-4 w-full rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950 disabled:opacity-60"
+          >
+            {login.isPending ? "認証しています…" : "全体管理者として認証"}
+          </button>
+        </form>
+      </Modal>
+    );
+  return (
+    <Modal title="教室とオーナーPINを作成" onClose={onClose}>
+      <form onSubmit={submit} className="mt-4 space-y-3">
+        <label className="block text-xs font-bold text-slate-200">
+          教室名
+          <input
+            required
+            value={name}
+            onChange={event => setName(event.target.value)}
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+            placeholder="例：東南学習教室"
+          />
+        </label>
+        <label className="block text-xs font-bold text-slate-200">
+          教室コード
+          <input
+            required
+            value={code}
+            onChange={event => setCode(event.target.value.toUpperCase())}
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+            placeholder="例：STAR-2026"
+          />
+        </label>
+        <label className="block text-xs font-bold text-slate-200">
+          オーナー表示名
+          <input
+            required
+            value={owner}
+            onChange={event => setOwner(event.target.value)}
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+            placeholder="例：教室管理者"
+          />
+        </label>
+        <label className="block text-xs font-bold text-slate-200">
+          オーナーPIN
+          <input
+            required
+            inputMode="numeric"
+            maxLength={4}
+            value={pin}
+            onChange={event => setPin(event.target.value.replace(/\D/g, ""))}
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-center font-mono text-lg tracking-[.4em]"
+            placeholder="••••"
+          />
+        </label>
+        <p className="text-[10px] leading-4 text-slate-400">
+          PINは保存後に表示できません。作成直後に安全な経路で管理者へ共有してください。
+        </p>
+        <button
+          disabled={createRoom.isPending || createOwner.isPending}
+          className="w-full rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950 disabled:opacity-60"
+        >
+          {createRoom.isPending || createOwner.isPending
+            ? "作成しています…"
+            : "教室とPINを作成"}
+        </button>
+      </form>
+    </Modal>
+  );
 }
 
-function TeacherAdminLogin({ onClose, onAuthenticated }: { onClose: () => void; onAuthenticated: (teacher: { id: number; name: string | null; classroomId: number; classroomName: string; classroomCode: string }) => void }) {
+function TeacherAdminLogin({
+  onClose,
+  onAuthenticated,
+}: {
+  onClose: () => void;
+  onAuthenticated: (teacher: {
+    id: number;
+    name: string | null;
+    classroomId: number;
+    classroomName: string;
+    classroomCode: string;
+  }) => void;
+}) {
   const login = trpc.teacherAdmin.login.useMutation();
   const utils = trpc.useUtils();
   const [teacherId, setTeacherId] = useState("");
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const id = Number(teacherId);
-    if (!Number.isInteger(id) || id <= 0) return toast.error("先生IDは正の整数で入力してください。");
+    if (!Number.isInteger(id) || id <= 0)
+      return toast.error("先生IDは正の整数で入力してください。");
     try {
       const result = await login.mutateAsync({ teacherId: id });
       await utils.teacherAdmin.me.invalidate();
       onAuthenticated(result.teacher);
-      toast.success(`${result.teacher.classroomName}の先生管理画面を開きました。`);
+      toast.success(
+        `${result.teacher.classroomName}の先生管理画面を開きました。`
+      );
       onClose();
-    } catch (error) { toast.error(error instanceof Error ? error.message : "先生IDを確認できませんでした。"); }
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "先生IDを確認できませんでした。"
+      );
+    }
   };
-  return <Modal title="先生IDで管理画面へ" onClose={onClose}><p className="mt-3 text-sm leading-6 text-slate-300">全体管理者とは別に、担当教室に設定された先生IDでログインします。表示・操作できる内容は担当教室だけに限定されます。</p><form onSubmit={submit}><label className="mt-5 block text-xs font-bold text-slate-200">先生ID<input autoFocus required inputMode="numeric" value={teacherId} onChange={event => setTeacherId(event.target.value.replace(/\D/g, ""))} placeholder="例：1111" className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" /></label><button disabled={login.isPending} className="mt-4 w-full rounded-xl bg-violet-300 py-3 text-sm font-bold text-slate-950 disabled:opacity-60">{login.isPending ? "認証しています…" : "先生管理画面を開く"}</button></form></Modal>;
+  return (
+    <Modal title="先生IDで管理画面へ" onClose={onClose}>
+      <p className="mt-3 text-sm leading-6 text-slate-300">
+        全体管理者とは別に、担当教室に設定された先生IDでログインします。表示・操作できる内容は担当教室だけに限定されます。
+      </p>
+      <form onSubmit={submit}>
+        <label className="mt-5 block text-xs font-bold text-slate-200">
+          先生ID
+          <input
+            autoFocus
+            required
+            inputMode="numeric"
+            value={teacherId}
+            onChange={event =>
+              setTeacherId(event.target.value.replace(/\D/g, ""))
+            }
+            placeholder="例：1111"
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+          />
+        </label>
+        <button
+          disabled={login.isPending}
+          className="mt-4 w-full rounded-xl bg-violet-300 py-3 text-sm font-bold text-slate-950 disabled:opacity-60"
+        >
+          {login.isPending ? "認証しています…" : "先生管理画面を開く"}
+        </button>
+      </form>
+    </Modal>
+  );
 }
 
-function ManagementAccess({ onClose, onAdminAuthenticated, onTeacherAuthenticated }: { onClose: () => void; onAdminAuthenticated: () => void; onTeacherAuthenticated: (teacher: { id: number; name: string | null; classroomId: number; classroomName: string; classroomCode: string }) => void }) {
-  const [method, setMethod] = useState<"site" | "teacher">("site"); const [credential, setCredential] = useState("");
-  const siteLogin = trpc.siteAdmin.login.useMutation(); const teacherLogin = trpc.teacherAdmin.login.useMutation(); const pinLogout = trpc.auth.pinLogout.useMutation(); const utils = trpc.useUtils(); const pending = siteLogin.isPending || teacherLogin.isPending || pinLogout.isPending;
-  const submit = async (event: React.FormEvent) => { event.preventDefault(); try { await pinLogout.mutateAsync(); if (method === "site") { if (!credential.trim()) return toast.error("全体管理者パスワードを入力してください。"); await siteLogin.mutateAsync({ password: credential }); await utils.siteAdmin.me.invalidate(); onAdminAuthenticated(); toast.success("全体管理画面を開きました。"); } else { const teacherId = Number(credential); if (!Number.isInteger(teacherId) || teacherId <= 0) return toast.error("先生IDは正の整数で入力してください。"); const result = await teacherLogin.mutateAsync({ teacherId }); await utils.teacherAdmin.me.invalidate(); onTeacherAuthenticated(result.teacher); toast.success(`${result.teacher.classroomName}の先生管理画面を開きました。`); } setCredential(""); onClose(); } catch (error) { toast.error(error instanceof Error ? error.message : "管理者認証に失敗しました。入力内容を確認してください。"); } };
-  return <Modal title="管理画面を開く" onClose={onClose}><p className="mt-3 text-sm leading-6 text-slate-300">認証方法を選んで入力してください。全体管理者は全教室を、先生は担当教室だけを管理できます。</p><form onSubmit={submit} className="mt-5"><label className="block text-xs font-bold text-slate-200">認証方法<select value={method} onChange={event => { setMethod(event.target.value as "site" | "teacher"); setCredential(""); }} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"><option value="site">全体管理者パスワード</option><option value="teacher">先生ID</option></select></label><label className="mt-4 block text-xs font-bold text-slate-200">{method === "site" ? "全体管理者パスワード" : "先生ID"}<input autoFocus required type={method === "site" ? "password" : "text"} inputMode={method === "teacher" ? "numeric" : undefined} value={credential} onChange={event => setCredential(method === "teacher" ? event.target.value.replace(/\D/g, "") : event.target.value)} placeholder={method === "site" ? "パスワードを入力" : "例：1111"} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"/></label><button disabled={pending} className="mt-5 w-full rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950 disabled:opacity-60">{pending ? "認証しています…" : method === "site" ? "全体管理画面を開く" : "先生管理画面を開く"}</button></form></Modal>;
+function ManagementAccess({
+  onClose,
+  onAdminAuthenticated,
+  onTeacherAuthenticated,
+}: {
+  onClose: () => void;
+  onAdminAuthenticated: () => void;
+  onTeacherAuthenticated: (teacher: {
+    id: number;
+    name: string | null;
+    classroomId: number;
+    classroomName: string;
+    classroomCode: string;
+  }) => void;
+}) {
+  const [method, setMethod] = useState<"site" | "teacher">("site");
+  const [credential, setCredential] = useState("");
+  const siteLogin = trpc.siteAdmin.login.useMutation();
+  const teacherLogin = trpc.teacherAdmin.login.useMutation();
+  const pinLogout = trpc.auth.pinLogout.useMutation();
+  const utils = trpc.useUtils();
+  const pending =
+    siteLogin.isPending || teacherLogin.isPending || pinLogout.isPending;
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    try {
+      await pinLogout.mutateAsync();
+      if (method === "site") {
+        if (!credential.trim())
+          return toast.error("全体管理者パスワードを入力してください。");
+        await siteLogin.mutateAsync({ password: credential });
+        await utils.siteAdmin.me.invalidate();
+        onAdminAuthenticated();
+        toast.success("全体管理画面を開きました。");
+      } else {
+        const teacherId = Number(credential);
+        if (!Number.isInteger(teacherId) || teacherId <= 0)
+          return toast.error("先生IDは正の整数で入力してください。");
+        const result = await teacherLogin.mutateAsync({ teacherId });
+        await utils.teacherAdmin.me.invalidate();
+        onTeacherAuthenticated(result.teacher);
+        toast.success(
+          `${result.teacher.classroomName}の先生管理画面を開きました。`
+        );
+      }
+      setCredential("");
+      onClose();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "管理者認証に失敗しました。入力内容を確認してください。"
+      );
+    }
+  };
+  return (
+    <Modal title="管理画面を開く" onClose={onClose}>
+      <p className="mt-3 text-sm leading-6 text-slate-300">
+        認証方法を選んで入力してください。全体管理者は全教室を、先生は担当教室だけを管理できます。
+      </p>
+      <form onSubmit={submit} className="mt-5">
+        <label className="block text-xs font-bold text-slate-200">
+          認証方法
+          <select
+            value={method}
+            onChange={event => {
+              setMethod(event.target.value as "site" | "teacher");
+              setCredential("");
+            }}
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+          >
+            <option value="site">全体管理者パスワード</option>
+            <option value="teacher">先生ID</option>
+          </select>
+        </label>
+        <label className="mt-4 block text-xs font-bold text-slate-200">
+          {method === "site" ? "全体管理者パスワード" : "先生ID"}
+          <input
+            autoFocus
+            required
+            type={method === "site" ? "password" : "text"}
+            inputMode={method === "teacher" ? "numeric" : undefined}
+            value={credential}
+            onChange={event =>
+              setCredential(
+                method === "teacher"
+                  ? event.target.value.replace(/\D/g, "")
+                  : event.target.value
+              )
+            }
+            placeholder={method === "site" ? "パスワードを入力" : "例：1111"}
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+          />
+        </label>
+        <button
+          disabled={pending}
+          className="mt-5 w-full rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950 disabled:opacity-60"
+        >
+          {pending
+            ? "認証しています…"
+            : method === "site"
+              ? "全体管理画面を開く"
+              : "先生管理画面を開く"}
+        </button>
+      </form>
+    </Modal>
+  );
 }
 
-function MemberDetailSheet({ profileId, onClose }: { profileId: number; onClose: () => void }) {
-  const detail = trpc.classroom.members.detail.useQuery({ profileId }, { retry: false });
-  const duration = (seconds: number) => `${Math.floor(seconds / 3600)}時間${Math.floor((seconds % 3600) / 60)}分`;
-  return <div className="fixed inset-0 z-50 bg-slate-950/65 p-3 sm:p-6" onClick={onClose}><section onClick={event => event.stopPropagation()} className="glass-card mx-auto flex max-h-[calc(100vh-24px)] w-full max-w-2xl flex-col overflow-hidden rounded-[28px]"><div className="flex items-start justify-between border-b border-white/10 p-5"><div><p className="eyebrow">learner profile</p><h2 className="mt-1 text-xl font-bold">{detail.data?.profile.displayName ?? "利用者詳細"}</h2><p className="mt-1 text-xs text-slate-400">{detail.data?.profile.classroomName ?? "学習情報を確認しています"}</p></div><button onClick={onClose} aria-label="詳細を閉じる" className="grid h-9 w-9 place-items-center rounded-xl bg-white/8"><X className="h-4 w-4"/></button></div><div className="min-h-0 overflow-y-auto p-5">{detail.isLoading && <p className="rounded-2xl bg-slate-950/30 p-4 text-sm text-slate-400">学習情報を読み込んでいます…</p>}{detail.isError && <div className="rounded-2xl border border-red-200/30 bg-red-400/10 p-4"><p className="text-sm font-bold text-red-100">利用者詳細を取得できませんでした</p><button onClick={() => void detail.refetch()} className="mt-3 rounded-xl border border-red-200/30 px-3 py-2 text-xs font-bold text-red-100">再試行</button></div>}{detail.data && <div className="space-y-5"><section><p className="text-sm font-bold">総合学習</p><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"><div className="rounded-2xl bg-cyan-300/10 p-3"><p className="text-[10px] text-slate-400">総合勉強時間</p><p className="mt-1 text-sm font-bold text-cyan-100">{duration(detail.data.learning.totalFocusSeconds)}</p></div><div className="rounded-2xl bg-violet-300/10 p-3"><p className="text-[10px] text-slate-400">回答数</p><p className="mt-1 text-lg font-bold text-violet-100">{detail.data.learning.records}問</p></div><div className="rounded-2xl bg-amber-300/10 p-3"><p className="text-[10px] text-slate-400">正答率</p><p className="mt-1 text-lg font-bold text-amber-100">{detail.data.learning.retention}%</p></div><div className="rounded-2xl bg-emerald-300/10 p-3"><p className="text-[10px] text-slate-400">連続学習</p><p className="mt-1 text-lg font-bold text-emerald-100">{detail.data.learning.streak}日</p></div></div></section><section className="rounded-2xl bg-white/[.04] p-4"><div className="flex items-center justify-between"><p className="text-sm font-bold">単語帳ごとの達成率</p><span className="text-xs text-slate-400">復習対象 {detail.data.reviewWordCount}語</span></div><div className="mt-3 space-y-3">{detail.data.wordbooks.length ? detail.data.wordbooks.map(book => <div key={book.id}><div className="flex justify-between gap-2 text-xs"><span className="truncate font-semibold">{book.title}</span><span className="shrink-0 text-slate-400">{book.masteredWordCount}/{book.wordCount}語・正答 {book.accuracyPercent}%</span></div><div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-950/30"><div className="h-full rounded-full bg-gradient-to-r from-cyan-300 to-violet-300" style={{ width: `${book.progressPercent}%` }}/></div></div>) : <p className="text-xs text-slate-400">学習可能な単語帳はまだありません。</p>}</div></section><div className="grid gap-4 sm:grid-cols-2"><section className="rounded-2xl bg-white/[.04] p-4"><p className="text-sm font-bold">保存済み学習セット</p><div className="mt-3 space-y-2">{detail.data.savedSets.length ? detail.data.savedSets.map(set => <div key={set.id} className="rounded-xl bg-slate-950/25 px-3 py-2"><p className="text-xs font-bold">{set.label}</p><p className="mt-1 text-[10px] text-slate-400">{set.wordbookTitle}・{set.wordCount}語</p></div>) : <p className="text-xs text-slate-400">保存済みの学習セットはありません。</p>}</div></section><section className="rounded-2xl bg-white/[.04] p-4"><p className="text-sm font-bold">持ち物・育成</p><div className="mt-3 space-y-2 text-xs"><p>お休みチケット：<b className="text-amber-100">{detail.data.profile.revivalTickets}枚</b></p><p>モンスター：卵{detail.data.monster.eggNumber}・進化 {detail.data.monster.stage}/13</p><p>保有卵：{detail.data.monster.eggCount}個　育成履歴：{detail.data.monster.historyCount}体</p><p className="text-slate-400">お休み利用：{detail.data.revivalHistory.length}件</p></div></section></div><section className="rounded-2xl bg-white/[.04] p-4"><p className="text-sm font-bold">最近の学習</p><div className="mt-3 space-y-2">{detail.data.recentAnswers.length ? detail.data.recentAnswers.map(answer => <div key={answer.id} className="flex items-center justify-between rounded-xl bg-slate-950/25 px-3 py-2 text-xs"><span>{answer.mode === "test" ? "テスト" : answer.mode === "practice" ? "練習" : answer.mode === "ai_select" ? "AIセレクト" : "学習"}・{answer.isCorrect ? "正解" : "復習"}</span><time className="text-slate-400">{new Date(answer.answeredAt).toLocaleString("ja-JP")}</time></div>) : <p className="text-xs text-slate-400">まだ回答の記録はありません。</p>}</div></section></div>}</div></section></div>;
+function MemberDetailSheet({
+  profileId,
+  onClose,
+}: {
+  profileId: number;
+  onClose: () => void;
+}) {
+  const detail = trpc.classroom.members.detail.useQuery(
+    { profileId },
+    { retry: false }
+  );
+  const duration = (seconds: number) =>
+    `${Math.floor(seconds / 3600)}時間${Math.floor((seconds % 3600) / 60)}分`;
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/65 p-3 sm:p-6"
+      onClick={onClose}
+    >
+      <section
+        onClick={event => event.stopPropagation()}
+        className="glass-card mx-auto flex max-h-[calc(100vh-24px)] w-full max-w-2xl flex-col overflow-hidden rounded-[28px]"
+      >
+        <div className="flex items-start justify-between border-b border-white/10 p-5">
+          <div>
+            <p className="eyebrow">learner profile</p>
+            <h2 className="mt-1 text-xl font-bold">
+              {detail.data?.profile.displayName ?? "利用者詳細"}
+            </h2>
+            <p className="mt-1 text-xs text-slate-400">
+              {detail.data?.profile.classroomName ?? "学習情報を確認しています"}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="詳細を閉じる"
+            className="grid h-9 w-9 place-items-center rounded-xl bg-white/8"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="min-h-0 overflow-y-auto p-5">
+          {detail.isLoading && (
+            <p className="rounded-2xl bg-slate-950/30 p-4 text-sm text-slate-400">
+              学習情報を読み込んでいます…
+            </p>
+          )}
+          {detail.isError && (
+            <div className="rounded-2xl border border-red-200/30 bg-red-400/10 p-4">
+              <p className="text-sm font-bold text-red-100">
+                利用者詳細を取得できませんでした
+              </p>
+              <button
+                onClick={() => void detail.refetch()}
+                className="mt-3 rounded-xl border border-red-200/30 px-3 py-2 text-xs font-bold text-red-100"
+              >
+                再試行
+              </button>
+            </div>
+          )}
+          {detail.data && (
+            <div className="space-y-5">
+              <section>
+                <p className="text-sm font-bold">総合学習</p>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="rounded-2xl bg-cyan-300/10 p-3">
+                    <p className="text-[10px] text-slate-400">総合勉強時間</p>
+                    <p className="mt-1 text-sm font-bold text-cyan-100">
+                      {duration(detail.data.learning.totalFocusSeconds)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-violet-300/10 p-3">
+                    <p className="text-[10px] text-slate-400">回答数</p>
+                    <p className="mt-1 text-lg font-bold text-violet-100">
+                      {detail.data.learning.records}問
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-amber-300/10 p-3">
+                    <p className="text-[10px] text-slate-400">正答率</p>
+                    <p className="mt-1 text-lg font-bold text-amber-100">
+                      {detail.data.learning.retention}%
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-emerald-300/10 p-3">
+                    <p className="text-[10px] text-slate-400">連続学習</p>
+                    <p className="mt-1 text-lg font-bold text-emerald-100">
+                      {detail.data.learning.streak}日
+                    </p>
+                  </div>
+                </div>
+              </section>
+              <section className="rounded-2xl bg-white/[.04] p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-bold">単語帳ごとの達成率</p>
+                  <span className="text-xs text-slate-400">
+                    復習対象 {detail.data.reviewWordCount}語
+                  </span>
+                </div>
+                <div className="mt-3 space-y-3">
+                  {detail.data.wordbooks.length ? (
+                    detail.data.wordbooks.map(book => (
+                      <div key={book.id}>
+                        <div className="flex justify-between gap-2 text-xs">
+                          <span className="truncate font-semibold">
+                            {book.title}
+                          </span>
+                          <span className="shrink-0 text-slate-400">
+                            {book.masteredWordCount}/{book.wordCount}語・正答{" "}
+                            {book.accuracyPercent}%
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-950/30">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-cyan-300 to-violet-300"
+                            style={{ width: `${book.progressPercent}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs text-slate-400">
+                      学習可能な単語帳はまだありません。
+                    </p>
+                  )}
+                </div>
+              </section>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <section className="rounded-2xl bg-white/[.04] p-4">
+                  <p className="text-sm font-bold">保存済み学習セット</p>
+                  <div className="mt-3 space-y-2">
+                    {detail.data.savedSets.length ? (
+                      detail.data.savedSets.map(set => (
+                        <div
+                          key={set.id}
+                          className="rounded-xl bg-slate-950/25 px-3 py-2"
+                        >
+                          <p className="text-xs font-bold">{set.label}</p>
+                          <p className="mt-1 text-[10px] text-slate-400">
+                            {set.wordbookTitle}・{set.wordCount}語
+                          </p>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-xs text-slate-400">
+                        保存済みの学習セットはありません。
+                      </p>
+                    )}
+                  </div>
+                </section>
+                <section className="rounded-2xl bg-white/[.04] p-4">
+                  <p className="text-sm font-bold">持ち物・育成</p>
+                  <div className="mt-3 space-y-2 text-xs">
+                    <p>
+                      お休みチケット：
+                      <b className="text-amber-100">
+                        {detail.data.profile.revivalTickets}枚
+                      </b>
+                    </p>
+                    <p>
+                      モンスター：卵{detail.data.monster.eggNumber}・進化{" "}
+                      {detail.data.monster.stage}/13
+                    </p>
+                    <p>
+                      保有卵：{detail.data.monster.eggCount}個　育成履歴：
+                      {detail.data.monster.historyCount}体
+                    </p>
+                    <p className="text-slate-400">
+                      お休み利用：{detail.data.revivalHistory.length}件
+                    </p>
+                  </div>
+                </section>
+              </div>
+              <section className="rounded-2xl bg-white/[.04] p-4">
+                <p className="text-sm font-bold">最近の学習</p>
+                <div className="mt-3 space-y-2">
+                  {detail.data.recentAnswers.length ? (
+                    detail.data.recentAnswers.map(answer => (
+                      <div
+                        key={answer.id}
+                        className="flex items-center justify-between rounded-xl bg-slate-950/25 px-3 py-2 text-xs"
+                      >
+                        <span>
+                          {answer.mode === "test"
+                            ? "テスト"
+                            : answer.mode === "practice"
+                              ? "練習"
+                              : answer.mode === "ai_select"
+                                ? "AIセレクト"
+                                : "学習"}
+                          ・{answer.isCorrect ? "正解" : "復習"}
+                        </span>
+                        <time className="text-slate-400">
+                          {new Date(answer.answeredAt).toLocaleString("ja-JP")}
+                        </time>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs text-slate-400">
+                      まだ回答の記録はありません。
+                    </p>
+                  )}
+                </div>
+              </section>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
 }
 
 function ClassroomMembersPanel({ isSiteAdmin }: { isSiteAdmin: boolean }) {
   const utils = trpc.useUtils();
-  const members = trpc.classroom.members.list.useQuery(undefined, { retry: false, staleTime: 20_000 });
-  const resetTickets = trpc.classroom.members.resetRevivalTickets.useMutation({ onSuccess: () => void utils.classroom.members.list.invalidate() });
+  const members = trpc.classroom.members.list.useQuery(undefined, {
+    retry: false,
+    staleTime: 20_000,
+  });
+  const resetTickets = trpc.classroom.members.resetRevivalTickets.useMutation({
+    onSuccess: () => void utils.classroom.members.list.invalidate(),
+  });
   const grantCoins = trpc.classroom.members.grantCoins.useMutation();
-  const [selectedProfileId, setSelectedProfileId] = useState<number | null>(null);
+  const [selectedProfileId, setSelectedProfileId] = useState<number | null>(
+    null
+  );
   const [coinAmounts, setCoinAmounts] = useState<Record<number, string>>({});
   const refillTickets = async (profileId: number) => {
-    try { await resetTickets.mutateAsync({ profileId }); toast.success("お休みチケットを2枚に補充しました。"); }
-    catch (error) { toast.error(error instanceof Error ? error.message : "お休みチケットを補充できませんでした。"); }
+    try {
+      await resetTickets.mutateAsync({ profileId });
+      toast.success("お休みチケットを2枚に補充しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "お休みチケットを補充できませんでした。"
+      );
+    }
   };
   const sendCoins = async (profileId: number) => {
     const amount = Number(coinAmounts[profileId] ?? "");
-    if (!Number.isInteger(amount) || amount < 1) return toast.error("1以上のコイン数を入力してください。");
-    try { await grantCoins.mutateAsync({ profileId, amount }); setCoinAmounts(current => ({ ...current, [profileId]: "" })); toast.success(`${amount}コインを送信しました。`); }
-    catch (error) { toast.error(error instanceof Error ? error.message : "コインを送信できませんでした。"); }
+    if (!Number.isInteger(amount) || amount < 1)
+      return toast.error("1以上のコイン数を入力してください。");
+    try {
+      await grantCoins.mutateAsync({ profileId, amount });
+      setCoinAmounts(current => ({ ...current, [profileId]: "" }));
+      toast.success(`${amount}コインを送信しました。`);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "コインを送信できませんでした。"
+      );
+    }
   };
-  if (members.isLoading) return <section className="glass-card rounded-[24px] p-4"><p className="text-xs text-slate-400">利用者を読み込んでいます…</p></section>;
-  if (members.isError) return <section className="rounded-[24px] border border-red-200/20 bg-red-400/5 p-4" role="alert"><p className="text-sm font-bold text-red-100">利用者を取得できませんでした</p><button onClick={() => void members.refetch()} className="mt-3 rounded-xl border border-red-200/30 px-3 py-2 text-xs font-bold text-red-100">再試行</button></section>;
+  if (members.isLoading)
+    return (
+      <section className="glass-card rounded-[24px] p-4">
+        <p className="text-xs text-slate-400">利用者を読み込んでいます…</p>
+      </section>
+    );
+  if (members.isError)
+    return (
+      <section
+        className="rounded-[24px] border border-red-200/20 bg-red-400/5 p-4"
+        role="alert"
+      >
+        <p className="text-sm font-bold text-red-100">
+          利用者を取得できませんでした
+        </p>
+        <button
+          onClick={() => void members.refetch()}
+          className="mt-3 rounded-xl border border-red-200/30 px-3 py-2 text-xs font-bold text-red-100"
+        >
+          再試行
+        </button>
+      </section>
+    );
   const rows = members.data ?? [];
-  return <><section className="glass-card rounded-[24px] p-4"><div className="flex items-start gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-300/12 text-cyan-100"><UserRound className="h-5 w-5" /></div><div><p className="text-sm font-bold">利用者</p><p className="mt-1 text-xs leading-5 text-slate-400">利用者をタップすると、総合勉強時間・正答率・単語帳の達成率などを確認できます。</p></div></div><div className="mt-4 space-y-2">{rows.length ? rows.map(member => <div key={member.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-950/30 p-3"><button type="button" onClick={() => setSelectedProfileId(member.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left"><div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cyan-300/12 text-xs font-bold text-cyan-100">{(member.displayName ?? "学").slice(0, 1)}</div><div className="min-w-0"><p className="truncate text-sm font-semibold">{member.displayName ?? `学習者 #${member.id}`}</p><p className="mt-1 text-[10px] text-slate-400">参加：{new Date(member.createdAt).toLocaleString("ja-JP")}</p></div></button><span className="rounded-full bg-white/8 px-2 py-1 text-[10px] text-slate-300">学習者</span><button type="button" onClick={() => void refillTickets(member.id)} disabled={resetTickets.isPending} className="w-full rounded-lg border border-amber-200/30 bg-amber-300/10 px-2 py-2 text-[10px] font-bold text-amber-100 disabled:opacity-60 sm:w-auto">{resetTickets.isPending ? "補充しています…" : "チケットを2枚へ戻す"}</button>{isSiteAdmin && <div className="flex w-full gap-2 sm:w-auto"><input aria-label={`${member.displayName ?? "利用者"}へ送るコイン数`} inputMode="numeric" value={coinAmounts[member.id] ?? ""} onChange={event => setCoinAmounts(current => ({ ...current, [member.id]: event.target.value.replace(/\D/g, "") }))} placeholder="コイン数" className="min-w-0 flex-1 rounded-lg border border-amber-200/20 bg-slate-950/30 px-2 py-2 text-[10px] sm:w-24"/><button type="button" onClick={() => void sendCoins(member.id)} disabled={grantCoins.isPending} className="rounded-lg bg-amber-300 px-3 py-2 text-[10px] font-bold text-slate-950 disabled:opacity-60"><Coins className="mr-1 inline h-3 w-3"/>送る</button></div>}</div>) : <p className="rounded-xl bg-slate-950/30 p-3 text-xs text-slate-400">まだ利用者はいません。最初のPINログイン後に自動で表示されます。</p>}</div></section>{selectedProfileId !== null && <MemberDetailSheet profileId={selectedProfileId} onClose={() => setSelectedProfileId(null)}/>}</>;
+  return (
+    <>
+      <section className="glass-card rounded-[24px] p-4">
+        <div className="flex items-start gap-3">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-300/12 text-cyan-100">
+            <UserRound className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-sm font-bold">利用者</p>
+            <p className="mt-1 text-xs leading-5 text-slate-400">
+              利用者をタップすると、総合勉強時間・正答率・単語帳の達成率などを確認できます。
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 space-y-2">
+          {rows.length ? (
+            rows.map(member => (
+              <div
+                key={member.id}
+                className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-950/30 p-3"
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedProfileId(member.id)}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                >
+                  <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cyan-300/12 text-xs font-bold text-cyan-100">
+                    {(member.displayName ?? "学").slice(0, 1)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">
+                      {member.displayName ?? `学習者 #${member.id}`}
+                    </p>
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      参加：{new Date(member.createdAt).toLocaleString("ja-JP")}
+                    </p>
+                  </div>
+                </button>
+                <span className="rounded-full bg-white/8 px-2 py-1 text-[10px] text-slate-300">
+                  学習者
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void refillTickets(member.id)}
+                  disabled={resetTickets.isPending}
+                  className="w-full rounded-lg border border-amber-200/30 bg-amber-300/10 px-2 py-2 text-[10px] font-bold text-amber-100 disabled:opacity-60 sm:w-auto"
+                >
+                  {resetTickets.isPending
+                    ? "補充しています…"
+                    : "チケットを2枚へ戻す"}
+                </button>
+                {isSiteAdmin && (
+                  <div className="flex w-full gap-2 sm:w-auto">
+                    <input
+                      aria-label={`${member.displayName ?? "利用者"}へ送るコイン数`}
+                      inputMode="numeric"
+                      value={coinAmounts[member.id] ?? ""}
+                      onChange={event =>
+                        setCoinAmounts(current => ({
+                          ...current,
+                          [member.id]: event.target.value.replace(/\D/g, ""),
+                        }))
+                      }
+                      placeholder="コイン数"
+                      className="min-w-0 flex-1 rounded-lg border border-amber-200/20 bg-slate-950/30 px-2 py-2 text-[10px] sm:w-24"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void sendCoins(member.id)}
+                      disabled={grantCoins.isPending}
+                      className="rounded-lg bg-amber-300 px-3 py-2 text-[10px] font-bold text-slate-950 disabled:opacity-60"
+                    >
+                      <Coins className="mr-1 inline h-3 w-3" />
+                      送る
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          ) : (
+            <p className="rounded-xl bg-slate-950/30 p-3 text-xs text-slate-400">
+              まだ利用者はいません。最初のPINログイン後に自動で表示されます。
+            </p>
+          )}
+        </div>
+      </section>
+      {selectedProfileId !== null && (
+        <MemberDetailSheet
+          profileId={selectedProfileId}
+          onClose={() => setSelectedProfileId(null)}
+        />
+      )}
+    </>
+  );
 }
 
-function OAuthApplicationScreen({ user, classroom, status, requestedAt, onRefresh, onLogout, onReapply, refreshing }: { user: { name: string | null; email?: string | null }; classroom: { name: string; code: string }; status?: "pending" | "approved" | "rejected"; requestedAt?: Date | string; onRefresh: () => void; onLogout: () => void; onReapply: () => void; refreshing: boolean }) {
+function OAuthApplicationScreen({
+  user,
+  classroom,
+  status,
+  requestedAt,
+  onRefresh,
+  onLogout,
+  onReapply,
+  refreshing,
+}: {
+  user: { name: string | null; email?: string | null };
+  classroom: { name: string; code: string };
+  status?: "pending" | "approved" | "rejected";
+  requestedAt?: Date | string;
+  onRefresh: () => void;
+  onLogout: () => void;
+  onReapply: () => void;
+  refreshing: boolean;
+}) {
   const rejected = status === "rejected";
   const personal = classroom.name === "個人学習";
-  return <main className="sky-shell grid min-h-screen place-items-center px-5 py-8"><section className="glass-card w-full max-w-md rounded-[30px] p-6 text-center"><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-violet-100 text-violet-600"><GraduationCap className="h-7 w-7" /></div><p className="eyebrow mt-5">{personal ? "personal application" : "school application"}</p><h1 className="mt-2 text-2xl font-extrabold">{rejected ? "申請が不許可になりました" : personal ? "個人利用の申請中です" : "学校への参加申請中です"}</h1><p className="mt-3 text-sm leading-6 text-slate-600">{user.name || user.email || "アカウント"} さんの申請を、{personal ? "管理者" : `${classroom.name}（${classroom.code}）の管理者`}が確認します。</p>{requestedAt && <p className="mt-3 text-xs text-slate-500">申請日時：{new Date(requestedAt).toLocaleString("ja-JP")}</p>}<div className={`mt-5 rounded-2xl p-4 text-left text-sm leading-6 ${rejected ? "bg-rose-50 text-rose-700" : "bg-violet-50 text-violet-800"}`}>{rejected ? "内容を確認して、もう一度申請できます。" : `許可されると、この画面の更新ボタンから${personal ? "個人学習" : "学校の学習空間"}へ入れるようになります。`}</div><div className="mt-5 grid gap-2"><button type="button" onClick={onRefresh} disabled={refreshing} className="rounded-2xl bg-violet-600 py-3.5 text-sm font-bold text-white disabled:opacity-60">{refreshing ? "更新しています…" : "更新する"}</button>{rejected && <button type="button" onClick={onReapply} className="rounded-2xl border border-violet-200 py-3.5 text-sm font-bold text-violet-700">もう一度申請する</button>}<button type="button" onClick={onLogout} className="rounded-2xl border border-slate-200 py-3.5 text-sm font-bold text-slate-600">ログアウト</button></div></section></main>;
+  return (
+    <main className="sky-shell grid min-h-screen place-items-center px-5 py-8">
+      <section className="glass-card w-full max-w-md rounded-[30px] p-6 text-center">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-violet-100 text-violet-600">
+          <GraduationCap className="h-7 w-7" />
+        </div>
+        <p className="eyebrow mt-5">
+          {personal ? "personal application" : "school application"}
+        </p>
+        <h1 className="mt-2 text-2xl font-extrabold">
+          {rejected
+            ? "申請が不許可になりました"
+            : personal
+              ? "個人利用の申請中です"
+              : "学校への参加申請中です"}
+        </h1>
+        <p className="mt-3 text-sm leading-6 text-slate-600">
+          {user.name || user.email || "アカウント"} さんの申請を、
+          {personal
+            ? "管理者"
+            : `${classroom.name}（${classroom.code}）の管理者`}
+          が確認します。
+        </p>
+        {requestedAt && (
+          <p className="mt-3 text-xs text-slate-500">
+            申請日時：{new Date(requestedAt).toLocaleString("ja-JP")}
+          </p>
+        )}
+        <div
+          className={`mt-5 rounded-2xl p-4 text-left text-sm leading-6 ${rejected ? "bg-rose-50 text-rose-700" : "bg-violet-50 text-violet-800"}`}
+        >
+          {rejected
+            ? "内容を確認して、もう一度申請できます。"
+            : `許可されると、この画面の更新ボタンから${personal ? "個人学習" : "学校の学習空間"}へ入れるようになります。`}
+        </div>
+        <div className="mt-5 grid gap-2">
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            className="rounded-2xl bg-violet-600 py-3.5 text-sm font-bold text-white disabled:opacity-60"
+          >
+            {refreshing ? "更新しています…" : "更新する"}
+          </button>
+          {rejected && (
+            <button
+              type="button"
+              onClick={onReapply}
+              className="rounded-2xl border border-violet-200 py-3.5 text-sm font-bold text-violet-700"
+            >
+              もう一度申請する
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onLogout}
+            className="rounded-2xl border border-slate-200 py-3.5 text-sm font-bold text-slate-600"
+          >
+            ログアウト
+          </button>
+        </div>
+      </section>
+    </main>
+  );
 }
 
-export function LoginGate({ oauthUser, hasExistingSession = false, onResume, backgroundUrl, onEnter, onPersonalEnter, onOAuthLogin, onGoogleLogin, onAdminEnter, onTeacherEnter }: { oauthUser: { name: string | null; email?: string | null } | null | undefined; hasExistingSession?: boolean; onResume?: () => void; backgroundUrl?: string | null; onEnter: (classroom: string) => Promise<void>; onPersonalEnter: () => Promise<void>; onOAuthLogin: (intent: OAuthEntryIntent) => void; onGoogleLogin?: (intent: OAuthEntryIntent) => void; onAdminEnter: () => void; onTeacherEnter: (teacher: { id: number; name: string | null; classroomId: number; classroomName: string; classroomCode: string }) => void }) {
-  const [classroom, setClassroom] = useState(() => { try { return readOAuthEntryIntent(sessionStorage.getItem(OAUTH_ENTRY_INTENT_KEY))?.schoolId ?? ""; } catch { return ""; } });
+export function LoginGate({
+  oauthUser,
+  hasExistingSession = false,
+  onResume,
+  backgroundUrl,
+  onEnter,
+  onPersonalEnter,
+  onOAuthLogin,
+  onGoogleLogin,
+  onAdminEnter,
+  onTeacherEnter,
+}: {
+  oauthUser: { name: string | null; email?: string | null } | null | undefined;
+  hasExistingSession?: boolean;
+  onResume?: () => void;
+  backgroundUrl?: string | null;
+  onEnter: (classroom: string) => Promise<void>;
+  onPersonalEnter: () => Promise<void>;
+  onOAuthLogin: (intent: OAuthEntryIntent) => void;
+  onGoogleLogin?: (intent: OAuthEntryIntent) => void;
+  onAdminEnter: () => void;
+  onTeacherEnter: (teacher: {
+    id: number;
+    name: string | null;
+    classroomId: number;
+    classroomName: string;
+    classroomCode: string;
+  }) => void;
+}) {
+  const [classroom, setClassroom] = useState(() => {
+    try {
+      return (
+        readOAuthEntryIntent(sessionStorage.getItem(OAUTH_ENTRY_INTENT_KEY))
+          ?.schoolId ?? ""
+      );
+    } catch {
+      return "";
+    }
+  });
   const [showHelp, setShowHelp] = useState(false);
-  const [scanning,setScanning]=useState(() => new URLSearchParams(window.location.search).get("preview") === "qr"); const [submitting,setSubmitting]=useState(false); const [managementAccess,setManagementAccess]=useState(() => new URLSearchParams(window.location.search).get("preview") === "admin-setup");
-  const backgroundStyle = backgroundUrl ? { backgroundImage: `linear-gradient(112deg, rgba(250,252,255,.88), rgba(246,242,255,.68)), url("${backgroundUrl}")` } : undefined;
-  return <main className="login-canvas" style={backgroundStyle}><div className="login-orb login-orb-one"/><div className="login-orb login-orb-two"/><div className="login-layout">
-    <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .42 }} className="login-brand"><div className="login-mark"><Sparkles className="h-5 w-5" /></div><p className="eyebrow">your everyday study space</p><h1>StudyVerse</h1><p className="login-lead">毎日の学習を、もっと軽やかに。</p><div className="login-mini-points"><span><Check className="h-3.5 w-3.5"/>単語帳とカード</span><span><Check className="h-3.5 w-3.5"/>自分のペースで</span></div></motion.section>
-    <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .42, delay: .06 }} className="login-form" data-testid="login-form" aria-label="学習スペースへログイン"><div className="flex items-center justify-between"><div><p className="text-sm font-extrabold tracking-[-.03em] text-slate-800">学習スペース</p><p className="mt-1 text-xs text-slate-500">はじめる準備をしましょう</p></div><MoonStar className="h-5 w-5 text-violet-500"/></div>
-      <div className="mt-8"><p className="eyebrow">① school id</p><label className="mt-2 block"><span className="mb-2 block text-sm font-bold text-slate-700">学校IDを入力</span><div className="login-field"><GraduationCap className="h-4 w-4 text-violet-500" /><input autoFocus value={classroom} onChange={e => setClassroom(e.target.value.toUpperCase())} placeholder="例：STAR-2026" /><button type="button" aria-label="学校IDを読み取る" onClick={() => setScanning(true)}><ScanLine className="h-4 w-4" /></button></div></label><p className="mt-2 text-[11px] leading-5 text-slate-500">学校IDがなければ、空欄のまま個人利用を申請できます。</p></div>
-      {!oauthUser ? <div className="mt-6"><p className="eyebrow">② account login</p><p className="mt-2 text-sm font-bold text-slate-700">アカウントでログイン</p><button type="button" disabled={submitting} onClick={() => { const code = classroom.trim(); if(code && !isValidClassroomCode(code)) { toast.error("学校IDは英数字とハイフンで3〜32文字にしてください。"); return; } setSubmitting(true); try { (onGoogleLogin ?? onOAuthLogin)({ schoolId: code ? normalizeClassroomCode(code) : undefined }); } catch(error) { setSubmitting(false); toast.error(error instanceof Error ? error.message : "ログインを開始できませんでした。"); } }} className="login-primary mt-3 disabled:cursor-wait disabled:opacity-60">{submitting ? <><Loader2 className="h-4 w-4 animate-spin" />ログイン画面を開いています…</> : <>Googleでログイン <ArrowRight className="h-4 w-4" /></>}</button><p className="mt-3 text-[11px] leading-5 text-slate-500" aria-live="polite">{submitting ? "認証画面へ移動しています。少しお待ちください。" : "Googleの認証後、このStudyVerseへ戻ります。"}</p><button type="button" disabled={submitting} onClick={() => { const code = classroom.trim(); if(code && !isValidClassroomCode(code)) { toast.error("学校IDは英数字とハイフンで3〜32文字にしてください。"); return; } setSubmitting(true); try { onOAuthLogin({ schoolId: code ? normalizeClassroomCode(code) : undefined }); } catch(error) { setSubmitting(false); toast.error(error instanceof Error ? error.message : "ログインを開始できませんでした。"); } }} className="mt-3 w-full rounded-2xl border border-violet-200 bg-white py-3 text-sm font-bold text-violet-700 disabled:cursor-wait disabled:opacity-60">{submitting ? <><Loader2 className="mr-1 inline h-4 w-4 animate-spin" />認証画面を開いています…</> : <>StudyVerse共通認証を使う</>}</button></div> : <><div className="mt-5 rounded-2xl bg-violet-50 px-4 py-3"><p className="text-[10px] font-bold tracking-wide text-violet-500">ログイン中のアカウント</p><p className="mt-1 text-sm font-bold text-slate-700">{oauthUser.name || oauthUser.email || "アカウント"}</p></div><button disabled={submitting} onClick={async()=>{setSubmitting(true);try{if(classroom.trim()){await onEnter(normalizeClassroomCode(classroom));}else{await onPersonalEnter();}}finally{setSubmitting(false);}}} className="login-primary mt-4 disabled:opacity-60">{submitting?"接続しています…":classroom.trim()?"学校IDでログイン":"個人利用でログイン"}<ArrowRight className="h-4 w-4"/></button></>}
-      <div className="login-links"><button onClick={() => setShowHelp(!showHelp)}>学校コードが分からない場合</button><span>・</span><button onClick={()=>setManagementAccess(true)}>管理画面を開く</button></div>{showHelp && <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">学校から共有された学校コードを確認してください。個人で学習する場合は、学校コードを使わずにログインできます。</p>}<p className="mt-7 text-center text-[10px] leading-4 text-slate-400">OAuthアカウントで安全にログインします。<br/>学校コードは所属する学習空間を選ぶために使用します。</p>{scanning&&<QrScannerModal onClose={()=>setScanning(false)} onDetected={value=>{if(!/^[A-Za-z0-9-]{3,32}$/.test(value)){toast.error("QRコード内の学校コード形式が正しくありません。");return;}setClassroom(value.toUpperCase());setScanning(false);toast.success("学校コードを読み取りました。");}}/>}{managementAccess&&<ManagementAccess onClose={()=>setManagementAccess(false)} onAdminAuthenticated={onAdminEnter} onTeacherAuthenticated={onTeacherEnter}/>}</motion.section>
-  </div></main>;
+  const [scanning, setScanning] = useState(
+    () => new URLSearchParams(window.location.search).get("preview") === "qr"
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [managementAccess, setManagementAccess] = useState(
+    () =>
+      new URLSearchParams(window.location.search).get("preview") ===
+      "admin-setup"
+  );
+  const backgroundStyle = backgroundUrl
+    ? {
+        backgroundImage: `linear-gradient(112deg, rgba(250,252,255,.88), rgba(246,242,255,.68)), url("${backgroundUrl}")`,
+      }
+    : undefined;
+  return (
+    <main className="login-canvas" style={backgroundStyle}>
+      <div className="login-orb login-orb-one" />
+      <div className="login-orb login-orb-two" />
+      <div className="login-layout">
+        <motion.section
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42 }}
+          className="login-brand"
+        >
+          <div className="login-mark">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <p className="eyebrow">your everyday study space</p>
+          <h1>StudyVerse</h1>
+          <p className="login-lead">毎日の学習を、もっと軽やかに。</p>
+          <div className="login-mini-points">
+            <span>
+              <Check className="h-3.5 w-3.5" />
+              単語帳とカード
+            </span>
+            <span>
+              <Check className="h-3.5 w-3.5" />
+              自分のペースで
+            </span>
+          </div>
+        </motion.section>
+        <motion.section
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42, delay: 0.06 }}
+          className="login-form"
+          data-testid="login-form"
+          aria-label="学習スペースへログイン"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-extrabold tracking-[-.03em] text-slate-800">
+                学習スペース
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                はじめる準備をしましょう
+              </p>
+            </div>
+            <MoonStar className="h-5 w-5 text-violet-500" />
+          </div>
+          <div className="mt-8">
+            <p className="eyebrow">① school id</p>
+            <label className="mt-2 block">
+              <span className="mb-2 block text-sm font-bold text-slate-700">
+                学校IDを入力
+              </span>
+              <div className="login-field">
+                <GraduationCap className="h-4 w-4 text-violet-500" />
+                <input
+                  autoFocus
+                  value={classroom}
+                  onChange={e => setClassroom(e.target.value.toUpperCase())}
+                  placeholder="例：STAR-2026"
+                />
+                <button
+                  type="button"
+                  aria-label="学校IDを読み取る"
+                  onClick={() => setScanning(true)}
+                >
+                  <ScanLine className="h-4 w-4" />
+                </button>
+              </div>
+            </label>
+            <p className="mt-2 text-[11px] leading-5 text-slate-500">
+              学校IDがなければ、空欄のまま個人利用を申請できます。
+            </p>
+          </div>
+          {!oauthUser ? (
+            <div className="mt-6">
+              <p className="eyebrow">② account login</p>
+              <p className="mt-2 text-sm font-bold text-slate-700">
+                アカウントでログイン
+              </p>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => {
+                  const code = classroom.trim();
+                  if (code && !isValidClassroomCode(code)) {
+                    toast.error(
+                      "学校IDは英数字とハイフンで3〜32文字にしてください。"
+                    );
+                    return;
+                  }
+                  setSubmitting(true);
+                  try {
+                    (onGoogleLogin ?? onOAuthLogin)({
+                      schoolId: code ? normalizeClassroomCode(code) : undefined,
+                    });
+                  } catch (error) {
+                    setSubmitting(false);
+                    toast.error(
+                      error instanceof Error
+                        ? error.message
+                        : "ログインを開始できませんでした。"
+                    );
+                  }
+                }}
+                className="login-primary mt-3 disabled:cursor-wait disabled:opacity-60"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    ログイン画面を開いています…
+                  </>
+                ) : (
+                  <>
+                    Googleでログイン <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </button>
+              <p
+                className="mt-3 text-[11px] leading-5 text-slate-500"
+                aria-live="polite"
+              >
+                {submitting
+                  ? "認証画面へ移動しています。少しお待ちください。"
+                  : "Googleの認証後、このStudyVerseへ戻ります。"}
+              </p>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => {
+                  const code = classroom.trim();
+                  if (code && !isValidClassroomCode(code)) {
+                    toast.error(
+                      "学校IDは英数字とハイフンで3〜32文字にしてください。"
+                    );
+                    return;
+                  }
+                  setSubmitting(true);
+                  try {
+                    onOAuthLogin({
+                      schoolId: code ? normalizeClassroomCode(code) : undefined,
+                    });
+                  } catch (error) {
+                    setSubmitting(false);
+                    toast.error(
+                      error instanceof Error
+                        ? error.message
+                        : "ログインを開始できませんでした。"
+                    );
+                  }
+                }}
+                className="mt-3 w-full rounded-2xl border border-violet-200 bg-white py-3 text-sm font-bold text-violet-700 disabled:cursor-wait disabled:opacity-60"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
+                    認証画面を開いています…
+                  </>
+                ) : (
+                  <>StudyVerse共通認証を使う</>
+                )}
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="mt-5 rounded-2xl bg-violet-50 px-4 py-3">
+                <p className="text-[10px] font-bold tracking-wide text-violet-500">
+                  ログイン中のアカウント
+                </p>
+                <p className="mt-1 text-sm font-bold text-slate-700">
+                  {oauthUser.name || oauthUser.email || "アカウント"}
+                </p>
+              </div>
+              <button
+                disabled={submitting}
+                onClick={async () => {
+                  setSubmitting(true);
+                  try {
+                    if (classroom.trim()) {
+                      await onEnter(normalizeClassroomCode(classroom));
+                    } else {
+                      await onPersonalEnter();
+                    }
+                  } finally {
+                    setSubmitting(false);
+                  }
+                }}
+                className="login-primary mt-4 disabled:opacity-60"
+              >
+                {submitting
+                  ? "接続しています…"
+                  : classroom.trim()
+                    ? "学校IDでログイン"
+                    : "個人利用でログイン"}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </>
+          )}
+          <div className="login-links">
+            <button onClick={() => setShowHelp(!showHelp)}>
+              学校コードが分からない場合
+            </button>
+            <span>・</span>
+            <button onClick={() => setManagementAccess(true)}>
+              管理画面を開く
+            </button>
+          </div>
+          {showHelp && (
+            <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+              学校から共有された学校コードを確認してください。個人で学習する場合は、学校コードを使わずにログインできます。
+            </p>
+          )}
+          <p className="mt-7 text-center text-[10px] leading-4 text-slate-400">
+            OAuthアカウントで安全にログインします。
+            <br />
+            学校コードは所属する学習空間を選ぶために使用します。
+          </p>
+          {scanning && (
+            <QrScannerModal
+              onClose={() => setScanning(false)}
+              onDetected={value => {
+                if (!/^[A-Za-z0-9-]{3,32}$/.test(value)) {
+                  toast.error("QRコード内の学校コード形式が正しくありません。");
+                  return;
+                }
+                setClassroom(value.toUpperCase());
+                setScanning(false);
+                toast.success("学校コードを読み取りました。");
+              }}
+            />
+          )}
+          {managementAccess && (
+            <ManagementAccess
+              onClose={() => setManagementAccess(false)}
+              onAdminAuthenticated={onAdminEnter}
+              onTeacherAuthenticated={onTeacherEnter}
+            />
+          )}
+        </motion.section>
+      </div>
+    </main>
+  );
 }
 
 export type StopwatchLap = { id: number; seconds: number };
-export function Header({ page, onBack, onProfile, onNavigate, timerStripVisible = false, timerRunning = false, timerElapsed = 0, timerDurationMinutes = 25, onTimerToggle = () => undefined, onTimerReset = () => undefined, onTimerDurationChange = () => undefined, showTopTimer = false, onShowTopTimerChange = () => undefined, stopwatchSeconds = 0, stopwatchRunning = false, stopwatchLaps = [], onStopwatchToggle = () => undefined, onStopwatchReset = () => undefined, onStopwatchLap = () => undefined }: { page: string; onBack: () => void; onProfile: () => void; onNavigate?: (page: "books" | "cards") => void; timerStripVisible?: boolean; timerRunning?: boolean; timerElapsed?: number; timerDurationMinutes?: number; onTimerToggle?: () => void; onTimerReset?: () => void; onTimerDurationChange?: (minutes: number) => void; showTopTimer?: boolean; onShowTopTimerChange?: (show: boolean) => void; stopwatchSeconds?: number; stopwatchRunning?: boolean; stopwatchLaps?: StopwatchLap[]; onStopwatchToggle?: () => void; onStopwatchReset?: () => void; onStopwatchLap?: () => void }) {
+export function Header({
+  page,
+  onBack,
+  onProfile,
+  onNavigate,
+  timerStripVisible = false,
+  timerRunning = false,
+  timerElapsed = 0,
+  timerDurationMinutes = 25,
+  onTimerToggle = () => undefined,
+  onTimerReset = () => undefined,
+  onTimerDurationChange = () => undefined,
+  showTopTimer = false,
+  onShowTopTimerChange = () => undefined,
+  stopwatchSeconds = 0,
+  stopwatchRunning = false,
+  stopwatchLaps = [],
+  onStopwatchToggle = () => undefined,
+  onStopwatchReset = () => undefined,
+  onStopwatchLap = () => undefined,
+}: {
+  page: string;
+  onBack: () => void;
+  onProfile: () => void;
+  onNavigate?: (page: "books" | "cards") => void;
+  timerStripVisible?: boolean;
+  timerRunning?: boolean;
+  timerElapsed?: number;
+  timerDurationMinutes?: number;
+  onTimerToggle?: () => void;
+  onTimerReset?: () => void;
+  onTimerDurationChange?: (minutes: number) => void;
+  showTopTimer?: boolean;
+  onShowTopTimerChange?: (show: boolean) => void;
+  stopwatchSeconds?: number;
+  stopwatchRunning?: boolean;
+  stopwatchLaps?: StopwatchLap[];
+  onStopwatchToggle?: () => void;
+  onStopwatchReset?: () => void;
+  onStopwatchLap?: () => void;
+}) {
   const { theme, toggleTheme } = useTheme();
-  const announcements = trpc.classroom.announcements.list.useQuery(undefined, { retry: false, staleTime: 30_000 });
-  const announcementTests = trpc.classroom.recommendedTests.announcements.useQuery(undefined, { retry: false, staleTime: 30_000 });
-  const wallet = trpc.market.wallet.useQuery(undefined, { retry: false, staleTime: 15_000 });
-  const claimTest = trpc.classroom.recommendedTests.claim.useMutation(); const claimWordbook = trpc.classroom.recommendedTests.claimWordbook.useMutation(); const claimCoins = trpc.classroom.announcements.claimCoins.useMutation();
+  const announcements = trpc.classroom.announcements.list.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+  });
+  const announcementTests =
+    trpc.classroom.recommendedTests.announcements.useQuery(undefined, {
+      retry: false,
+      staleTime: 30_000,
+    });
+  const wallet = trpc.market.wallet.useQuery(undefined, {
+    retry: false,
+    staleTime: 15_000,
+  });
+  const claimTest = trpc.classroom.recommendedTests.claim.useMutation();
+  const claimWordbook =
+    trpc.classroom.recommendedTests.claimWordbook.useMutation();
+  const claimCoins = trpc.classroom.announcements.claimCoins.useMutation();
   const utils = trpc.useUtils();
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [coinHistoryOpen, setCoinHistoryOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [timeToolsOpen, setTimeToolsOpen] = useState(false);
-  const [timeToolsTab, setTimeToolsTab] = useState<"time" | "timer" | "stopwatch">("time");
+  const [timeToolsTab, setTimeToolsTab] = useState<
+    "time" | "timer" | "stopwatch"
+  >("time");
   const [clockNow, setClockNow] = useState(() => new Date());
-  useEffect(() => { const id = window.setInterval(() => setClockNow(new Date()), 1000); return () => window.clearInterval(id); }, []);
+  useEffect(() => {
+    const id = window.setInterval(() => setClockNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
   const clockPeriod = clockNow.getHours() >= 12 ? "PM" : "AM";
   const clockHour = clockNow.getHours() % 12 || 12;
   const clockMinute = String(clockNow.getMinutes()).padStart(2, "0");
   const [seenUntil, setSeenUntil] = useState(() => {
-    try { return Number(window.localStorage.getItem("studyverse-announcements-seen-at")) || 0; } catch { return 0; }
+    try {
+      return (
+        Number(
+          window.localStorage.getItem("studyverse-announcements-seen-at")
+        ) || 0
+      );
+    } catch {
+      return 0;
+    }
   });
-  const newestAnnouncementAt = Math.max(0, ...(announcements.data ?? []).map(item => new Date(item.publishedAt).getTime()));
-  const newestTestAt = Math.max(0, ...(announcementTests.data ?? []).map(item => new Date(item.createdAt).getTime()));
+  const newestAnnouncementAt = Math.max(
+    0,
+    ...(announcements.data ?? []).map(item =>
+      new Date(item.publishedAt).getTime()
+    )
+  );
+  const newestTestAt = Math.max(
+    0,
+    ...(announcementTests.data ?? []).map(item =>
+      new Date(item.createdAt).getTime()
+    )
+  );
   const newestAt = Math.max(newestAnnouncementAt, newestTestAt);
   const hasUnread = newestAt > seenUntil;
   const openNotices = () => {
     setNoticeOpen(true);
     if (newestAt) {
       setSeenUntil(newestAt);
-      try { window.localStorage.setItem("studyverse-announcements-seen-at", String(newestAt)); } catch { /* 保存不可の環境ではこの画面表示中のみ既読にする */ }
+      try {
+        window.localStorage.setItem(
+          "studyverse-announcements-seen-at",
+          String(newestAt)
+        );
+      } catch {
+        /* 保存不可の環境ではこの画面表示中のみ既読にする */
+      }
     }
   };
-  const openCoinHistory = () => { setCoinHistoryOpen(true); };
-  const receiveTest = async (item: { id: number; deliveryType?: "test" | "wordbook" }) => {
-    try {
-      const result = item.deliveryType === "wordbook" ? await claimWordbook.mutateAsync({ recommendedTestId: item.id }) : await claimTest.mutateAsync({ recommendedTestId: item.id });
-      await Promise.all([utils.classroom.recommendedTests.announcements.invalidate(), utils.classroom.recommendedTests.list.invalidate(), utils.wordbooks.list.invalidate(), utils.learning.dashboard.invalidate()]);
-      toast.success(result.alreadyClaimed ? "この教材はすでに追加されています。" : "教材を自分の学習場所へ追加しました。"); onNavigate?.(item.deliveryType === "wordbook" ? "books" : "cards");
-    } catch (error) { toast.error(error instanceof Error ? error.message : "教材を受け取れませんでした。"); }
+  const openCoinHistory = () => {
+    setCoinHistoryOpen(true);
   };
-  return <><header className={`theme-header sticky ${timerStripVisible ? "top-8" : "top-0"} z-30 border-b border-white/[.06] px-4 py-3 backdrop-blur-xl`}><div className="mx-auto flex max-w-5xl items-center justify-between"><div className="flex items-center gap-2"><button onClick={onBack} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10" aria-label="前の画面に戻る"><ArrowLeft className="h-4 w-4" /></button><div><p className="text-sm font-extrabold tracking-[-.04em]">{page}</p><p className="font-mono text-[9px] tracking-[.16em] text-cyan-200">STUDYVERSE</p></div></div><div className="header-actions"><button type="button" className="header-clock-button" onClick={() => setTimeToolsOpen(true)} aria-label="時間ツールを開く"><span>{clockPeriod}</span><strong>{clockHour}:{clockMinute}</strong></button><button type="button" onClick={() => setMenuOpen(value => !value)} className={`grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-200 transition ${menuOpen ? "bg-cyan-300 text-slate-950" : "hover:bg-white/10"}`} aria-label={menuOpen ? "メニューを閉じる" : "メニューを開く"} aria-expanded={menuOpen}>{menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button></div></div></header><button type="button" className={`sr-only ${hasUnread ? "shadow-[0_0_18px_rgba(103,232,249,.72)]" : ""}`} aria-label="お知らせを開く" onClick={openNotices}>お知らせ</button><button type="button" className="sr-only" aria-label={`マーケットコイン ${wallet.data?.balance ?? 0}`} onClick={openCoinHistory}>マーケットコイン</button>{menuOpen && <><button type="button" className="fixed inset-0 z-40 cursor-default bg-slate-950/25 backdrop-blur-[2px]" aria-label="メニューを閉じる" onClick={() => setMenuOpen(false)} /><aside className="header-menu-panel fixed right-4 top-16 z-50 w-[min(310px,calc(100vw-2rem))] rounded-[24px] border border-white/10 p-3 shadow-2xl" aria-label="アカウントメニュー"><div className="mb-2 flex items-center justify-between px-2"><p className="eyebrow">quick controls</p><button type="button" onClick={() => setMenuOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg bg-white/10" aria-label="メニューを閉じる"><X className="h-4 w-4" /></button></div><button type="button" onClick={() => { setMenuOpen(false); onProfile(); }} className="header-menu-item"><UserRound className="h-4 w-4" /><span>アカウント</span><ArrowRight className="ml-auto h-3.5 w-3.5 opacity-50" /></button><button type="button" onClick={() => { setMenuOpen(false); openCoinHistory(); }} className="header-menu-item"><Coins className="h-4 w-4 text-amber-400" /><span>マーケットコイン</span><b className="ml-auto text-xs text-amber-300">{wallet.data?.balance ?? 0}</b></button><button type="button" onClick={() => { setMenuOpen(false); openNotices(); }} className={`header-menu-item ${hasUnread ? "has-unread" : ""}`}><Bell className="h-4 w-4" /><span>お知らせ</span>{hasUnread && <i className="ml-auto h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(103,232,249,1)]" />}</button><button type="button" onClick={() => { toggleTheme?.(); setMenuOpen(false); }} className="header-menu-item">{theme === "dark" ? <MoonStar className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}<span>{theme === "dark" ? "明るい表示" : "ダークモード"}</span><span className="ml-auto text-xs opacity-60">{theme === "dark" ? "ON" : "OFF"}</span></button></aside></>}{timeToolsOpen && <div className="time-tools-backdrop" role="dialog" aria-modal="true" aria-label="時間ツール" onClick={() => setTimeToolsOpen(false)}><section className="time-tools-panel" onClick={event => event.stopPropagation()}><div className="time-tools-heading"><div><p className="eyebrow">time tools</p><h2>時間ツール</h2></div><button type="button" onClick={() => setTimeToolsOpen(false)} aria-label="時間ツールを閉じる"><X className="h-4 w-4" /></button></div><div className="time-tools-tabs"><button type="button" className={timeToolsTab === "time" ? "is-active" : ""} onClick={() => setTimeToolsTab("time")}>時間</button><button type="button" className={timeToolsTab === "timer" ? "is-active" : ""} onClick={() => setTimeToolsTab("timer")}>タイマー</button><button type="button" className={timeToolsTab === "stopwatch" ? "is-active" : ""} onClick={() => setTimeToolsTab("stopwatch")}>ストップウォッチ</button></div>{timeToolsTab === "time" ? <div className="time-tab-panel"><p className="eyebrow">current time</p><strong>{clockPeriod}</strong><b>{clockHour}:{clockMinute}</b><small>現在時刻</small></div> : timeToolsTab === "timer" ? <TimerCard running={timerRunning} elapsed={timerElapsed} durationMinutes={timerDurationMinutes} showTopTimer={showTopTimer} onToggle={onTimerToggle} onReset={onTimerReset} onDurationChange={onTimerDurationChange} onShowTopTimerChange={onShowTopTimerChange} /> : <div className="stopwatch-panel"><div className="stopwatch-panel-heading"><div><p className="eyebrow">stopwatch</p><h3>ストップウォッチ</h3></div><span>{stopwatchRunning ? "計測中" : "停止中"}</span></div><strong className="stopwatch-time">{formatSeconds(stopwatchSeconds)}</strong><div className="stopwatch-actions"><button type="button" onClick={onStopwatchToggle}>{stopwatchRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}{stopwatchRunning ? "ストップ" : "スタート"}</button><button type="button" onClick={onStopwatchLap} disabled={!stopwatchRunning}>ラップ</button><button type="button" onClick={onStopwatchReset}>リセット</button></div>{stopwatchLaps.length > 0 && <ol className="stopwatch-laps">{stopwatchLaps.map((lap, index) => <li key={lap.id}><span>Lap {index + 1}</span><b>{formatSeconds(lap.seconds)}</b></li>)}</ol>}</div>}</section></div>}{coinHistoryOpen && <CoinSharePanel balance={wallet.data?.balance ?? 0} onClose={() => setCoinHistoryOpen(false)} />}{noticeOpen && <div className="fixed inset-0 z-50 bg-slate-950/65 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="お知らせ一覧"><section className="glass-card mx-auto mt-14 max-h-[calc(100vh-7rem)] w-full max-w-lg overflow-y-auto rounded-[28px] p-5"><div className="flex items-start justify-between gap-4"><div><p className="eyebrow">announcements</p><h2 className="mt-1 text-xl font-bold">お知らせ</h2><p className="mt-1 text-xs text-slate-400">新着のお知らせと、受け取れる教室教材を表示します。</p></div><button onClick={() => setNoticeOpen(false)} className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-slate-200" aria-label="お知らせを閉じる"><X className="h-4 w-4" /></button></div><div className="mt-5 space-y-3">{announcements.isLoading || announcementTests.isLoading ? <p className="rounded-2xl bg-slate-950/30 p-4 text-sm text-slate-400">お知らせを読み込んでいます…</p> : announcements.isError || announcementTests.isError ? <div className="rounded-2xl bg-red-400/10 p-4 text-sm text-red-100">お知らせを取得できませんでした。<button onClick={() => { void announcements.refetch(); void announcementTests.refetch(); }} className="mt-2 block text-xs font-bold underline">再試行</button></div> : <>{(announcements.data ?? []).map(item => <article key={`notice-${item.id}`} className="rounded-2xl border border-cyan-200/10 bg-slate-950/30 p-4"><div className="flex items-start justify-between gap-3"><h3 className="text-sm font-bold">{item.title}</h3>{new Date(item.publishedAt).getTime() > seenUntil && <span className="rounded-full bg-cyan-300/15 px-2 py-1 text-[10px] font-bold text-cyan-100">新着</span>}</div><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-300">{item.body}</p><time className="mt-3 block text-[10px] text-slate-500">{new Date(item.publishedAt).toLocaleString("ja-JP")}</time>{item.grantCoins > 0 && <button disabled={item.claimedCoins || claimCoins.isPending} onClick={() => void claimCoins.mutateAsync({ announcementId: item.id }).then(result => { void utils.market.wallet.invalidate(); void announcements.refetch(); toast.success(result.alreadyClaimed ? "受取済みです。" : `${result.amount}コインを受け取りました。`); }).catch(error => toast.error(error instanceof Error ? error.message : "コインを受け取れませんでした。"))} className="mt-3 w-full rounded-xl bg-amber-300 py-2.5 text-xs font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">{item.claimedCoins ? "コイン受取済み" : `${item.grantCoins}コインを受け取る`}</button>}</article>)}{(announcementTests.data ?? []).map(item => <article key={`test-${item.id}`} className="rounded-2xl border border-violet-200/15 bg-violet-300/[.06] p-4"><div className="flex items-start justify-between gap-3"><div><span className="rounded-full bg-violet-300/15 px-2 py-1 text-[10px] font-bold text-violet-100">教材配布</span><h3 className="mt-3 text-sm font-bold">{item.wordbookTitle}</h3></div>{!item.claimed && <span className="rounded-full bg-cyan-300/15 px-2 py-1 text-[10px] font-bold text-cyan-100">未受取</span>}</div><p className="mt-2 text-xs leading-5 text-slate-300">{item.deliveryType === "wordbook" ? "単語帳全体を配布しています。" : `第${item.rangeStart}〜${item.rangeEnd}語をおすすめテストとして配布しています。`}受け取ると、{item.deliveryType === "wordbook" ? "単語帳ページ" : "単語カード画面"}へ移動します。</p><p className="mt-2 text-[10px] text-slate-500">表示終了：{item.availableUntil ? `${new Date(item.availableUntil).toLocaleString("ja-JP")}（${new Date(item.availableUntil).getTime() > Date.now() ? `あと${Math.ceil((new Date(item.availableUntil).getTime() - Date.now()) / 86400000)}日で終了` : "終了"}）` : "設定なし"}</p><button disabled={item.claimed || claimTest.isPending || claimWordbook.isPending} onClick={() => void receiveTest(item)} className="mt-3 w-full rounded-xl bg-cyan-300 py-2.5 text-xs font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">{item.claimed ? "受取済み" : claimTest.isPending ? "受け取っています…" : "受け取る"}</button></article>)}{!(announcements.data ?? []).length && !(announcementTests.data ?? []).length && <p className="rounded-2xl bg-slate-950/30 p-4 text-sm text-slate-400">現在のお知らせはありません。</p>}</>}</div></section></div>}</>;
+  const receiveTest = async (item: {
+    id: number;
+    deliveryType?: "test" | "wordbook";
+  }) => {
+    try {
+      const result =
+        item.deliveryType === "wordbook"
+          ? await claimWordbook.mutateAsync({ recommendedTestId: item.id })
+          : await claimTest.mutateAsync({ recommendedTestId: item.id });
+      await Promise.all([
+        utils.classroom.recommendedTests.announcements.invalidate(),
+        utils.classroom.recommendedTests.list.invalidate(),
+        utils.wordbooks.list.invalidate(),
+        utils.learning.dashboard.invalidate(),
+      ]);
+      toast.success(
+        result.alreadyClaimed
+          ? "この教材はすでに追加されています。"
+          : "教材を自分の学習場所へ追加しました。"
+      );
+      onNavigate?.(item.deliveryType === "wordbook" ? "books" : "cards");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "教材を受け取れませんでした。"
+      );
+    }
+  };
+  return (
+    <>
+      <header
+        className={`theme-header sticky ${timerStripVisible ? "top-8" : "top-0"} z-30 border-b border-white/[.06] px-4 py-3 backdrop-blur-xl`}
+      >
+        <div className="mx-auto flex max-w-5xl items-center justify-between">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onBack}
+              className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10"
+              aria-label="前の画面に戻る"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <div>
+              <p className="text-sm font-extrabold tracking-[-.04em]">{page}</p>
+              <p className="font-mono text-[9px] tracking-[.16em] text-cyan-200">
+                STUDYVERSE
+              </p>
+            </div>
+          </div>
+          <div className="header-actions">
+            <button
+              type="button"
+              className="header-clock-button"
+              onClick={() => setTimeToolsOpen(true)}
+              aria-label="時間ツールを開く"
+            >
+              <span>{clockPeriod}</span>
+              <strong>
+                {clockHour}:{clockMinute}
+              </strong>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMenuOpen(value => !value)}
+              className={`grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-200 transition ${menuOpen ? "bg-cyan-300 text-slate-950" : "hover:bg-white/10"}`}
+              aria-label={menuOpen ? "メニューを閉じる" : "メニューを開く"}
+              aria-expanded={menuOpen}
+            >
+              {menuOpen ? (
+                <X className="h-5 w-5" />
+              ) : (
+                <Menu className="h-5 w-5" />
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+      <button
+        type="button"
+        className={`sr-only ${hasUnread ? "shadow-[0_0_18px_rgba(103,232,249,.72)]" : ""}`}
+        aria-label="お知らせを開く"
+        onClick={openNotices}
+      >
+        お知らせ
+      </button>
+      <button
+        type="button"
+        className="sr-only"
+        aria-label={`マーケットコイン ${wallet.data?.balance ?? 0}`}
+        onClick={openCoinHistory}
+      >
+        マーケットコイン
+      </button>
+      {menuOpen && (
+        <>
+          <button
+            type="button"
+            className="fixed inset-0 z-40 cursor-default bg-slate-950/25 backdrop-blur-[2px]"
+            aria-label="メニューを閉じる"
+            onClick={() => setMenuOpen(false)}
+          />
+          <aside
+            className="header-menu-panel fixed right-4 top-16 z-50 w-[min(310px,calc(100vw-2rem))] rounded-[24px] border border-white/10 p-3 shadow-2xl"
+            aria-label="アカウントメニュー"
+          >
+            <div className="mb-2 flex items-center justify-between px-2">
+              <p className="eyebrow">quick controls</p>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                className="grid h-8 w-8 place-items-center rounded-lg bg-white/10"
+                aria-label="メニューを閉じる"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                onProfile();
+              }}
+              className="header-menu-item"
+            >
+              <UserRound className="h-4 w-4" />
+              <span>アカウント</span>
+              <ArrowRight className="ml-auto h-3.5 w-3.5 opacity-50" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                openCoinHistory();
+              }}
+              className="header-menu-item"
+            >
+              <Coins className="h-4 w-4 text-amber-400" />
+              <span>マーケットコイン</span>
+              <b className="ml-auto text-xs text-amber-300">
+                {wallet.data?.balance ?? 0}
+              </b>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                openNotices();
+              }}
+              className={`header-menu-item ${hasUnread ? "has-unread" : ""}`}
+            >
+              <Bell className="h-4 w-4" />
+              <span>お知らせ</span>
+              {hasUnread && (
+                <i className="ml-auto h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(103,232,249,1)]" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                toggleTheme?.();
+                setMenuOpen(false);
+              }}
+              className="header-menu-item"
+            >
+              {theme === "dark" ? (
+                <MoonStar className="h-4 w-4" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
+              <span>{theme === "dark" ? "明るい表示" : "ダークモード"}</span>
+              <span className="ml-auto text-xs opacity-60">
+                {theme === "dark" ? "ON" : "OFF"}
+              </span>
+            </button>
+          </aside>
+        </>
+      )}
+      {timeToolsOpen && (
+        <div
+          className="time-tools-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="時間ツール"
+          onClick={() => setTimeToolsOpen(false)}
+        >
+          <section
+            className="time-tools-panel"
+            onClick={event => event.stopPropagation()}
+          >
+            <div className="time-tools-heading">
+              <div>
+                <p className="eyebrow">time tools</p>
+                <h2>時間ツール</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTimeToolsOpen(false)}
+                aria-label="時間ツールを閉じる"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="time-tools-tabs">
+              <button
+                type="button"
+                className={timeToolsTab === "time" ? "is-active" : ""}
+                onClick={() => setTimeToolsTab("time")}
+              >
+                時間
+              </button>
+              <button
+                type="button"
+                className={timeToolsTab === "timer" ? "is-active" : ""}
+                onClick={() => setTimeToolsTab("timer")}
+              >
+                タイマー
+              </button>
+              <button
+                type="button"
+                className={timeToolsTab === "stopwatch" ? "is-active" : ""}
+                onClick={() => setTimeToolsTab("stopwatch")}
+              >
+                ストップウォッチ
+              </button>
+            </div>
+            {timeToolsTab === "time" ? (
+              <div className="time-tab-panel">
+                <p className="eyebrow">current time</p>
+                <strong>{clockPeriod}</strong>
+                <b>
+                  {clockHour}:{clockMinute}
+                </b>
+                <small>現在時刻</small>
+              </div>
+            ) : timeToolsTab === "timer" ? (
+              <TimerCard
+                running={timerRunning}
+                elapsed={timerElapsed}
+                durationMinutes={timerDurationMinutes}
+                showTopTimer={showTopTimer}
+                onToggle={onTimerToggle}
+                onReset={onTimerReset}
+                onDurationChange={onTimerDurationChange}
+                onShowTopTimerChange={onShowTopTimerChange}
+              />
+            ) : (
+              <div className="stopwatch-panel">
+                <div className="stopwatch-panel-heading">
+                  <div>
+                    <p className="eyebrow">stopwatch</p>
+                    <h3>ストップウォッチ</h3>
+                  </div>
+                  <span>{stopwatchRunning ? "計測中" : "停止中"}</span>
+                </div>
+                <strong className="stopwatch-time">
+                  {formatSeconds(stopwatchSeconds)}
+                </strong>
+                <div className="stopwatch-actions">
+                  <button type="button" onClick={onStopwatchToggle}>
+                    {stopwatchRunning ? (
+                      <Pause className="h-4 w-4" />
+                    ) : (
+                      <Play className="h-4 w-4" />
+                    )}
+                    {stopwatchRunning ? "ストップ" : "スタート"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onStopwatchLap}
+                    disabled={!stopwatchRunning}
+                  >
+                    ラップ
+                  </button>
+                  <button type="button" onClick={onStopwatchReset}>
+                    リセット
+                  </button>
+                </div>
+                {stopwatchLaps.length > 0 && (
+                  <ol className="stopwatch-laps">
+                    {stopwatchLaps.map((lap, index) => (
+                      <li key={lap.id}>
+                        <span>Lap {index + 1}</span>
+                        <b>{formatSeconds(lap.seconds)}</b>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+      {coinHistoryOpen && (
+        <CoinSharePanel
+          balance={wallet.data?.balance ?? 0}
+          onClose={() => setCoinHistoryOpen(false)}
+        />
+      )}
+      {noticeOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/65 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="お知らせ一覧"
+        >
+          <section className="glass-card mx-auto mt-14 max-h-[calc(100vh-7rem)] w-full max-w-lg overflow-y-auto rounded-[28px] p-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="eyebrow">announcements</p>
+                <h2 className="mt-1 text-xl font-bold">お知らせ</h2>
+                <p className="mt-1 text-xs text-slate-400">
+                  新着のお知らせと、受け取れる教室教材を表示します。
+                </p>
+              </div>
+              <button
+                onClick={() => setNoticeOpen(false)}
+                className="grid h-9 w-9 place-items-center rounded-xl bg-white/8 text-slate-200"
+                aria-label="お知らせを閉じる"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-5 space-y-3">
+              {announcements.isLoading || announcementTests.isLoading ? (
+                <p className="rounded-2xl bg-slate-950/30 p-4 text-sm text-slate-400">
+                  お知らせを読み込んでいます…
+                </p>
+              ) : announcements.isError || announcementTests.isError ? (
+                <div className="rounded-2xl bg-red-400/10 p-4 text-sm text-red-100">
+                  お知らせを取得できませんでした。
+                  <button
+                    onClick={() => {
+                      void announcements.refetch();
+                      void announcementTests.refetch();
+                    }}
+                    className="mt-2 block text-xs font-bold underline"
+                  >
+                    再試行
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {(announcements.data ?? []).map(item => (
+                    <article
+                      key={`notice-${item.id}`}
+                      className="rounded-2xl border border-cyan-200/10 bg-slate-950/30 p-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="text-sm font-bold">{item.title}</h3>
+                        {new Date(item.publishedAt).getTime() > seenUntil && (
+                          <span className="rounded-full bg-cyan-300/15 px-2 py-1 text-[10px] font-bold text-cyan-100">
+                            新着
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-300">
+                        {item.body}
+                      </p>
+                      <time className="mt-3 block text-[10px] text-slate-500">
+                        {new Date(item.publishedAt).toLocaleString("ja-JP")}
+                      </time>
+                      {item.grantCoins > 0 && (
+                        <button
+                          disabled={item.claimedCoins || claimCoins.isPending}
+                          onClick={() =>
+                            void claimCoins
+                              .mutateAsync({ announcementId: item.id })
+                              .then(result => {
+                                void utils.market.wallet.invalidate();
+                                void announcements.refetch();
+                                toast.success(
+                                  result.alreadyClaimed
+                                    ? "受取済みです。"
+                                    : `${result.amount}コインを受け取りました。`
+                                );
+                              })
+                              .catch(error =>
+                                toast.error(
+                                  error instanceof Error
+                                    ? error.message
+                                    : "コインを受け取れませんでした。"
+                                )
+                              )
+                          }
+                          className="mt-3 w-full rounded-xl bg-amber-300 py-2.5 text-xs font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {item.claimedCoins
+                            ? "コイン受取済み"
+                            : `${item.grantCoins}コインを受け取る`}
+                        </button>
+                      )}
+                    </article>
+                  ))}
+                  {(announcementTests.data ?? []).map(item => (
+                    <article
+                      key={`test-${item.id}`}
+                      className="rounded-2xl border border-violet-200/15 bg-violet-300/[.06] p-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <span className="rounded-full bg-violet-300/15 px-2 py-1 text-[10px] font-bold text-violet-100">
+                            教材配布
+                          </span>
+                          <h3 className="mt-3 text-sm font-bold">
+                            {item.wordbookTitle}
+                          </h3>
+                        </div>
+                        {!item.claimed && (
+                          <span className="rounded-full bg-cyan-300/15 px-2 py-1 text-[10px] font-bold text-cyan-100">
+                            未受取
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-2 text-xs leading-5 text-slate-300">
+                        {item.deliveryType === "wordbook"
+                          ? "単語帳全体を配布しています。"
+                          : `第${item.rangeStart}〜${item.rangeEnd}語をおすすめテストとして配布しています。`}
+                        受け取ると、
+                        {item.deliveryType === "wordbook"
+                          ? "単語帳ページ"
+                          : "単語カード画面"}
+                        へ移動します。
+                      </p>
+                      <p className="mt-2 text-[10px] text-slate-500">
+                        表示終了：
+                        {item.availableUntil
+                          ? `${new Date(item.availableUntil).toLocaleString("ja-JP")}（${new Date(item.availableUntil).getTime() > Date.now() ? `あと${Math.ceil((new Date(item.availableUntil).getTime() - Date.now()) / 86400000)}日で終了` : "終了"}）`
+                          : "設定なし"}
+                      </p>
+                      <button
+                        disabled={
+                          item.claimed ||
+                          claimTest.isPending ||
+                          claimWordbook.isPending
+                        }
+                        onClick={() => void receiveTest(item)}
+                        className="mt-3 w-full rounded-xl bg-cyan-300 py-2.5 text-xs font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {item.claimed
+                          ? "受取済み"
+                          : claimTest.isPending
+                            ? "受け取っています…"
+                            : "受け取る"}
+                      </button>
+                    </article>
+                  ))}
+                  {!(announcements.data ?? []).length &&
+                    !(announcementTests.data ?? []).length && (
+                      <p className="rounded-2xl bg-slate-950/30 p-4 text-sm text-slate-400">
+                        現在のお知らせはありません。
+                      </p>
+                    )}
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+    </>
+  );
 }
 
-export function TimerStrip({ running, elapsed, durationMinutes, onToggle }: { running: boolean; elapsed: number; durationMinutes: number; onToggle: () => void }) {
+export function TimerStrip({
+  running,
+  elapsed,
+  durationMinutes,
+  onToggle,
+}: {
+  running: boolean;
+  elapsed: number;
+  durationMinutes: number;
+  onToggle: () => void;
+}) {
   const duration = durationMinutes * 60;
   const remaining = Math.max(duration - elapsed, 0);
-  const remainingPercent = running ? Math.max(0, Math.min(remaining / duration, 1) * 100) : 0;
-  return <div className="fixed inset-x-0 top-0 z-50 border-b border-border/70 bg-background/90 px-3 py-1.5 shadow-sm backdrop-blur-xl"><div className="mx-auto flex max-w-5xl items-center gap-2"><span className="shrink-0 text-[10px] font-bold text-foreground">タイマー</span><div className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted" aria-label="タイマー残り時間"><div className="absolute inset-y-0 left-0 rounded-full bg-cyan-400 transition-[width] duration-500" style={{ width: `${remainingPercent}%` }} /></div><span className="shrink-0 font-mono text-[11px] font-bold text-foreground" aria-label="残り時間">{formatSeconds(remaining)}</span><button onClick={onToggle} className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold transition active:scale-[.97] ${running ? "bg-cyan-300 text-slate-950" : "bg-muted text-foreground"}`} aria-label={running ? "タイマーをオフにする" : "タイマーをオンにする"}>{running ? "ON" : "OFF"}</button></div></div>;
+  const remainingPercent = running
+    ? Math.max(0, Math.min(remaining / duration, 1) * 100)
+    : 0;
+  return (
+    <div className="fixed inset-x-0 top-0 z-50 border-b border-border/70 bg-background/90 px-3 py-1.5 shadow-sm backdrop-blur-xl">
+      <div className="mx-auto flex max-w-5xl items-center gap-2">
+        <span className="shrink-0 text-[10px] font-bold text-foreground">
+          タイマー
+        </span>
+        <div
+          className="relative h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+          aria-label="タイマー残り時間"
+        >
+          <div
+            className="absolute inset-y-0 left-0 rounded-full bg-cyan-400 transition-[width] duration-500"
+            style={{ width: `${remainingPercent}%` }}
+          />
+        </div>
+        <span
+          className="shrink-0 font-mono text-[11px] font-bold text-foreground"
+          aria-label="残り時間"
+        >
+          {formatSeconds(remaining)}
+        </span>
+        <button
+          onClick={onToggle}
+          className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold transition active:scale-[.97] ${running ? "bg-cyan-300 text-slate-950" : "bg-muted text-foreground"}`}
+          aria-label={running ? "タイマーをオフにする" : "タイマーをオンにする"}
+        >
+          {running ? "ON" : "OFF"}
+        </button>
+      </div>
+    </div>
+  );
 }
 
-function FocusDurationControl({ minutes, running, onChange }: { minutes: number; running: boolean; onChange: (minutes: number) => void }) {
+function FocusDurationControl({
+  minutes,
+  running,
+  onChange,
+}: {
+  minutes: number;
+  running: boolean;
+  onChange: (minutes: number) => void;
+}) {
   const [custom, setCustom] = useState(false);
   const [draft, setDraft] = useState(String(minutes));
-  const options = Array.from(new Set([5, 10, 15, 20, 25, 30, 40, 50, 60, 90, 120, 180, minutes])).sort((a, b) => a - b);
+  const options = Array.from(
+    new Set([5, 10, 15, 20, 25, 30, 40, 50, 60, 90, 120, 180, minutes])
+  ).sort((a, b) => a - b);
   useEffect(() => setDraft(String(minutes)), [minutes]);
-  const apply = () => { const value = Number(draft); if (!Number.isInteger(value) || value < 5 || value > 180) return toast.error("時間は5〜180分で入力してください。"); onChange(value); setCustom(false); };
-  return <div className={`focus-duration-control ${custom ? "is-custom" : ""}`}><label className="focus-duration-select"><select aria-label="集中時間（分）" disabled={running} value={custom ? "custom" : minutes} onChange={event => { if (event.target.value === "custom") setCustom(true); else { setCustom(false); onChange(Number(event.target.value)); } }}>{options.map(value => <option key={value} value={value}>{value}分</option>)}<option value="custom">自由に設定</option></select><ChevronDown aria-hidden="true" className="h-4 w-4"/></label>{custom && <div className="focus-custom"><input aria-label="カスタム時間（分）" type="number" min="5" max="180" step="1" value={draft} disabled={running} onChange={event => setDraft(event.target.value)} onBlur={apply} onKeyDown={event => { if (event.key === "Enter") apply(); }}/><button type="button" disabled={running} onClick={apply}>設定</button></div>}</div>;
+  const apply = () => {
+    const value = Number(draft);
+    if (!Number.isInteger(value) || value < 5 || value > 180)
+      return toast.error("時間は5〜180分で入力してください。");
+    onChange(value);
+    setCustom(false);
+  };
+  return (
+    <div className={`focus-duration-control ${custom ? "is-custom" : ""}`}>
+      <label className="focus-duration-select">
+        <select
+          aria-label="集中時間（分）"
+          disabled={running}
+          value={custom ? "custom" : minutes}
+          onChange={event => {
+            if (event.target.value === "custom") setCustom(true);
+            else {
+              setCustom(false);
+              onChange(Number(event.target.value));
+            }
+          }}
+        >
+          {options.map(value => (
+            <option key={value} value={value}>
+              {value}分
+            </option>
+          ))}
+          <option value="custom">自由に設定</option>
+        </select>
+        <ChevronDown aria-hidden="true" className="h-4 w-4" />
+      </label>
+      {custom && (
+        <div className="focus-custom">
+          <input
+            aria-label="カスタム時間（分）"
+            type="number"
+            min="5"
+            max="180"
+            step="1"
+            value={draft}
+            disabled={running}
+            onChange={event => setDraft(event.target.value)}
+            onBlur={apply}
+            onKeyDown={event => {
+              if (event.key === "Enter") apply();
+            }}
+          />
+          <button type="button" disabled={running} onClick={apply}>
+            設定
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
 
-export function TimerCard({ running, elapsed, durationMinutes, showTopTimer, onToggle, onReset, onDurationChange, onShowTopTimerChange }: { running: boolean; elapsed: number; durationMinutes: number; showTopTimer: boolean; onToggle: () => void; onReset: () => void; onDurationChange: (minutes: number) => void; onShowTopTimerChange: (show: boolean) => void }) {
-  return <section className="timer-settings-panel"><h2>タイマー設定</h2><div className="timer-settings-clock">{formatSeconds(Math.max(durationMinutes * 60 - elapsed, 0))}</div><label className="timer-field-label">集中時間</label><FocusDurationControl minutes={durationMinutes} running={running} onChange={onDurationChange}/>{running && <p className="timer-status">時間変更は停止後にできます</p>}<div className="timer-settings-actions"><button type="button" onClick={onToggle}>{running ? <Pause className="h-4 w-4"/> : <Play className="h-4 w-4"/>}{running ? "停止" : "開始"}</button><button type="button" onClick={onReset}><TimerReset className="h-4 w-4"/>リセット</button></div><label className="timer-visibility"><input type="checkbox" checked={showTopTimer} onChange={event => onShowTopTimerChange(event.target.checked)}/>作動中に上部タイマーを表示</label></section>;
+export function TimerCard({
+  running,
+  elapsed,
+  durationMinutes,
+  showTopTimer,
+  onToggle,
+  onReset,
+  onDurationChange,
+  onShowTopTimerChange,
+}: {
+  running: boolean;
+  elapsed: number;
+  durationMinutes: number;
+  showTopTimer: boolean;
+  onToggle: () => void;
+  onReset: () => void;
+  onDurationChange: (minutes: number) => void;
+  onShowTopTimerChange: (show: boolean) => void;
+}) {
+  return (
+    <section className="timer-settings-panel">
+      <h2>タイマー設定</h2>
+      <div className="timer-settings-clock">
+        {formatSeconds(Math.max(durationMinutes * 60 - elapsed, 0))}
+      </div>
+      <label className="timer-field-label">集中時間</label>
+      <FocusDurationControl
+        minutes={durationMinutes}
+        running={running}
+        onChange={onDurationChange}
+      />
+      {running && <p className="timer-status">時間変更は停止後にできます</p>}
+      <div className="timer-settings-actions">
+        <button type="button" onClick={onToggle}>
+          {running ? (
+            <Pause className="h-4 w-4" />
+          ) : (
+            <Play className="h-4 w-4" />
+          )}
+          {running ? "停止" : "開始"}
+        </button>
+        <button type="button" onClick={onReset}>
+          <TimerReset className="h-4 w-4" />
+          リセット
+        </button>
+      </div>
+      <label className="timer-visibility">
+        <input
+          type="checkbox"
+          checked={showTopTimer}
+          onChange={event => onShowTopTimerChange(event.target.checked)}
+        />
+        作動中に上部タイマーを表示
+      </label>
+    </section>
+  );
 }
 
-export type HomeLayoutItemId = "focus" | "accuracy" | "streak" | "ai" | "review" | "calendar" | "trend" | "growth" | "mission" | "timer" | "online";
+export type HomeLayoutItemId =
+  | "focus"
+  | "accuracy"
+  | "streak"
+  | "ai"
+  | "review"
+  | "calendar"
+  | "trend"
+  | "growth"
+  | "mission"
+  | "timer"
+  | "online";
 export const HOME_LAYOUT_STORAGE_KEY = "studyverse-home-layout-v1";
-export const DEFAULT_HOME_LAYOUT: HomeLayoutItemId[] = ["focus", "accuracy", "streak", "ai", "calendar", "trend", "growth", "mission", "timer", "online"];
+export const DEFAULT_HOME_LAYOUT: HomeLayoutItemId[] = [
+  "focus",
+  "accuracy",
+  "streak",
+  "ai",
+  "calendar",
+  "trend",
+  "growth",
+  "mission",
+  "timer",
+  "online",
+];
 
-export function normalizeHomeLayout(value: unknown, isPersonalUse = false): HomeLayoutItemId[] {
-  const allowed = isPersonalUse ? DEFAULT_HOME_LAYOUT.filter(id => id !== "online") : DEFAULT_HOME_LAYOUT;
-  const incoming = Array.isArray(value) ? value.filter((id): id is HomeLayoutItemId => typeof id === "string" && allowed.includes(id as HomeLayoutItemId)) : [];
+export function normalizeHomeLayout(
+  value: unknown,
+  isPersonalUse = false
+): HomeLayoutItemId[] {
+  const allowed = isPersonalUse
+    ? DEFAULT_HOME_LAYOUT.filter(id => id !== "online")
+    : DEFAULT_HOME_LAYOUT;
+  const incoming = Array.isArray(value)
+    ? value.filter(
+        (id): id is HomeLayoutItemId =>
+          typeof id === "string" && allowed.includes(id as HomeLayoutItemId)
+      )
+    : [];
   return Array.from(new Set([...incoming, ...allowed]));
 }
 
-export function moveHomeLayoutItem(layout: HomeLayoutItemId[], dragged: HomeLayoutItemId, target: HomeLayoutItemId): HomeLayoutItemId[] {
-  const from = layout.indexOf(dragged); const to = layout.indexOf(target);
+export function moveHomeLayoutItem(
+  layout: HomeLayoutItemId[],
+  dragged: HomeLayoutItemId,
+  target: HomeLayoutItemId
+): HomeLayoutItemId[] {
+  const from = layout.indexOf(dragged);
+  const to = layout.indexOf(target);
   if (from < 0 || to < 0 || from === to) return layout;
-  const next = [...layout]; next.splice(from, 1); next.splice(to, 0, dragged); return next;
+  const next = [...layout];
+  next.splice(from, 1);
+  next.splice(to, 0, dragged);
+  return next;
 }
 
 function dateChip(offset: number) {
   const date = new Date();
   date.setDate(date.getDate() + offset);
-  return { day: date.toLocaleDateString("ja-JP", { weekday: "short" }), date: `${date.getMonth() + 1}/${date.getDate()}` };
+  return {
+    day: date.toLocaleDateString("ja-JP", { weekday: "short" }),
+    date: `${date.getMonth() + 1}/${date.getDate()}`,
+  };
 }
 
 function daysUntilCalendarEvent(startsAt: Date | string) {
@@ -331,89 +2727,722 @@ function daysUntilCalendarEvent(startsAt: Date | string) {
   const target = new Date(startsAt);
   today.setHours(0, 0, 0, 0);
   target.setHours(0, 0, 0, 0);
-  return Math.max(0, Math.ceil((target.getTime() - today.getTime()) / 86_400_000));
+  return Math.max(
+    0,
+    Math.ceil((target.getTime() - today.getTime()) / 86_400_000)
+  );
 }
 
-function StreakPage({ streak = 0, highestStreak = 0, totalSeconds = 0, currentAvatarUrl }: { streak?: number; highestStreak?: number; totalSeconds?: number; currentAvatarUrl?: string }) {
+function StreakPage({
+  streak = 0,
+  highestStreak = 0,
+  totalSeconds = 0,
+  currentAvatarUrl,
+}: {
+  streak?: number;
+  highestStreak?: number;
+  totalSeconds?: number;
+  currentAvatarUrl?: string;
+}) {
   const today = new Date();
-  const days = Array.from({ length: 14 }, (_, index) => { const date = new Date(today); date.setDate(today.getDate() - (13 - index)); return date; });
-  const start = new Date(today); start.setDate(today.getDate() - Math.max(streak - 1, 0));
+  const days = Array.from({ length: 14 }, (_, index) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() - (13 - index));
+    return date;
+  });
+  const start = new Date(today);
+  start.setDate(today.getDate() - Math.max(streak - 1, 0));
   const [groupPage, setGroupPage] = useState(false);
-  const [selectedMember, setSelectedMember] = useState<typeof participants[number] | null>(null);
-  const [joined, setJoined] = useState(() => { try { return window.localStorage.getItem("studyverse-four-group-joined") === "true"; } catch { return false; } });
+  const [selectedMember, setSelectedMember] = useState<
+    (typeof participants)[number] | null
+  >(null);
+  const [joined, setJoined] = useState(() => {
+    try {
+      return (
+        window.localStorage.getItem("studyverse-four-group-joined") === "true"
+      );
+    } catch {
+      return false;
+    }
+  });
+  const [groupExited, setGroupExited] = useState(() => {
+    try {
+      return (
+        window.localStorage.getItem("studyverse-four-group-exited") === "true"
+      );
+    } catch {
+      return false;
+    }
+  });
+  const [joinedAt, setJoinedAt] = useState<number | null>(() => {
+    try {
+      const value = Number(
+        window.localStorage.getItem("studyverse-four-group-joined-at")
+      );
+      return Number.isFinite(value) && value > 0 ? value : null;
+    } catch {
+      return null;
+    }
+  });
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const claimGroupReward = trpc.market.claimGroupReward.useMutation();
+  const utils = trpc.useUtils();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const isResultsTime = today.getDay() === 0 && today.getHours() >= 18;
-  const isAfterMondayDeadline = today.getDay() > 1 || (today.getDay() === 1 && today.getHours() >= 18);
-  const isGroupWaitingWindow = today.getDay() === 0 && today.getHours() >= 18 || today.getDay() === 1 && today.getHours() < 18;
-  const isWaitingForGroupStart = !joined || isGroupWaitingWindow;
-  const joinGroup = () => { setJoined(true); try { window.localStorage.setItem("studyverse-four-group-joined", "true"); } catch {} };
-  const monsterDashboard = trpc.monster.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000 });
+  const isAfterMondayDeadline =
+    today.getDay() > 1 || (today.getDay() === 1 && today.getHours() >= 18);
+  const isGroupWaitingWindow =
+    (today.getDay() === 0 && today.getHours() >= 18) ||
+    (today.getDay() === 1 && today.getHours() < 18);
+  const sundayStart = new Date(today);
+  sundayStart.setDate(today.getDate() - today.getDay());
+  sundayStart.setHours(18, 0, 0, 0);
+  const isExistingParticipant =
+    joined && joinedAt !== null && joinedAt < sundayStart.getTime();
+  const isWaitingForGroupStart =
+    !joined || (isGroupWaitingWindow && !isExistingParticipant);
+  const isLateJoin = joined && !isExistingParticipant && isAfterMondayDeadline;
+  const joinGroup = () => {
+    const now = Date.now();
+    setJoined(true);
+    setGroupExited(false);
+    setJoinedAt(now);
+    try {
+      window.localStorage.setItem("studyverse-four-group-joined", "true");
+      window.localStorage.setItem(
+        "studyverse-four-group-joined-at",
+        String(now)
+      );
+      window.localStorage.removeItem("studyverse-four-group-exited");
+    } catch {}
+  };
+  const leaveGroup = () => {
+    setJoined(false);
+    setGroupExited(true);
+    setJoinedAt(null);
+    setLeaveConfirmOpen(false);
+    try {
+      window.localStorage.removeItem("studyverse-four-group-joined");
+      window.localStorage.removeItem("studyverse-four-group-joined-at");
+      window.localStorage.setItem("studyverse-four-group-exited", "true");
+    } catch {}
+    toast.success("グループから退出しました。空いた枠は補完されます。");
+  };
+  const groupPeriodKey = (() => {
+    const date = new Date(today);
+    const daysSinceSunday = date.getDay();
+    date.setDate(date.getDate() - daysSinceSunday);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  })();
+  const monsterDashboard = trpc.monster.dashboard.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+  });
   const activeEgg = monsterDashboard.data?.active?.eggNumber ?? "1";
   const activeStage = monsterDashboard.data?.active?.progression?.stage ?? 1;
-  const ownMonsterUrl = monsterDashboard.data?.images?.find(item => item.slotKey === `monster-${activeEgg}-evolution-${activeStage}`)?.imageUrl ?? monsterDashboard.data?.images?.find(item => item.slotKey === `evolution-${activeStage}`)?.imageUrl;
-  const sharedFirstMonsterUrl = monsterDashboard.data?.images?.find(item => item.slotKey === `monster-${activeEgg}-evolution-1`)?.imageUrl ?? monsterDashboard.data?.images?.find(item => item.slotKey === "evolution-1")?.imageUrl;
+  const ownMonsterUrl =
+    monsterDashboard.data?.images?.find(
+      item => item.slotKey === `monster-${activeEgg}-evolution-${activeStage}`
+    )?.imageUrl ??
+    monsterDashboard.data?.images?.find(
+      item => item.slotKey === `evolution-${activeStage}`
+    )?.imageUrl;
+  const sharedFirstMonsterUrl =
+    monsterDashboard.data?.images?.find(
+      item => item.slotKey === `monster-${activeEgg}-evolution-1`
+    )?.imageUrl ??
+    monsterDashboard.data?.images?.find(item => item.slotKey === "evolution-1")
+      ?.imageUrl;
   const participants = [
-    { name: "あなた", minutes: Math.floor(totalSeconds / 60), color: "#6658e8", avatarUrl: currentAvatarUrl, monsterUrl: ownMonsterUrl, streak, totalSeconds, fallback: "あなた" },
-    { name: "メンバーA", minutes: 15, color: "#18a999", monsterUrl: sharedFirstMonsterUrl, streak: 4, totalSeconds: 15 * 60, fallback: "A" },
-    { name: "メンバーB", minutes: 15, color: "#ed9b28", monsterUrl: sharedFirstMonsterUrl, streak: 2, totalSeconds: 15 * 60, fallback: "B" },
-    { name: "メンバーC", minutes: 15, color: "#d85b92", monsterUrl: sharedFirstMonsterUrl, streak: 1, totalSeconds: 15 * 60, fallback: "C" },
+    {
+      name: "あなた",
+      minutes: Math.floor(totalSeconds / 60),
+      color: "#6658e8",
+      avatarUrl: currentAvatarUrl,
+      monsterUrl: ownMonsterUrl,
+      streak,
+      totalSeconds,
+      fallback: "あなた",
+    },
+    {
+      name: "メンバーA",
+      minutes: 15,
+      color: "#18a999",
+      monsterUrl: sharedFirstMonsterUrl,
+      streak: 4,
+      totalSeconds: 15 * 60,
+      fallback: "A",
+    },
+    {
+      name: "メンバーB",
+      minutes: 15,
+      color: "#ed9b28",
+      monsterUrl: sharedFirstMonsterUrl,
+      streak: 2,
+      totalSeconds: 15 * 60,
+      fallback: "B",
+    },
+    {
+      name: "メンバーC",
+      minutes: 15,
+      color: "#d85b92",
+      monsterUrl: sharedFirstMonsterUrl,
+      streak: 1,
+      totalSeconds: 15 * 60,
+      fallback: "C",
+    },
   ];
-  const totalMinutes = Math.max(1, participants.reduce((sum, member) => sum + Math.max(0, member.minutes), 0));
+  const totalMinutes = Math.max(
+    1,
+    participants.reduce((sum, member) => sum + Math.max(0, member.minutes), 0)
+  );
   const ranking = [...participants].sort((a, b) => b.minutes - a.minutes);
-  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => { touchStart.current = { x: event.changedTouches[0]?.clientX ?? 0, y: event.changedTouches[0]?.clientY ?? 0 }; };
-  const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => { if (!touchStart.current) return; const dx = (event.changedTouches[0]?.clientX ?? 0) - touchStart.current.x; touchStart.current = null; if (Math.abs(dx) > 55) setGroupPage(dx < 0); };
-  const avatar = (member: typeof participants[number], compact = false) => <div className={`group-avatar-wrap ${compact ? "is-compact" : ""}`}><div className="group-member-avatar" style={{ borderColor: member.color }}>{member.avatarUrl ? <img loading="lazy" decoding="async" src={member.avatarUrl} alt={`${member.name}のプロフィール画像`} /> : <UserRound aria-hidden="true" />}</div>{member.monsterUrl ? <img className="group-member-monster-image" src={member.monsterUrl} alt="育成中のモンスター" /> : <span className="group-member-monster-fallback">✦</span>}</div>;
-  if (groupPage) return <div className="streak-page group-study-page" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-    {isResultsTime && joined && !isWaitingForGroupStart ? <section className="group-result-screen"><div className="result-sparkles" aria-hidden="true">✦　✧　✦</div><p className="eyebrow">weekly challenge complete</p><h2>今週の結果発表</h2><p className="group-result-date">日曜日 18:00 · 4人の学習記録</p><div className="result-podium">{ranking.map((member, index) => <div key={member.name} className={`result-rank rank-${index + 1}`}>{index === 0 && <span className="result-crown">♛</span>}{avatar(member, true)}<strong>{index + 1}<small>位</small></strong><b>{member.name}</b><span>{member.minutes}分</span></div>)}</div><p className="result-message">今週もおつかれさまでした。次のグループ学習に参加できます。</p><button type="button" className="result-next-button" onClick={() => setGroupPage(false)}>連続日数へ戻る</button></section> : <>
-      <div className="group-study-header"><button type="button" onClick={() => setGroupPage(false)} aria-label="連続日数へ戻る">‹</button><div><p className="eyebrow">shared progress</p><span>今週の学習状況</span></div><span className="group-week-badge">4人</span></div>
-      <section className="group-study-card group-status-hero"><div className="group-status-orb" aria-hidden="true"/><div className="group-study-status"><span>{joined ? (isGroupWaitingWindow ? "待機中" : "参加中") : "待機中"}</span><small>{joined ? (isGroupWaitingWindow ? "月曜18:00から開始" : "今週の途中参加") : "参加ボタンでマッチング待機"}</small></div><h2>StudyQuest</h2><p className="group-study-period">メンバーの学習時間がリアルタイムで反映されます。</p>{!joined && <button type="button" onClick={joinGroup} className="group-join-button">グループに参加する <ArrowRight className="h-4 w-4" /></button>}{joined && <p className="group-joined-note">この週のグループに参加しています。</p>}</section>
-      {isWaitingForGroupStart ? <section className="group-waiting-card" role="status"><div className="group-waiting-orbit" aria-hidden="true"><Clock3 className="h-7 w-7" /></div><p className="eyebrow">group starts soon</p><h3>待機中</h3><p>月曜日の18:00から学習メーターが表示されます。</p><small>参加メンバーを確認しています</small></section> : <><section className="group-meter-card group-status-panel"><div className="group-meter-title"><div><p className="eyebrow">live overview</p><h3>学習状況</h3></div><span>今週</span></div><div className="group-meter-track">{participants.map(member => <div key={member.name} className="group-meter-segment" style={{ width: `${Math.max(5, member.minutes / totalMinutes * 100)}%`, background: member.color }} title={`${member.name} ${member.minutes}分`} />)}</div><div className="group-meter-members">{participants.map(member => <button type="button" key={member.name} className="group-meter-member" style={{ width: `${Math.max(5, member.minutes / totalMinutes * 100)}%` }} onClick={() => setSelectedMember(member)}>{avatar(member, true)}<b>{member.name}</b><small>{member.minutes}分</small></button>)}</div></section>
-      <section className="group-ranking-card group-ranking-panel"><div className="group-ranking-heading"><div><p className="eyebrow">member ranking</p><h3>今週の順位</h3></div><span>タップで詳細</span></div><div className="group-ranking-list">{ranking.map((member, index) => <button type="button" key={member.name} onClick={() => setSelectedMember(member)}><strong className={`ranking-number ranking-number-${index + 1}`}>{index + 1}</strong>{avatar(member, true)}<span><b>{member.name}</b><small>連続 {member.streak}日</small></span><em>{member.minutes}分</em><ArrowRight className="ranking-arrow" /></button>)}</div></section></>}
-      {selectedMember && <section className="group-member-detail"><button type="button" onClick={() => setSelectedMember(null)} aria-label="学習者詳細を閉じる">×</button><div className="group-member-detail-head">{avatar(selectedMember)}<div><strong>{selectedMember.name}</strong><span>連続学習 {selectedMember.streak}日</span></div></div><div><small>これまでの勉強時間</small><b>{Math.floor(selectedMember.totalSeconds / 3600)}時間{Math.floor((selectedMember.totalSeconds % 3600) / 60)}分</b></div></section>}
-    </>}
-  </div>;
-  return <div className="streak-page" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}><div className="streak-hero"><p className="eyebrow">daily rhythm</p><h2>{streak}<span>日</span></h2><p>連続学習</p><small>{streak > 0 ? `${start.toLocaleDateString("ja-JP")}から継続中` : "今日から学習を始めましょう"}</small><strong className="streak-best">最高記録 {highestStreak}日</strong><small className="streak-swipe-hint">左へスワイプでグループ学習</small></div><section className="streak-calendar"><div className="flex items-center justify-between"><h3>最近の学習</h3><span>直近14日</span></div><div className="streak-days">{days.map(date => { const isToday = date.toDateString() === today.toDateString(); const active = date >= start && streak > 0; return <div key={date.toISOString()} className={active ? "is-active" : ""}><small>{date.toLocaleDateString("ja-JP", { weekday: "short" })}</small><b>{date.getDate()}</b>{isToday && <i>今日</i>}</div>; })}</div></section></div>;
+  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    touchStart.current = {
+      x: event.changedTouches[0]?.clientX ?? 0,
+      y: event.changedTouches[0]?.clientY ?? 0,
+    };
+  };
+  const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (!touchStart.current) return;
+    const dx = (event.changedTouches[0]?.clientX ?? 0) - touchStart.current.x;
+    touchStart.current = null;
+    if (Math.abs(dx) > 55) setGroupPage(dx < 0);
+  };
+  const avatar = (member: (typeof participants)[number], compact = false) => (
+    <div className={`group-avatar-wrap ${compact ? "is-compact" : ""}`}>
+      <div
+        className="group-member-avatar"
+        style={{ borderColor: member.color }}
+      >
+        {member.avatarUrl ? (
+          <img
+            loading="lazy"
+            decoding="async"
+            src={member.avatarUrl}
+            alt={`${member.name}のプロフィール画像`}
+          />
+        ) : (
+          <UserRound aria-hidden="true" />
+        )}
+      </div>
+      {member.monsterUrl ? (
+        <img
+          className="group-member-monster-image"
+          src={member.monsterUrl}
+          alt="育成中のモンスター"
+        />
+      ) : (
+        <span className="group-member-monster-fallback">✦</span>
+      )}
+    </div>
+  );
+  if (groupPage)
+    return (
+      <div
+        className="streak-page group-study-page"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        {isResultsTime && isExistingParticipant ? (
+          <section className="group-result-screen">
+            <div className="result-sparkles" aria-hidden="true">
+              ✦　✧　✦
+            </div>
+            <p className="eyebrow">weekly challenge complete</p>
+            <h2>今週の結果発表</h2>
+            <p className="group-result-date">日曜日 18:00 · 4人の学習記録</p>
+            <div className="result-podium">
+              {ranking.map((member, index) => (
+                <div
+                  key={member.name}
+                  className={`result-rank rank-${index + 1}`}
+                >
+                  {index === 0 && <span className="result-crown">♛</span>}
+                  {avatar(member, true)}
+                  <strong>
+                    {index + 1}
+                    <small>位</small>
+                  </strong>
+                  <b>{member.name}</b>
+                  <span>{member.minutes}分</span>
+                </div>
+              ))}
+            </div>
+            <p className="result-message">
+              今週もおつかれさまでした。次のグループ学習に参加できます。
+            </p>
+            {(() => {
+              const ownRank =
+                ranking.findIndex(member => member.name === "あなた") + 1;
+              const reward =
+                ownRank === 1
+                  ? 50
+                  : ownRank === 2
+                    ? 30
+                    : ownRank === 3
+                      ? 10
+                      : 0;
+              return reward > 0 ? (
+                <div className="group-reward-card">
+                  <strong>順位報酬 +{reward}コイン</strong>
+                  <small>結果発表後に受け取れます</small>
+                  <button
+                    type="button"
+                    disabled={claimGroupReward.isPending}
+                    onClick={() =>
+                      void claimGroupReward
+                        .mutateAsync({
+                          periodKey: groupPeriodKey,
+                          rank: ownRank,
+                        })
+                        .then(result => {
+                          void utils.market.wallet.invalidate();
+                          toast.success(
+                            result.alreadyClaimed
+                              ? "この報酬は受取済みです。"
+                              : `${result.amount}コインを受け取りました。`
+                          );
+                        })
+                        .catch(error =>
+                          toast.error(
+                            error instanceof Error
+                              ? error.message
+                              : "報酬を受け取れませんでした。"
+                          )
+                        )
+                    }
+                  >
+                    {claimGroupReward.isPending
+                      ? "受け取っています…"
+                      : "コインを受け取る"}
+                  </button>
+                </div>
+              ) : (
+                <small className="group-no-reward">
+                  今回は順位報酬の対象外です。
+                </small>
+              );
+            })()}
+            <button
+              type="button"
+              className="result-next-button"
+              onClick={() => setGroupPage(false)}
+            >
+              連続日数へ戻る
+            </button>
+          </section>
+        ) : (
+          <>
+            <div className="group-study-header">
+              <button
+                type="button"
+                onClick={() => setGroupPage(false)}
+                aria-label="連続日数へ戻る"
+              >
+                ‹
+              </button>
+              <div>
+                <p className="eyebrow">shared progress</p>
+                <span>今週の学習状況</span>
+              </div>
+              <span className="group-week-badge">4人</span>
+            </div>
+            <section className="group-study-card group-status-hero">
+              <div className="group-status-orb" aria-hidden="true" />
+              <div className="group-study-status">
+                <span>
+                  {joined
+                    ? isGroupWaitingWindow
+                      ? "待機中"
+                      : "参加中"
+                    : "待機中"}
+                </span>
+                <small>
+                  {joined
+                    ? isGroupWaitingWindow
+                      ? "月曜18:00から開始"
+                      : "今週の途中参加"
+                    : "参加ボタンでマッチング待機"}
+                </small>
+              </div>
+              <h2>StudyQuest</h2>
+              <p className="group-study-period">
+                メンバーの学習時間がリアルタイムで反映されます。
+              </p>
+              {!joined && (
+                <button
+                  type="button"
+                  onClick={joinGroup}
+                  className="group-join-button"
+                >
+                  グループに参加する <ArrowRight className="h-4 w-4" />
+                </button>
+              )}
+              {joined && (
+                <>
+                  <p className="group-joined-note">
+                    この週のグループに参加しています。
+                  </p>
+                  <button
+                    type="button"
+                    className="group-leave-button"
+                    onClick={() => setLeaveConfirmOpen(true)}
+                  >
+                    グループを抜ける
+                  </button>
+                </>
+              )}
+              {groupExited && !joined && (
+                <p className="group-exited-note">
+                  この週のグループから退出しました。次回の参加受付で参加できます。
+                </p>
+              )}
+            </section>
+            {isWaitingForGroupStart ? (
+              <section className="group-waiting-card" role="status">
+                <div className="group-waiting-orbit" aria-hidden="true">
+                  <Clock3 className="h-7 w-7" />
+                </div>
+                <p className="eyebrow">group starts soon</p>
+                <h3>待機中</h3>
+                <p>月曜日の18:00から学習メーターが表示されます。</p>
+                <small>参加メンバーを確認しています</small>
+              </section>
+            ) : (
+              <>
+                <section className="group-meter-card group-status-panel">
+                  <div className="group-meter-title">
+                    <div>
+                      <p className="eyebrow">live overview</p>
+                      <h3>学習状況</h3>
+                    </div>
+                    <span>今週</span>
+                  </div>
+                  <div className="group-meter-track">
+                    {participants.map(member => (
+                      <div
+                        key={member.name}
+                        className="group-meter-segment"
+                        style={{
+                          width: `${Math.max(5, (member.minutes / totalMinutes) * 100)}%`,
+                          background: member.color,
+                        }}
+                        title={`${member.name} ${member.minutes}分`}
+                      />
+                    ))}
+                  </div>
+                  <div className="group-meter-members">
+                    {participants.map(member => (
+                      <button
+                        type="button"
+                        key={member.name}
+                        className="group-meter-member"
+                        style={{
+                          width: `${Math.max(5, (member.minutes / totalMinutes) * 100)}%`,
+                        }}
+                        onClick={() => setSelectedMember(member)}
+                      >
+                        {avatar(member, true)}
+                        <b>{member.name}</b>
+                        <small>{member.minutes}分</small>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+                <section className="group-ranking-card group-ranking-panel">
+                  <div className="group-ranking-heading">
+                    <div>
+                      <p className="eyebrow">member ranking</p>
+                      <h3>今週の順位</h3>
+                    </div>
+                    <span>タップで詳細</span>
+                  </div>
+                  <div className="group-ranking-list">
+                    {ranking.map((member, index) => (
+                      <button
+                        type="button"
+                        key={member.name}
+                        onClick={() => setSelectedMember(member)}
+                      >
+                        <strong
+                          className={`ranking-number ranking-number-${index + 1}`}
+                        >
+                          {index + 1}
+                        </strong>
+                        {avatar(member, true)}
+                        <span>
+                          <b>{member.name}</b>
+                          <small>連続 {member.streak}日</small>
+                        </span>
+                        <em>{member.minutes}分</em>
+                        <ArrowRight className="ranking-arrow" />
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
+            {selectedMember && (
+              <section className="group-member-detail">
+                <button
+                  type="button"
+                  onClick={() => setSelectedMember(null)}
+                  aria-label="学習者詳細を閉じる"
+                >
+                  ×
+                </button>
+                <div className="group-member-detail-head">
+                  {avatar(selectedMember)}
+                  <div>
+                    <strong>{selectedMember.name}</strong>
+                    <span>連続学習 {selectedMember.streak}日</span>
+                  </div>
+                </div>
+                <div>
+                  <small>これまでの勉強時間</small>
+                  <b>
+                    {Math.floor(selectedMember.totalSeconds / 3600)}時間
+                    {Math.floor((selectedMember.totalSeconds % 3600) / 60)}分
+                  </b>
+                </div>
+              </section>
+            )}
+            {leaveConfirmOpen && (
+              <div
+                className="group-leave-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-label="グループ退出の確認"
+              >
+                <section className="group-leave-dialog">
+                  <h3>グループを抜けますか？</h3>
+                  <p>この記録は保存されず元に戻すことはできません。</p>
+                  <small>退出後は空いた枠に補完メンバーが入ります。</small>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setLeaveConfirmOpen(false)}
+                    >
+                      キャンセル
+                    </button>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      onClick={leaveGroup}
+                    >
+                      抜ける
+                    </button>
+                  </div>
+                </section>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    );
+  return (
+    <div
+      className="streak-page"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
+      <div className="streak-hero">
+        <p className="eyebrow">daily rhythm</p>
+        <h2>
+          {streak}
+          <span>日</span>
+        </h2>
+        <p>連続学習</p>
+        <small>
+          {streak > 0
+            ? `${start.toLocaleDateString("ja-JP")}から継続中`
+            : "今日から学習を始めましょう"}
+        </small>
+        <strong className="streak-best">最高記録 {highestStreak}日</strong>
+        <small className="streak-swipe-hint">左へスワイプでグループ学習</small>
+      </div>
+      <section className="streak-calendar">
+        <div className="flex items-center justify-between">
+          <h3>最近の学習</h3>
+          <span>直近14日</span>
+        </div>
+        <div className="streak-days">
+          {days.map(date => {
+            const isToday = date.toDateString() === today.toDateString();
+            const active = date >= start && streak > 0;
+            return (
+              <div
+                key={date.toISOString()}
+                className={active ? "is-active" : ""}
+              >
+                <small>
+                  {date.toLocaleDateString("ja-JP", { weekday: "short" })}
+                </small>
+                <b>{date.getDate()}</b>
+                {isToday && <i>今日</i>}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
 }
 
-export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, elapsed, timerDurationMinutes, showTopTimer, onToggleTimer, onResetTimer, onDurationChange, onShowTopTimerChange, summary, currentAvatarUrl, isPersonalUse = false }: { setPage: (page: NavKey) => void; onOpenReview: () => void; onPreloadAiSelect: () => void; running: boolean; elapsed: number; timerDurationMinutes: number; showTopTimer: boolean; onToggleTimer: () => void; onResetTimer: () => void; onDurationChange: (minutes: number) => void; onShowTopTimerChange: (show: boolean) => void; summary?: { totalFocusSeconds: number; retention: number; streak: number; highestStreak?: number; records: number }; displayName?: string | null; currentAvatarUrl?: string; isPersonalUse?: boolean }) {
-  const [sheet, setSheet] = useState<"calendar" | "growth" | "mission" | "trend" | "timer" | "streak" | null>(null);
-  const [editingLayout, setEditingLayout] = useState(false); const [draggingId, setDraggingId] = useState<HomeLayoutItemId | null>(null);
-  const [layout, setLayout] = useState<HomeLayoutItemId[]>(() => { try { return normalizeHomeLayout(JSON.parse(window.localStorage.getItem(HOME_LAYOUT_STORAGE_KEY) ?? "[]"), isPersonalUse); } catch { return normalizeHomeLayout([], isPersonalUse); } });
-  const longPressTimer = useRef<number | null>(null); const press = useRef<{ id: HomeLayoutItemId; pointerId: number; element: HTMLDivElement; targets: Array<{ id: HomeLayoutItemId; x: number; y: number }> } | null>(null); const suppressAction = useRef(false);
+export function HomeView({
+  setPage,
+  onOpenReview,
+  onPreloadAiSelect,
+  running,
+  elapsed,
+  timerDurationMinutes,
+  showTopTimer,
+  onToggleTimer,
+  onResetTimer,
+  onDurationChange,
+  onShowTopTimerChange,
+  summary,
+  currentAvatarUrl,
+  isPersonalUse = false,
+}: {
+  setPage: (page: NavKey) => void;
+  onOpenReview: () => void;
+  onPreloadAiSelect: () => void;
+  running: boolean;
+  elapsed: number;
+  timerDurationMinutes: number;
+  showTopTimer: boolean;
+  onToggleTimer: () => void;
+  onResetTimer: () => void;
+  onDurationChange: (minutes: number) => void;
+  onShowTopTimerChange: (show: boolean) => void;
+  summary?: {
+    totalFocusSeconds: number;
+    retention: number;
+    streak: number;
+    highestStreak?: number;
+    records: number;
+  };
+  displayName?: string | null;
+  currentAvatarUrl?: string;
+  isPersonalUse?: boolean;
+}) {
+  const [sheet, setSheet] = useState<
+    "calendar" | "growth" | "mission" | "trend" | "timer" | "streak" | null
+  >(null);
+  const [editingLayout, setEditingLayout] = useState(false);
+  const [draggingId, setDraggingId] = useState<HomeLayoutItemId | null>(null);
+  const [layout, setLayout] = useState<HomeLayoutItemId[]>(() => {
+    try {
+      return normalizeHomeLayout(
+        JSON.parse(
+          window.localStorage.getItem(HOME_LAYOUT_STORAGE_KEY) ?? "[]"
+        ),
+        isPersonalUse
+      );
+    } catch {
+      return normalizeHomeLayout([], isPersonalUse);
+    }
+  });
+  const longPressTimer = useRef<number | null>(null);
+  const press = useRef<{
+    id: HomeLayoutItemId;
+    pointerId: number;
+    element: HTMLDivElement;
+    targets: Array<{ id: HomeLayoutItemId; x: number; y: number }>;
+  } | null>(null);
+  const suppressAction = useRef(false);
   const totalSeconds = Math.max(0, summary?.totalFocusSeconds ?? 0);
-  const totalHours = Math.floor(totalSeconds / 3600); const minutes = Math.floor((totalSeconds % 3600) / 60); const seconds = totalSeconds % 60;
-  const totalFocusLabel = totalHours > 0 ? `${totalHours}h ${minutes}m ${seconds}s` : `${minutes}m ${seconds}s`;
-  const dashboard = trpc.learning.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000, refetchOnMount: "always" });
-  const calendarDashboard = trpc.calendar.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000 });
+  const totalHours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const totalFocusLabel =
+    totalHours > 0
+      ? `${totalHours}h ${minutes}m ${seconds}s`
+      : `${minutes}m ${seconds}s`;
+  const dashboard = trpc.learning.dashboard.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+    refetchOnMount: "always",
+  });
+  const calendarDashboard = trpc.calendar.dashboard.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+  });
   const todayCalendarKey = tokyoDayKey();
-  const todayEvents = calendarDashboard.data?.days?.find(day => day.dateKey === todayCalendarKey)?.events ?? [];
+  const todayEvents =
+    calendarDashboard.data?.days?.find(day => day.dateKey === todayCalendarKey)
+      ?.events ?? [];
   const futureCalendarEvents = calendarDashboard.data?.futureEvents ?? [];
   const calendarSlides = useMemo(() => {
-    const slides: Array<{ key: string; title: string; detail: string; kind: "date" | "event" | "countdown" }> = [
+    const slides: Array<{
+      key: string;
+      title: string;
+      detail: string;
+      kind: "date" | "event" | "countdown";
+    }> = [
       { key: "today", title: dateChip(0).date, detail: "今日", kind: "date" },
     ];
-    todayEvents.slice(0, 2).forEach(event => slides.push({ key: `event-${event.id}`, title: event.title, detail: "今日の予定", kind: "event" }));
-    futureCalendarEvents.slice(0, 3).forEach(event => slides.push({ key: `countdown-${event.id}`, title: `${event.title}まであと${daysUntilCalendarEvent(event.startsAt)}日`, detail: "カウントダウン", kind: "countdown" }));
+    todayEvents.slice(0, 2).forEach(event =>
+      slides.push({
+        key: `event-${event.id}`,
+        title: event.title,
+        detail: "今日の予定",
+        kind: "event",
+      })
+    );
+    futureCalendarEvents.slice(0, 3).forEach(event =>
+      slides.push({
+        key: `countdown-${event.id}`,
+        title: `${event.title}まであと${daysUntilCalendarEvent(event.startsAt)}日`,
+        detail: "カウントダウン",
+        kind: "countdown",
+      })
+    );
     return slides;
   }, [todayEvents, futureCalendarEvents]);
   const [calendarSlideIndex, setCalendarSlideIndex] = useState(0);
   useEffect(() => {
     setCalendarSlideIndex(0);
     if (calendarSlides.length <= 1) return;
-    const timer = window.setInterval(() => setCalendarSlideIndex(current => (current + 1) % calendarSlides.length), 5_000);
+    const timer = window.setInterval(
+      () =>
+        setCalendarSlideIndex(current => (current + 1) % calendarSlides.length),
+      5_000
+    );
     return () => window.clearInterval(timer);
   }, [calendarSlides.length]);
-  const calendarSlide = calendarSlides[calendarSlideIndex % calendarSlides.length] ?? calendarSlides[0];
-  const monsterDashboard = trpc.monster.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000 });
+  const calendarSlide =
+    calendarSlides[calendarSlideIndex % calendarSlides.length] ??
+    calendarSlides[0];
+  const monsterDashboard = trpc.monster.dashboard.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+  });
   const reviewCount = dashboard.data?.reviewWords.length ?? 0;
   const [reviewEdgeTop, setReviewEdgeTop] = useState(() => {
-    const saved = Number(window.localStorage.getItem("studyverse-review-edge-top"));
+    const saved = Number(
+      window.localStorage.getItem("studyverse-review-edge-top")
+    );
     return Number.isFinite(saved) ? Math.min(88, Math.max(10, saved)) : 62;
   });
-  const reviewEdgeDrag = useRef<{ pointerId: number; startY: number; startTop: number; moved: boolean } | null>(null);
-  const startReviewEdgeDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+  const reviewEdgeDrag = useRef<{
+    pointerId: number;
+    startY: number;
+    startTop: number;
+    moved: boolean;
+  } | null>(null);
+  const startReviewEdgeDrag = (
+    event: React.PointerEvent<HTMLButtonElement>
+  ) => {
     event.preventDefault();
-    reviewEdgeDrag.current = { pointerId: event.pointerId, startY: event.clientY, startTop: reviewEdgeTop, moved: false };
+    reviewEdgeDrag.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startTop: reviewEdgeTop,
+      moved: false,
+    };
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
   const moveReviewEdgeDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -421,304 +3450,3557 @@ export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, el
     if (!drag || drag.pointerId !== event.pointerId) return;
     const delta = event.clientY - drag.startY;
     if (Math.abs(delta) > 4) drag.moved = true;
-    const next = Math.min(88, Math.max(10, drag.startTop + (delta / Math.max(window.innerHeight, 1)) * 100));
+    const next = Math.min(
+      88,
+      Math.max(
+        10,
+        drag.startTop + (delta / Math.max(window.innerHeight, 1)) * 100
+      )
+    );
     setReviewEdgeTop(next);
   };
   const endReviewEdgeDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (!reviewEdgeDrag.current || reviewEdgeDrag.current.pointerId !== event.pointerId) return;
+    if (
+      !reviewEdgeDrag.current ||
+      reviewEdgeDrag.current.pointerId !== event.pointerId
+    )
+      return;
     const moved = reviewEdgeDrag.current.moved;
     reviewEdgeDrag.current = null;
-    try { event.currentTarget.releasePointerCapture?.(event.pointerId); } catch { /* pointer capture may already be released */ }
-    if (moved) { window.localStorage.setItem("studyverse-review-edge-top", String(reviewEdgeTop)); event.preventDefault(); }
+    try {
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+    } catch {
+      /* pointer capture may already be released */
+    }
+    if (moved) {
+      window.localStorage.setItem(
+        "studyverse-review-edge-top",
+        String(reviewEdgeTop)
+      );
+      event.preventDefault();
+    }
   };
-  const clearLongPress = () => { if (longPressTimer.current !== null) { window.clearTimeout(longPressTimer.current); longPressTimer.current = null; } };
-  const exitReorderMode = () => { clearLongPress(); press.current = null; setDraggingId(null); setEditingLayout(false); suppressAction.current = false; };
-  useEffect(() => { setLayout(current => normalizeHomeLayout(current, isPersonalUse)); }, [isPersonalUse]);
+  const clearLongPress = () => {
+    if (longPressTimer.current !== null) {
+      window.clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+  const exitReorderMode = () => {
+    clearLongPress();
+    press.current = null;
+    setDraggingId(null);
+    setEditingLayout(false);
+    suppressAction.current = false;
+  };
+  useEffect(() => {
+    setLayout(current => normalizeHomeLayout(current, isPersonalUse));
+  }, [isPersonalUse]);
   useEffect(() => {
     if (!editingLayout) return;
     const closeOnOutsideTap = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
-      if (target.closest(".home-reorder-grid") || target.closest(".home-layout-toolbar")) return;
+      if (
+        target.closest(".home-reorder-grid") ||
+        target.closest(".home-layout-toolbar")
+      )
+        return;
       exitReorderMode();
     };
     document.addEventListener("pointerdown", closeOnOutsideTap);
     return () => document.removeEventListener("pointerdown", closeOnOutsideTap);
   }, [editingLayout]);
-  useEffect(() => { try { window.localStorage.setItem(HOME_LAYOUT_STORAGE_KEY, JSON.stringify(layout)); } catch { /* browser storage is optional */ } }, [layout]);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        HOME_LAYOUT_STORAGE_KEY,
+        JSON.stringify(layout)
+      );
+    } catch {
+      /* browser storage is optional */
+    }
+  }, [layout]);
   useEffect(() => () => clearLongPress(), []);
-  const beginReorder = (id: HomeLayoutItemId, event: React.PointerEvent<HTMLDivElement>) => {
+  const beginReorder = (
+    id: HomeLayoutItemId,
+    event: React.PointerEvent<HTMLDivElement>
+  ) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
-    clearLongPress(); const element = event.currentTarget; const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-home-item]")).map(tile => { const rect = tile.getBoundingClientRect(); return { id: tile.dataset.homeItem as HomeLayoutItemId, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }; }); press.current = { id, pointerId: event.pointerId, element, targets };
+    clearLongPress();
+    const element = event.currentTarget;
+    const targets = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-home-item]")
+    ).map(tile => {
+      const rect = tile.getBoundingClientRect();
+      return {
+        id: tile.dataset.homeItem as HomeLayoutItemId,
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      };
+    });
+    press.current = { id, pointerId: event.pointerId, element, targets };
     if (editingLayout) {
       element.setPointerCapture?.(event.pointerId);
       setDraggingId(id);
       suppressAction.current = true;
       return;
     }
-    longPressTimer.current = window.setTimeout(() => { element.setPointerCapture?.(event.pointerId); setEditingLayout(true); setDraggingId(id); suppressAction.current = true; if ("vibrate" in navigator) navigator.vibrate?.(12); }, 430);
+    longPressTimer.current = window.setTimeout(() => {
+      element.setPointerCapture?.(event.pointerId);
+      setEditingLayout(true);
+      setDraggingId(id);
+      suppressAction.current = true;
+      if ("vibrate" in navigator) navigator.vibrate?.(12);
+    }, 430);
   };
   const moveReorder = (event: React.PointerEvent<HTMLElement>) => {
-    const id = draggingId; if (!id) return;
-    const targets = press.current?.targets ?? []; const target = targets.filter(item => item.id !== id).reduce<{ id: HomeLayoutItemId; distance: number } | null>((closest, item) => { const distance = (item.x - event.clientX) ** 2 + (item.y - event.clientY) ** 2; return !closest || distance < closest.distance ? { id: item.id, distance } : closest; }, null)?.id;
+    const id = draggingId;
+    if (!id) return;
+    const targets = press.current?.targets ?? [];
+    const target = targets
+      .filter(item => item.id !== id)
+      .reduce<{ id: HomeLayoutItemId; distance: number } | null>(
+        (closest, item) => {
+          const distance =
+            (item.x - event.clientX) ** 2 + (item.y - event.clientY) ** 2;
+          return !closest || distance < closest.distance
+            ? { id: item.id, distance }
+            : closest;
+        },
+        null
+      )?.id;
     if (target) setLayout(current => moveHomeLayoutItem(current, id, target));
   };
-  const endReorder = (id: HomeLayoutItemId, event?: React.PointerEvent<HTMLDivElement>) => { clearLongPress(); if (draggingId === id) { if (event) moveReorder(event); try { event?.currentTarget.releasePointerCapture?.(event.pointerId); } catch { /* pointer capture may already be released */ } setDraggingId(null); } else if (!editingLayout) { suppressAction.current = false; } press.current = null; };
-  const action = (callback: () => void) => () => { if (!editingLayout && !suppressAction.current) callback(); };
-  const openAiSelect = action(() => { onPreloadAiSelect(); setPage("aiSelect"); });
-  const wrapItem = (id: HomeLayoutItemId, kind: "metric" | "feature" | "timer" | "online", content: React.ReactNode) => <motion.div key={id} layout="position" transition={{ duration: .28, ease: [0.23, 1, 0.32, 1] }} data-home-item={id} className={`home-grid-item home-grid-item--${kind} ${draggingId === id ? "is-dragging" : ""}`} onPointerDown={event => beginReorder(id, event)} onPointerUp={event => endReorder(id, event)} onPointerCancel={() => endReorder(id)} onContextMenu={event => event.preventDefault()}>{content}</motion.div>;
-  const itemMap: Record<HomeLayoutItemId, React.ReactNode> = {
-    focus: wrapItem("focus", "metric", <button type="button" onClick={action(() => setSheet("trend"))}><small>学習時間</small><strong>{totalFocusLabel}</strong></button>),
-    accuracy: wrapItem("accuracy", "metric", <button type="button" onClick={action(() => setSheet("trend"))}><small>正答率</small><strong>{summary?.retention ?? 0}<em>%</em></strong></button>),
-    streak: wrapItem("streak", "metric", <button type="button" onClick={action(() => setSheet("streak"))}><small>連続学習</small><strong>{summary?.streak ?? 0}<em>日</em></strong></button>),
-    ai: wrapItem("ai", "feature", <button type="button" className="home-feature feature-ai" onPointerEnter={onPreloadAiSelect} onFocus={onPreloadAiSelect} onClick={openAiSelect}><span><BrainCircuit/></span><b>AIセレクト10</b></button>),
-    review: null,
-    calendar: wrapItem("calendar", "feature", <button type="button" className="home-feature feature-calendar" aria-label="予定を開く" onClick={action(() => setSheet("calendar"))}><span><CalendarDays/></span><b>カレンダー</b><AnimatePresence mode="wait" initial={false}><motion.div key={calendarSlide.key} className={`home-date-preview home-date-preview--${calendarSlide.kind}`} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: .24 }} aria-live="polite"><strong>{calendarSlide.title}</strong><small className="home-date-event">{calendarSlide.detail}</small></motion.div></AnimatePresence></button>),
-    trend: wrapItem("trend", "feature", <button type="button" className="home-feature feature-trend" aria-label="推移を開く" onClick={action(() => setSheet("trend"))}><span><Target/></span><b>学習の推移</b></button>),
-    growth: wrapItem("growth", "feature", <button type="button" className="home-feature feature-growth home-monster-feature" aria-label="育成を開く" onClick={action(() => setSheet("growth"))} style={monsterDashboard.data?.background?.imageUrl ? { backgroundImage: `linear-gradient(90deg, rgba(15,23,42,.68), rgba(15,23,42,.32)), url("${monsterDashboard.data.background.imageUrl}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}><span><Sparkles/></span><b>モンスター</b>{(() => { const eggNumber = monsterDashboard.data?.active?.eggNumber ?? "1"; const stage = monsterDashboard.data?.active?.progression?.stage ?? 1; const evolution = monsterDashboard.data?.images?.find(item => item.slotKey === `monster-${eggNumber}-evolution-${stage}`) ?? monsterDashboard.data?.images?.find(item => item.slotKey === `evolution-${stage}`); return <small className="home-monster-mini"><i className="home-monster-egg">{evolution ? <img loading="lazy" decoding="async" src={evolution.imageUrl} alt={`モンスター進化段階${stage}`} /> : <Sparkles className="h-5 w-5"/>}</i><em><span style={{ width: `${monsterDashboard.data?.active?.progression?.stageProgress ?? 0}%` }}/></em><strong>{stage}/13</strong></small>; })()}</button>),
-    mission: wrapItem("mission", "feature", <button type="button" className="home-feature feature-mission" aria-label="ミッションを開く" onClick={action(() => setSheet("mission"))}><span><Trophy/></span><b>ミッション</b></button>),
-    timer: wrapItem("timer", "timer", <section className="home-timer-dock home-timer-legacy" aria-label="集中タイマー"><div className="home-timer-heading"><Clock3 aria-hidden="true"/><span>タイマー</span><button type="button" className="timer-settings-trigger" onClick={action(() => setSheet("timer"))} aria-label="タイマーを設定"><Settings2/><span>設定</span></button></div><div className="home-timer-controls"><FocusDurationControl minutes={timerDurationMinutes} running={running} onChange={onDurationChange}/>{running && <output aria-label="ホームの残り時間">{formatSeconds(Math.max(timerDurationMinutes * 60 - elapsed, 0))}</output>}<button type="button" className="home-timer-toggle" onClick={action(onToggleTimer)} aria-label={running ? "タイマーをオフにする" : "タイマーをオンにする"}>{running ? <Pause/> : <Play/>}{running ? "停止" : "開始"}</button></div></section>),
-    online: wrapItem("online", "online", <button type="button" className="home-online-link" aria-label="オンライン状況を開く" onClick={action(() => setPage("online"))}><UsersRound/><span>オンライン状況</span><ArrowRight/></button>),
+  const endReorder = (
+    id: HomeLayoutItemId,
+    event?: React.PointerEvent<HTMLDivElement>
+  ) => {
+    clearLongPress();
+    if (draggingId === id) {
+      if (event) moveReorder(event);
+      try {
+        event?.currentTarget.releasePointerCapture?.(event.pointerId);
+      } catch {
+        /* pointer capture may already be released */
+      }
+      setDraggingId(null);
+    } else if (!editingLayout) {
+      suppressAction.current = false;
+    }
+    press.current = null;
   };
-  return <div className="home-board">
-    {reviewCount > 0 && <button type="button" className="review-edge-panel" style={{ top: `${reviewEdgeTop}%` }} aria-label="復習必要単語を開く" onPointerDown={startReviewEdgeDrag} onPointerMove={moveReviewEdgeDrag} onPointerUp={endReviewEdgeDrag} onPointerCancel={endReviewEdgeDrag} onClick={event => { if (reviewEdgeDrag.current?.moved) { event.preventDefault(); return; } onOpenReview(); }}><RotateCcw className="h-4 w-4"/><span>復習必要単語</span><b>{reviewCount}語</b></button>}
-    <section className={`home-reorder-grid ${editingLayout ? "is-editing" : ""} ${isPersonalUse ? "is-personal" : ""}`} aria-label={editingLayout ? "ホームを並び替え中" : "ホームの学習メニュー"} onPointerMove={moveReorder}>{layout.map(id => itemMap[id])}</section>
-    {editingLayout && createPortal(<div className="home-layout-toolbar" role="status"><span>並び替え中</span><button type="button" aria-label="並び替えを終了" onClick={exitReorderMode}>×</button><button type="button" onClick={() => { setDraggingId(null); setLayout(normalizeHomeLayout([], isPersonalUse)); }}>元に戻す</button><button type="button" className="done" onClick={exitReorderMode}>完了</button></div>, document.body)}
-    {sheet && createPortal(<div className="home-sheet-backdrop" role="dialog" aria-modal="true" aria-label={sheet === "timer" ? "タイマー設定" : "ホームの詳細"} onClick={() => setSheet(null)}><motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="home-sheet" onClick={event => event.stopPropagation()}><button type="button" className="home-sheet-close" onClick={() => setSheet(null)} aria-label="閉じる"><X className="h-4 w-4"/></button>{sheet === "calendar" && <LearningCalendar/>}{sheet === "streak" && <StreakPage streak={summary?.streak ?? 0} highestStreak={summary?.highestStreak ?? summary?.streak ?? 0} totalSeconds={totalSeconds} currentAvatarUrl={currentAvatarUrl}/>} {sheet === "growth" && <MonsterGrowthPanel/>} {sheet === "mission" && <MonsterMissionPanel/>}{sheet === "trend" && <LearningTrendChart/>} {sheet === "timer" && <TimerCard running={running} elapsed={elapsed} durationMinutes={timerDurationMinutes} showTopTimer={showTopTimer} onToggle={onToggleTimer} onReset={onResetTimer} onDurationChange={onDurationChange} onShowTopTimerChange={onShowTopTimerChange}/>}</motion.section></div>, document.body)}
-  </div>;
+  const action = (callback: () => void) => () => {
+    if (!editingLayout && !suppressAction.current) callback();
+  };
+  const openAiSelect = action(() => {
+    onPreloadAiSelect();
+    setPage("aiSelect");
+  });
+  const wrapItem = (
+    id: HomeLayoutItemId,
+    kind: "metric" | "feature" | "timer" | "online",
+    content: React.ReactNode
+  ) => (
+    <motion.div
+      key={id}
+      layout="position"
+      transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+      data-home-item={id}
+      className={`home-grid-item home-grid-item--${kind} ${draggingId === id ? "is-dragging" : ""}`}
+      onPointerDown={event => beginReorder(id, event)}
+      onPointerUp={event => endReorder(id, event)}
+      onPointerCancel={() => endReorder(id)}
+      onContextMenu={event => event.preventDefault()}
+    >
+      {content}
+    </motion.div>
+  );
+  const itemMap: Record<HomeLayoutItemId, React.ReactNode> = {
+    focus: wrapItem(
+      "focus",
+      "metric",
+      <button type="button" onClick={action(() => setSheet("trend"))}>
+        <small>学習時間</small>
+        <strong>{totalFocusLabel}</strong>
+      </button>
+    ),
+    accuracy: wrapItem(
+      "accuracy",
+      "metric",
+      <button type="button" onClick={action(() => setSheet("trend"))}>
+        <small>正答率</small>
+        <strong>
+          {summary?.retention ?? 0}
+          <em>%</em>
+        </strong>
+      </button>
+    ),
+    streak: wrapItem(
+      "streak",
+      "metric",
+      <button type="button" onClick={action(() => setSheet("streak"))}>
+        <small>連続学習</small>
+        <strong>
+          {summary?.streak ?? 0}
+          <em>日</em>
+        </strong>
+      </button>
+    ),
+    ai: wrapItem(
+      "ai",
+      "feature",
+      <button
+        type="button"
+        className="home-feature feature-ai"
+        onPointerEnter={onPreloadAiSelect}
+        onFocus={onPreloadAiSelect}
+        onClick={openAiSelect}
+      >
+        <span>
+          <BrainCircuit />
+        </span>
+        <b>AIセレクト10</b>
+      </button>
+    ),
+    review: null,
+    calendar: wrapItem(
+      "calendar",
+      "feature",
+      <button
+        type="button"
+        className="home-feature feature-calendar"
+        aria-label="予定を開く"
+        onClick={action(() => setSheet("calendar"))}
+      >
+        <span>
+          <CalendarDays />
+        </span>
+        <b>カレンダー</b>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={calendarSlide.key}
+            className={`home-date-preview home-date-preview--${calendarSlide.kind}`}
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -12 }}
+            transition={{ duration: 0.24 }}
+            aria-live="polite"
+          >
+            <strong>{calendarSlide.title}</strong>
+            <small className="home-date-event">{calendarSlide.detail}</small>
+          </motion.div>
+        </AnimatePresence>
+      </button>
+    ),
+    trend: wrapItem(
+      "trend",
+      "feature",
+      <button
+        type="button"
+        className="home-feature feature-trend"
+        aria-label="推移を開く"
+        onClick={action(() => setSheet("trend"))}
+      >
+        <span>
+          <Target />
+        </span>
+        <b>学習の推移</b>
+      </button>
+    ),
+    growth: wrapItem(
+      "growth",
+      "feature",
+      <button
+        type="button"
+        className="home-feature feature-growth home-monster-feature"
+        aria-label="育成を開く"
+        onClick={action(() => setSheet("growth"))}
+        style={
+          monsterDashboard.data?.background?.imageUrl
+            ? {
+                backgroundImage: `linear-gradient(90deg, rgba(15,23,42,.68), rgba(15,23,42,.32)), url("${monsterDashboard.data.background.imageUrl}")`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }
+            : undefined
+        }
+      >
+        <span>
+          <Sparkles />
+        </span>
+        <b>モンスター</b>
+        {(() => {
+          const eggNumber = monsterDashboard.data?.active?.eggNumber ?? "1";
+          const stage = monsterDashboard.data?.active?.progression?.stage ?? 1;
+          const evolution =
+            monsterDashboard.data?.images?.find(
+              item => item.slotKey === `monster-${eggNumber}-evolution-${stage}`
+            ) ??
+            monsterDashboard.data?.images?.find(
+              item => item.slotKey === `evolution-${stage}`
+            );
+          return (
+            <small className="home-monster-mini">
+              <i className="home-monster-egg">
+                {evolution ? (
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={evolution.imageUrl}
+                    alt={`モンスター進化段階${stage}`}
+                  />
+                ) : (
+                  <Sparkles className="h-5 w-5" />
+                )}
+              </i>
+              <em>
+                <span
+                  style={{
+                    width: `${monsterDashboard.data?.active?.progression?.stageProgress ?? 0}%`,
+                  }}
+                />
+              </em>
+              <strong>{stage}/13</strong>
+            </small>
+          );
+        })()}
+      </button>
+    ),
+    mission: wrapItem(
+      "mission",
+      "feature",
+      <button
+        type="button"
+        className="home-feature feature-mission"
+        aria-label="ミッションを開く"
+        onClick={action(() => setSheet("mission"))}
+      >
+        <span>
+          <Trophy />
+        </span>
+        <b>ミッション</b>
+      </button>
+    ),
+    timer: wrapItem(
+      "timer",
+      "timer",
+      <section
+        className="home-timer-dock home-timer-legacy"
+        aria-label="集中タイマー"
+      >
+        <div className="home-timer-heading">
+          <Clock3 aria-hidden="true" />
+          <span>タイマー</span>
+          <button
+            type="button"
+            className="timer-settings-trigger"
+            onClick={action(() => setSheet("timer"))}
+            aria-label="タイマーを設定"
+          >
+            <Settings2 />
+            <span>設定</span>
+          </button>
+        </div>
+        <div className="home-timer-controls">
+          <FocusDurationControl
+            minutes={timerDurationMinutes}
+            running={running}
+            onChange={onDurationChange}
+          />
+          {running && (
+            <output aria-label="ホームの残り時間">
+              {formatSeconds(Math.max(timerDurationMinutes * 60 - elapsed, 0))}
+            </output>
+          )}
+          <button
+            type="button"
+            className="home-timer-toggle"
+            onClick={action(onToggleTimer)}
+            aria-label={
+              running ? "タイマーをオフにする" : "タイマーをオンにする"
+            }
+          >
+            {running ? <Pause /> : <Play />}
+            {running ? "停止" : "開始"}
+          </button>
+        </div>
+      </section>
+    ),
+    online: wrapItem(
+      "online",
+      "online",
+      <button
+        type="button"
+        className="home-online-link"
+        aria-label="オンライン状況を開く"
+        onClick={action(() => setPage("online"))}
+      >
+        <UsersRound />
+        <span>オンライン状況</span>
+        <ArrowRight />
+      </button>
+    ),
+  };
+  return (
+    <div className="home-board">
+      {reviewCount > 0 && (
+        <button
+          type="button"
+          className="review-edge-panel"
+          style={{ top: `${reviewEdgeTop}%` }}
+          aria-label="復習必要単語を開く"
+          onPointerDown={startReviewEdgeDrag}
+          onPointerMove={moveReviewEdgeDrag}
+          onPointerUp={endReviewEdgeDrag}
+          onPointerCancel={endReviewEdgeDrag}
+          onClick={event => {
+            if (reviewEdgeDrag.current?.moved) {
+              event.preventDefault();
+              return;
+            }
+            onOpenReview();
+          }}
+        >
+          <RotateCcw className="h-4 w-4" />
+          <span>復習必要単語</span>
+          <b>{reviewCount}語</b>
+        </button>
+      )}
+      <section
+        className={`home-reorder-grid ${editingLayout ? "is-editing" : ""} ${isPersonalUse ? "is-personal" : ""}`}
+        aria-label={
+          editingLayout ? "ホームを並び替え中" : "ホームの学習メニュー"
+        }
+        onPointerMove={moveReorder}
+      >
+        {layout.map(id => itemMap[id])}
+      </section>
+      {editingLayout &&
+        createPortal(
+          <div className="home-layout-toolbar" role="status">
+            <span>並び替え中</span>
+            <button
+              type="button"
+              aria-label="並び替えを終了"
+              onClick={exitReorderMode}
+            >
+              ×
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDraggingId(null);
+                setLayout(normalizeHomeLayout([], isPersonalUse));
+              }}
+            >
+              元に戻す
+            </button>
+            <button type="button" className="done" onClick={exitReorderMode}>
+              完了
+            </button>
+          </div>,
+          document.body
+        )}
+      {sheet &&
+        createPortal(
+          <div
+            className="home-sheet-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label={sheet === "timer" ? "タイマー設定" : "ホームの詳細"}
+            onClick={() => setSheet(null)}
+          >
+            <motion.section
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="home-sheet"
+              onClick={event => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="home-sheet-close"
+                onClick={() => setSheet(null)}
+                aria-label="閉じる"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              {sheet === "calendar" && <LearningCalendar />}
+              {sheet === "streak" && (
+                <StreakPage
+                  streak={summary?.streak ?? 0}
+                  highestStreak={summary?.highestStreak ?? summary?.streak ?? 0}
+                  totalSeconds={totalSeconds}
+                  currentAvatarUrl={currentAvatarUrl}
+                />
+              )}{" "}
+              {sheet === "growth" && <MonsterGrowthPanel />}{" "}
+              {sheet === "mission" && <MonsterMissionPanel />}
+              {sheet === "trend" && <LearningTrendChart />}{" "}
+              {sheet === "timer" && (
+                <TimerCard
+                  running={running}
+                  elapsed={elapsed}
+                  durationMinutes={timerDurationMinutes}
+                  showTopTimer={showTopTimer}
+                  onToggle={onToggleTimer}
+                  onReset={onResetTimer}
+                  onDurationChange={onDurationChange}
+                  onShowTopTimerChange={onShowTopTimerChange}
+                />
+              )}
+            </motion.section>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
 }
 
 function OnlineStatusPage() {
-  const status = trpc.classroom.online.list.useQuery(undefined, { retry: false, refetchInterval: 30_000 });
-  const [selectedProfileId, setSelectedProfileId] = useState<number | null>(null);
+  const status = trpc.classroom.online.list.useQuery(undefined, {
+    retry: false,
+    refetchInterval: 30_000,
+  });
+  const [selectedProfileId, setSelectedProfileId] = useState<number | null>(
+    null
+  );
   const members = status.data?.members ?? [];
-  const selected = members.find(member => member.profileId === selectedProfileId);
-  const duration = (seconds: number) => `${Math.floor(seconds / 3600)}時間${Math.floor((seconds % 3600) / 60)}分`;
+  const selected = members.find(
+    member => member.profileId === selectedProfileId
+  );
+  const duration = (seconds: number) =>
+    `${Math.floor(seconds / 3600)}時間${Math.floor((seconds % 3600) / 60)}分`;
   const onlineCount = members.filter(member => member.online).length;
-  return <div className="online-page space-y-4 px-4 pb-28 pt-5">
-    <section className="online-hero"><div className="flex items-start gap-3"><div className="online-hero-icon"><Wifi className="h-5 w-5" /></div><div><p className="eyebrow">classroom presence</p><h1 className="mt-1 text-2xl font-extrabold">オンライン状況</h1><p className="mt-2 text-xs leading-5 text-slate-400">{status.data?.classroom.name ?? "同じ教室"}の学習メンバー</p></div></div><div className="online-summary"><div><strong>{members.length}</strong><span>メンバー</span></div><div><strong>{onlineCount}</strong><span>オンライン</span></div></div></section>
-    {status.isLoading && <p className="online-state">オンライン状況を確認しています…</p>}
-    {status.isError && <section className="online-state online-state-error"><p>オンライン状況を取得できませんでした</p><button onClick={() => void status.refetch()}>再試行</button></section>}
-    {!status.isLoading && !status.isError && members.length === 0 && <p className="online-state">同じ教室の利用者はまだいません。</p>}
-    {members.length > 0 && <section className="online-members"><div className="flex items-center justify-between"><div><p className="eyebrow">members</p><h2 className="mt-1 text-lg font-extrabold">教室メンバー</h2></div><span className="online-live-label"><i />オンライン {onlineCount}人</span></div><div className="online-member-grid">{members.map(member => <button key={member.profileId} onClick={() => setSelectedProfileId(member.profileId)} className={`online-member-card ${member.online ? "is-online" : ""}`}><span className="online-avatar">{member.avatarUrl ? <img loading="lazy" decoding="async" src={member.avatarUrl} alt="" /> : (member.displayName ?? "学").slice(0, 1)}{member.online && <i />}</span><span className="online-member-name">{member.displayName ?? `学習者`}{member.isSelf ? "（自分）" : ""}</span><span className="online-member-status">{member.online ? "学習中" : "オフライン"}</span><span className="online-member-metrics">{duration(member.todayFocusSeconds)} ・ {member.todayMasteredWords}語</span></button>)}</div></section>}
-    {selected && <section className="online-detail"><div className="flex items-center gap-3"><span className={`online-detail-avatar ${selected.online ? "is-online" : ""}`}>{selected.avatarUrl ? <img loading="lazy" decoding="async" src={selected.avatarUrl} alt="" /> : (selected.displayName ?? "学").slice(0, 1)}</span><div><p className="text-lg font-bold">{selected.displayName ?? `学習者`}</p><p className={`mt-1 text-xs font-bold ${selected.online ? "text-emerald-300" : "text-slate-400"}`}>{selected.online ? "オンライン" : selected.lastSeenAt ? `最終接続 ${new Date(selected.lastSeenAt).toLocaleString("ja-JP")}` : "オフライン"}</p></div></div><div className="online-detail-grid"><div><span>今日の学習時間</span><strong>{duration(selected.todayFocusSeconds)}</strong></div><div><span>今日覚えた単語</span><strong>{selected.todayMasteredWords}語</strong></div><div><span>モンスター</span><strong>卵{selected.monster.eggNumber}・{selected.monster.stage}/13</strong></div></div></section>}
-  </div>;
+  return (
+    <div className="online-page space-y-4 px-4 pb-28 pt-5">
+      <section className="online-hero">
+        <div className="flex items-start gap-3">
+          <div className="online-hero-icon">
+            <Wifi className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="eyebrow">classroom presence</p>
+            <h1 className="mt-1 text-2xl font-extrabold">オンライン状況</h1>
+            <p className="mt-2 text-xs leading-5 text-slate-400">
+              {status.data?.classroom.name ?? "同じ教室"}の学習メンバー
+            </p>
+          </div>
+        </div>
+        <div className="online-summary">
+          <div>
+            <strong>{members.length}</strong>
+            <span>メンバー</span>
+          </div>
+          <div>
+            <strong>{onlineCount}</strong>
+            <span>オンライン</span>
+          </div>
+        </div>
+      </section>
+      {status.isLoading && (
+        <p className="online-state">オンライン状況を確認しています…</p>
+      )}
+      {status.isError && (
+        <section className="online-state online-state-error">
+          <p>オンライン状況を取得できませんでした</p>
+          <button onClick={() => void status.refetch()}>再試行</button>
+        </section>
+      )}
+      {!status.isLoading && !status.isError && members.length === 0 && (
+        <p className="online-state">同じ教室の利用者はまだいません。</p>
+      )}
+      {members.length > 0 && (
+        <section className="online-members">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="eyebrow">members</p>
+              <h2 className="mt-1 text-lg font-extrabold">教室メンバー</h2>
+            </div>
+            <span className="online-live-label">
+              <i />
+              オンライン {onlineCount}人
+            </span>
+          </div>
+          <div className="online-member-grid">
+            {members.map(member => (
+              <button
+                key={member.profileId}
+                onClick={() => setSelectedProfileId(member.profileId)}
+                className={`online-member-card ${member.online ? "is-online" : ""}`}
+              >
+                <span className="online-avatar">
+                  {member.avatarUrl ? (
+                    <img
+                      loading="lazy"
+                      decoding="async"
+                      src={member.avatarUrl}
+                      alt=""
+                    />
+                  ) : (
+                    (member.displayName ?? "学").slice(0, 1)
+                  )}
+                  {member.online && <i />}
+                </span>
+                <span className="online-member-name">
+                  {member.displayName ?? `学習者`}
+                  {member.isSelf ? "（自分）" : ""}
+                </span>
+                <span className="online-member-status">
+                  {member.online ? "学習中" : "オフライン"}
+                </span>
+                <span className="online-member-metrics">
+                  {duration(member.todayFocusSeconds)} ・{" "}
+                  {member.todayMasteredWords}語
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {selected && (
+        <section className="online-detail">
+          <div className="flex items-center gap-3">
+            <span
+              className={`online-detail-avatar ${selected.online ? "is-online" : ""}`}
+            >
+              {selected.avatarUrl ? (
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  src={selected.avatarUrl}
+                  alt=""
+                />
+              ) : (
+                (selected.displayName ?? "学").slice(0, 1)
+              )}
+            </span>
+            <div>
+              <p className="text-lg font-bold">
+                {selected.displayName ?? `学習者`}
+              </p>
+              <p
+                className={`mt-1 text-xs font-bold ${selected.online ? "text-emerald-300" : "text-slate-400"}`}
+              >
+                {selected.online
+                  ? "オンライン"
+                  : selected.lastSeenAt
+                    ? `最終接続 ${new Date(selected.lastSeenAt).toLocaleString("ja-JP")}`
+                    : "オフライン"}
+              </p>
+            </div>
+          </div>
+          <div className="online-detail-grid">
+            <div>
+              <span>今日の学習時間</span>
+              <strong>{duration(selected.todayFocusSeconds)}</strong>
+            </div>
+            <div>
+              <span>今日覚えた単語</span>
+              <strong>{selected.todayMasteredWords}語</strong>
+            </div>
+            <div>
+              <span>モンスター</span>
+              <strong>
+                卵{selected.monster.eggNumber}・{selected.monster.stage}/13
+              </strong>
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  );
 }
 
-export function BooksView({ books, setBooks, setPage }: { books: Record<Subject, Book[]>; setBooks: React.Dispatch<React.SetStateAction<Record<Subject, Book[]>>>; setPage: (page: NavKey) => void }) {
-  const [subject, setSubject] = useState<Subject>("英単語"); const [selected, setSelected] = useState<Book | null>(null); const [creating, setCreating] = useState(false); const [title, setTitle] = useState(""); const [query, setQuery] = useState(""); const [filter, setFilter] = useState<"all" | "favorites" | "review">("all");
-  const [viewMode, setViewMode] = useState<"list" | "grid">(() => { try { return window.localStorage.getItem("studyverse-books-view") === "grid" ? "grid" : "list"; } catch { return "list"; } });
-  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => { try { return new Set(JSON.parse(window.localStorage.getItem("studyverse-book-favorites") ?? "[]")); } catch { return new Set(); } });
-  const [coverStyles, setCoverStyles] = useState<Record<string, CoverStyle>>(() => readCoverStyles("books"));
-  const utils=trpc.useUtils(); const savedBooks=trpc.wordbooks.list.useQuery({subject:subject==="英単語"?"english":"kanji"},{retry:false}); const learningDashboard=trpc.learning.dashboard.useQuery(undefined,{retry:false,staleTime:30_000}); const createRemote=trpc.wordbooks.create.useMutation(); const creationPolicy=trpc.siteAdmin.wordbookCreationPolicy.useQuery(undefined,{retry:false,staleTime:30_000}); const creationDisabled=creationPolicy.data?.disabled === true; const [bookOrder, setBookOrder] = React.useState<string[]>(() => { try { return JSON.parse(window.localStorage.getItem("studyverse-books-order") ?? "[]"); } catch { return []; } }); const [longPressedBook, setLongPressedBook] = React.useState<string | null>(null); const bookPressTimer = React.useRef<number | null>(null);
-  const library:Book[] = savedBooks.data ? savedBooks.data.map((book,index)=>({id:String(book.id),remoteId:book.id,name:book.title,count:book.wordCount,scope:book.visibility==="classroom"?"教室公開":book.visibility==="global"?"全体公開":"自分の教材",tone:index%2?"from-violet-400 to-indigo-500":"from-cyan-400 to-blue-500",canEdit:book.canEdit,words:book.words.map(word=>({id:word.id,front:word.front,back:word.back,reading:word.reading??undefined}))})) : books[subject];
-  const reviewWordIds = useMemo(() => new Set((learningDashboard.data?.reviewWords ?? []).map(word => word.id).filter((id): id is number => typeof id === "number")), [learningDashboard.data?.reviewWords]);
-  const filteredLibrary = useMemo(() => library.filter(book => { const matchesQuery = !query.trim() || book.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()); const hasReview = book.words.some(word => word.id !== undefined && reviewWordIds.has(word.id)); return matchesQuery && (filter === "all" || filter === "favorites" && favoriteIds.has(book.id) || filter === "review" && hasReview); }), [library, query, filter, favoriteIds, reviewWordIds]);
-  const orderedLibrary = [...filteredLibrary].sort((a,b) => { const ai=bookOrder.indexOf(a.id), bi=bookOrder.indexOf(b.id); return (ai<0?9999:ai)-(bi<0?9999:bi); });
-  const moveBookDown = (id: string) => { const ids=orderedLibrary.map(book=>book.id), i=ids.indexOf(id); if(i<0 || i===ids.length-1) return; const next=[...ids]; [next[i],next[i+1]]=[next[i+1],next[i]]; setBookOrder(next); try { window.localStorage.setItem("studyverse-books-order", JSON.stringify(next)); } catch {} setLongPressedBook(null); };
-  const moveBookUp = (id: string) => { const ids=orderedLibrary.map(book=>book.id), i=ids.indexOf(id); if(i<=0) return; const next=[...ids]; [next[i-1],next[i]]=[next[i],next[i-1]]; setBookOrder(next); try { window.localStorage.setItem("studyverse-books-order", JSON.stringify(next)); } catch {} setLongPressedBook(null); };
-  useEffect(() => { try { window.localStorage.setItem("studyverse-book-favorites", JSON.stringify(Array.from(favoriteIds))); } catch { /* optional device preference */ } }, [favoriteIds]); useEffect(() => { if (longPressedBook === null) return; const closeOnOutsidePointer = (event: PointerEvent) => { const target = event.target as Element | null; if (target?.closest(`[data-reorder-item="${longPressedBook}"]`)) return; setLongPressedBook(null); }; document.addEventListener("pointerdown", closeOnOutsidePointer); return () => document.removeEventListener("pointerdown", closeOnOutsidePointer); }, [longPressedBook]); useEffect(() => { const onCoverChange = (event: Event) => { const detail = (event as CustomEvent<{ namespace?: string; id?: string; style?: CoverStyle }>).detail; if (detail?.namespace === "books" && detail.id && detail.style) setCoverStyles(current => ({ ...current, [detail.id as string]: detail.style as CoverStyle })); }; window.addEventListener(COVER_STYLE_EVENT, onCoverChange); return () => window.removeEventListener(COVER_STYLE_EVENT, onCoverChange); }, []); useEffect(() => { try { window.localStorage.setItem("studyverse-books-view", viewMode); } catch { /* optional device preference */ } }, [viewMode]);
-  const toggleFavorite = (bookId: string) => setFavoriteIds(current => { const next = new Set(current); if (next.has(bookId)) next.delete(bookId); else next.add(bookId); return next; });
-  const createBook = async () => { if (!title.trim()) return toast.error("単語帳名を入力してください。"); try { await createRemote.mutateAsync({title:title.trim(),subject:subject==="英単語"?"english":"kanji",visibility:"private"}); await utils.wordbooks.list.invalidate(); setTitle("");setCreating(false);toast.success("単語帳を保存しました。"); } catch(error) { toast.error(error instanceof Error?error.message:"単語帳を保存できませんでした。"); } };
-  return <div className="library-page px-4 pb-32 pt-4"><section className="library-top"><div><p className="eyebrow">my library</p><h1>単語帳</h1></div><span>{library.length}冊</span><label className="library-search"><Search className="h-4 w-4"/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="単語帳の名前を検索" aria-label="単語帳を検索"/></label><div className="library-segments">{(["英単語","漢字"] as Subject[]).map(item => <button key={item} onClick={() => { setSubject(item); setFilter("all"); setQuery(""); }} className={item===subject ? "is-active" : ""}>{item === "漢字" ? "その他" : item}</button>)}</div><div className="library-filters" aria-label="単語帳の絞り込み">{([ ["all", "一覧"], ["favorites", "お気に入り"], ["review", "復習対象"] ] as const).map(([key,label]) => <button key={key} onClick={() => setFilter(key)} className={filter === key ? "is-active" : ""}>{label}</button>)}</div><div className="library-view-toggle" aria-label="単語帳の表示形式"><button onClick={() => setViewMode("list")} className={viewMode === "list" ? "is-active" : ""} aria-label="リスト表示"><List className="h-4 w-4" />リスト</button><button onClick={() => setViewMode("grid")} className={viewMode === "grid" ? "is-active" : ""} aria-label="本棚グリッド表示"><Grid2X2 className="h-4 w-4" />本棚</button></div></section>
-    {creationDisabled && <div className="library-notice">管理者により、新しい単語帳の作成は停止されています。既存の教材はそのまま利用できます。</div>}
-    <section className={`library-list ${viewMode === "grid" ? "library-grid" : ""}`} aria-label="単語帳一覧">{savedBooks.isLoading?<p className="library-empty">単語帳を読み込んでいます…</p>:filteredLibrary.length?orderedLibrary.map(book => { const progress=learningDashboard.data?.wordbooks.find(item => item.id === book.remoteId); const favorite=favoriteIds.has(book.id); const cover=coverStyles[book.id]; const hasReview=book.words.some(word => word.id !== undefined && reviewWordIds.has(word.id)); return <article key={book.id} style={cover?.color ? { background: cover.color } : undefined} onPointerDown={() => { bookPressTimer.current = window.setTimeout(() => setLongPressedBook(book.id), 600); }} onPointerUp={() => { if (bookPressTimer.current) window.clearTimeout(bookPressTimer.current); }} onPointerCancel={() => { if (bookPressTimer.current) window.clearTimeout(bookPressTimer.current); }} data-reorder-item={book.id} className={`library-item ${viewMode === "grid" ? "library-book-card" : ""}`}><button onClick={() => setSelected(book)} className="library-item-main"><span style={cover?.bookColor ? { background: cover.bookColor } : undefined} className={`library-book-icon bg-gradient-to-br ${book.tone}`}>{cover?.image ? <img loading="lazy" decoding="async" src={cover.image} alt="" /> : <BookOpen className="h-4 w-4" />}</span><span className="min-w-0 flex-1"><span className="flex items-center gap-1.5"><b className="truncate">{book.name}</b>{isLearnerOnlyBook(book) && <em>学習専用</em>}{book.canEdit===false && <em>編集不可</em>}</span><small>{book.count}語 ・ {book.scope}{hasReview ? " ・ 復習あり" : ""}</small>{progress && <span className="library-progress"><i style={{width:`${progress.progressPercent}%`}}/><small>達成率 {progress.progressPercent}%</small></span>}</span><ChevronDown className="h-4 w-4 -rotate-90 text-slate-400"/></button><div className="cover-actions"><button onClick={() => toggleFavorite(book.id)} aria-label={`${book.name}を${favorite ? "お気に入りから外す" : "お気に入りに追加"}`} className={`favorite-button ${favorite ? "is-active" : ""}`}><Heart className="h-4 w-4" fill={favorite ? "currentColor" : "none"}/></button><CoverStylePicker namespace="books" itemId={book.id} style={cover} /></div>{longPressedBook === book.id && <span className="reorder-arrows"><button type="button" className="reorder-arrow-button" aria-label={`${book.name}を上へ移動`} onClick={event => { event.stopPropagation(); moveBookUp(book.id); }}>↑</button><button type="button" className="reorder-arrow-button" aria-label={`${book.name}を下へ移動`} onClick={event => { event.stopPropagation(); moveBookDown(book.id); }}>↓</button></span>}</article> }):<div className="library-empty"><BookOpen className="h-5 w-5"/><p>{filter === "favorites" ? "お気に入りの単語帳はまだありません。" : filter === "review" ? "復習対象の単語帳はありません。" : "条件に合う単語帳がありません。"}</p><small>星マークを押すと、お気に入りにまとめられます。</small></div>}</section>
-    <FloatingAddButton label="単語帳を追加" disabled={creationDisabled} onClick={() => setCreating(true)}/>
-    {creating && <Modal title="マイ単語帳を作成" onClose={() => setCreating(false)}><p className="text-sm text-slate-600">{subject === "漢字" ? "その他" : subject}用の単語帳名を入力してください。作成後、単語の追加とCSV取込が利用できます。</p><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="例：夏休みの復習" className="mt-4 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm" /><button disabled={createRemote.isPending} onClick={()=>void createBook()} className="mt-4 w-full rounded-xl bg-slate-800 py-3 text-sm font-bold text-white disabled:opacity-60">{createRemote.isPending?"保存しています…":"作成する"}</button></Modal>}
-    {selected && <BookDetail book={selected} subject={subject} setBooks={setBooks} onPractice={() => { setSelected(null); setPage("cards"); }} onClose={() => setSelected(null)} />}
-  </div>;
+export function BooksView({
+  books,
+  setBooks,
+  setPage,
+}: {
+  books: Record<Subject, Book[]>;
+  setBooks: React.Dispatch<React.SetStateAction<Record<Subject, Book[]>>>;
+  setPage: (page: NavKey) => void;
+}) {
+  const [subject, setSubject] = useState<Subject>("英単語");
+  const [selected, setSelected] = useState<Book | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [title, setTitle] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "favorites" | "review">("all");
+  const [viewMode, setViewMode] = useState<"list" | "grid">(() => {
+    try {
+      return window.localStorage.getItem("studyverse-books-view") === "grid"
+        ? "grid"
+        : "list";
+    } catch {
+      return "list";
+    }
+  });
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => {
+    try {
+      return new Set(
+        JSON.parse(
+          window.localStorage.getItem("studyverse-book-favorites") ?? "[]"
+        )
+      );
+    } catch {
+      return new Set();
+    }
+  });
+  const [coverStyles, setCoverStyles] = useState<Record<string, CoverStyle>>(
+    () => readCoverStyles("books")
+  );
+  const utils = trpc.useUtils();
+  const savedBooks = trpc.wordbooks.list.useQuery(
+    { subject: subject === "英単語" ? "english" : "kanji" },
+    { retry: false }
+  );
+  const learningDashboard = trpc.learning.dashboard.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+  });
+  const createRemote = trpc.wordbooks.create.useMutation();
+  const creationPolicy = trpc.siteAdmin.wordbookCreationPolicy.useQuery(
+    undefined,
+    { retry: false, staleTime: 30_000 }
+  );
+  const creationDisabled = creationPolicy.data?.disabled === true;
+  const [bookOrder, setBookOrder] = React.useState<string[]>(() => {
+    try {
+      return JSON.parse(
+        window.localStorage.getItem("studyverse-books-order") ?? "[]"
+      );
+    } catch {
+      return [];
+    }
+  });
+  const [longPressedBook, setLongPressedBook] = React.useState<string | null>(
+    null
+  );
+  const bookPressTimer = React.useRef<number | null>(null);
+  const library: Book[] = savedBooks.data
+    ? savedBooks.data.map((book, index) => ({
+        id: String(book.id),
+        remoteId: book.id,
+        name: book.title,
+        count: book.wordCount,
+        scope:
+          book.visibility === "classroom"
+            ? "教室公開"
+            : book.visibility === "global"
+              ? "全体公開"
+              : "自分の教材",
+        tone:
+          index % 2
+            ? "from-violet-400 to-indigo-500"
+            : "from-cyan-400 to-blue-500",
+        canEdit: book.canEdit,
+        words: book.words.map(word => ({
+          id: word.id,
+          front: word.front,
+          back: word.back,
+          reading: word.reading ?? undefined,
+        })),
+      }))
+    : books[subject];
+  const reviewWordIds = useMemo(
+    () =>
+      new Set(
+        (learningDashboard.data?.reviewWords ?? [])
+          .map(word => word.id)
+          .filter((id): id is number => typeof id === "number")
+      ),
+    [learningDashboard.data?.reviewWords]
+  );
+  const filteredLibrary = useMemo(
+    () =>
+      library.filter(book => {
+        const matchesQuery =
+          !query.trim() ||
+          book.name
+            .toLocaleLowerCase()
+            .includes(query.trim().toLocaleLowerCase());
+        const hasReview = book.words.some(
+          word => word.id !== undefined && reviewWordIds.has(word.id)
+        );
+        return (
+          matchesQuery &&
+          (filter === "all" ||
+            (filter === "favorites" && favoriteIds.has(book.id)) ||
+            (filter === "review" && hasReview))
+        );
+      }),
+    [library, query, filter, favoriteIds, reviewWordIds]
+  );
+  const orderedLibrary = [...filteredLibrary].sort((a, b) => {
+    const ai = bookOrder.indexOf(a.id),
+      bi = bookOrder.indexOf(b.id);
+    return (ai < 0 ? 9999 : ai) - (bi < 0 ? 9999 : bi);
+  });
+  const moveBookDown = (id: string) => {
+    const ids = orderedLibrary.map(book => book.id),
+      i = ids.indexOf(id);
+    if (i < 0 || i === ids.length - 1) return;
+    const next = [...ids];
+    [next[i], next[i + 1]] = [next[i + 1], next[i]];
+    setBookOrder(next);
+    try {
+      window.localStorage.setItem(
+        "studyverse-books-order",
+        JSON.stringify(next)
+      );
+    } catch {}
+    setLongPressedBook(null);
+  };
+  const moveBookUp = (id: string) => {
+    const ids = orderedLibrary.map(book => book.id),
+      i = ids.indexOf(id);
+    if (i <= 0) return;
+    const next = [...ids];
+    [next[i - 1], next[i]] = [next[i], next[i - 1]];
+    setBookOrder(next);
+    try {
+      window.localStorage.setItem(
+        "studyverse-books-order",
+        JSON.stringify(next)
+      );
+    } catch {}
+    setLongPressedBook(null);
+  };
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "studyverse-book-favorites",
+        JSON.stringify(Array.from(favoriteIds))
+      );
+    } catch {
+      /* optional device preference */
+    }
+  }, [favoriteIds]);
+  useEffect(() => {
+    if (longPressedBook === null) return;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest(`[data-reorder-item="${longPressedBook}"]`)) return;
+      setLongPressedBook(null);
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    return () =>
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+  }, [longPressedBook]);
+  useEffect(() => {
+    const onCoverChange = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          namespace?: string;
+          id?: string;
+          style?: CoverStyle;
+        }>
+      ).detail;
+      if (detail?.namespace === "books" && detail.id && detail.style)
+        setCoverStyles(current => ({
+          ...current,
+          [detail.id as string]: detail.style as CoverStyle,
+        }));
+    };
+    window.addEventListener(COVER_STYLE_EVENT, onCoverChange);
+    return () => window.removeEventListener(COVER_STYLE_EVENT, onCoverChange);
+  }, []);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("studyverse-books-view", viewMode);
+    } catch {
+      /* optional device preference */
+    }
+  }, [viewMode]);
+  const toggleFavorite = (bookId: string) =>
+    setFavoriteIds(current => {
+      const next = new Set(current);
+      if (next.has(bookId)) next.delete(bookId);
+      else next.add(bookId);
+      return next;
+    });
+  const createBook = async () => {
+    if (!title.trim()) return toast.error("単語帳名を入力してください。");
+    try {
+      await createRemote.mutateAsync({
+        title: title.trim(),
+        subject: subject === "英単語" ? "english" : "kanji",
+        visibility: "private",
+      });
+      await utils.wordbooks.list.invalidate();
+      setTitle("");
+      setCreating(false);
+      toast.success("単語帳を保存しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "単語帳を保存できませんでした。"
+      );
+    }
+  };
+  return (
+    <div className="library-page px-4 pb-32 pt-4">
+      <section className="library-top">
+        <div>
+          <p className="eyebrow">my library</p>
+          <h1>単語帳</h1>
+        </div>
+        <span>{library.length}冊</span>
+        <label className="library-search">
+          <Search className="h-4 w-4" />
+          <input
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="単語帳の名前を検索"
+            aria-label="単語帳を検索"
+          />
+        </label>
+        <div className="library-segments">
+          {(["英単語", "漢字"] as Subject[]).map(item => (
+            <button
+              key={item}
+              onClick={() => {
+                setSubject(item);
+                setFilter("all");
+                setQuery("");
+              }}
+              className={item === subject ? "is-active" : ""}
+            >
+              {item === "漢字" ? "その他" : item}
+            </button>
+          ))}
+        </div>
+        <div className="library-filters" aria-label="単語帳の絞り込み">
+          {(
+            [
+              ["all", "一覧"],
+              ["favorites", "お気に入り"],
+              ["review", "復習対象"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setFilter(key)}
+              className={filter === key ? "is-active" : ""}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="library-view-toggle" aria-label="単語帳の表示形式">
+          <button
+            onClick={() => setViewMode("list")}
+            className={viewMode === "list" ? "is-active" : ""}
+            aria-label="リスト表示"
+          >
+            <List className="h-4 w-4" />
+            リスト
+          </button>
+          <button
+            onClick={() => setViewMode("grid")}
+            className={viewMode === "grid" ? "is-active" : ""}
+            aria-label="本棚グリッド表示"
+          >
+            <Grid2X2 className="h-4 w-4" />
+            本棚
+          </button>
+        </div>
+      </section>
+      {creationDisabled && (
+        <div className="library-notice">
+          管理者により、新しい単語帳の作成は停止されています。既存の教材はそのまま利用できます。
+        </div>
+      )}
+      <section
+        className={`library-list ${viewMode === "grid" ? "library-grid" : ""}`}
+        aria-label="単語帳一覧"
+      >
+        {savedBooks.isLoading ? (
+          <p className="library-empty">単語帳を読み込んでいます…</p>
+        ) : filteredLibrary.length ? (
+          orderedLibrary.map(book => {
+            const progress = learningDashboard.data?.wordbooks.find(
+              item => item.id === book.remoteId
+            );
+            const favorite = favoriteIds.has(book.id);
+            const cover = coverStyles[book.id];
+            const hasReview = book.words.some(
+              word => word.id !== undefined && reviewWordIds.has(word.id)
+            );
+            return (
+              <article
+                key={book.id}
+                style={cover?.color ? { background: cover.color } : undefined}
+                onPointerDown={() => {
+                  bookPressTimer.current = window.setTimeout(
+                    () => setLongPressedBook(book.id),
+                    600
+                  );
+                }}
+                onPointerUp={() => {
+                  if (bookPressTimer.current)
+                    window.clearTimeout(bookPressTimer.current);
+                }}
+                onPointerCancel={() => {
+                  if (bookPressTimer.current)
+                    window.clearTimeout(bookPressTimer.current);
+                }}
+                data-reorder-item={book.id}
+                className={`library-item ${viewMode === "grid" ? "library-book-card" : ""}`}
+              >
+                <button
+                  onClick={() => setSelected(book)}
+                  className="library-item-main"
+                >
+                  <span
+                    style={
+                      cover?.bookColor
+                        ? { background: cover.bookColor }
+                        : undefined
+                    }
+                    className={`library-book-icon bg-gradient-to-br ${book.tone}`}
+                  >
+                    {cover?.image ? (
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        src={cover.image}
+                        alt=""
+                      />
+                    ) : (
+                      <BookOpen className="h-4 w-4" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                      <b className="truncate">{book.name}</b>
+                      {isLearnerOnlyBook(book) && <em>学習専用</em>}
+                      {book.canEdit === false && <em>編集不可</em>}
+                    </span>
+                    <small>
+                      {book.count}語 ・ {book.scope}
+                      {hasReview ? " ・ 復習あり" : ""}
+                    </small>
+                    {progress && (
+                      <span className="library-progress">
+                        <i style={{ width: `${progress.progressPercent}%` }} />
+                        <small>達成率 {progress.progressPercent}%</small>
+                      </span>
+                    )}
+                  </span>
+                  <ChevronDown className="h-4 w-4 -rotate-90 text-slate-400" />
+                </button>
+                <div className="cover-actions">
+                  <button
+                    onClick={() => toggleFavorite(book.id)}
+                    aria-label={`${book.name}を${favorite ? "お気に入りから外す" : "お気に入りに追加"}`}
+                    className={`favorite-button ${favorite ? "is-active" : ""}`}
+                  >
+                    <Heart
+                      className="h-4 w-4"
+                      fill={favorite ? "currentColor" : "none"}
+                    />
+                  </button>
+                  <CoverStylePicker
+                    namespace="books"
+                    itemId={book.id}
+                    style={cover}
+                  />
+                </div>
+                {longPressedBook === book.id && (
+                  <span className="reorder-arrows">
+                    <button
+                      type="button"
+                      className="reorder-arrow-button"
+                      aria-label={`${book.name}を上へ移動`}
+                      onClick={event => {
+                        event.stopPropagation();
+                        moveBookUp(book.id);
+                      }}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="reorder-arrow-button"
+                      aria-label={`${book.name}を下へ移動`}
+                      onClick={event => {
+                        event.stopPropagation();
+                        moveBookDown(book.id);
+                      }}
+                    >
+                      ↓
+                    </button>
+                  </span>
+                )}
+              </article>
+            );
+          })
+        ) : (
+          <div className="library-empty">
+            <BookOpen className="h-5 w-5" />
+            <p>
+              {filter === "favorites"
+                ? "お気に入りの単語帳はまだありません。"
+                : filter === "review"
+                  ? "復習対象の単語帳はありません。"
+                  : "条件に合う単語帳がありません。"}
+            </p>
+            <small>星マークを押すと、お気に入りにまとめられます。</small>
+          </div>
+        )}
+      </section>
+      <FloatingAddButton
+        label="単語帳を追加"
+        disabled={creationDisabled}
+        onClick={() => setCreating(true)}
+      />
+      {creating && (
+        <Modal title="マイ単語帳を作成" onClose={() => setCreating(false)}>
+          <p className="text-sm text-slate-600">
+            {subject === "漢字" ? "その他" : subject}
+            用の単語帳名を入力してください。作成後、単語の追加とCSV取込が利用できます。
+          </p>
+          <input
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+            placeholder="例：夏休みの復習"
+            className="mt-4 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm"
+          />
+          <button
+            disabled={createRemote.isPending}
+            onClick={() => void createBook()}
+            className="mt-4 w-full rounded-xl bg-slate-800 py-3 text-sm font-bold text-white disabled:opacity-60"
+          >
+            {createRemote.isPending ? "保存しています…" : "作成する"}
+          </button>
+        </Modal>
+      )}
+      {selected && (
+        <BookDetail
+          book={selected}
+          subject={subject}
+          setBooks={setBooks}
+          onPractice={() => {
+            setSelected(null);
+            setPage("cards");
+          }}
+          onClose={() => setSelected(null)}
+        />
+      )}
+    </div>
+  );
 }
 
-function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) { return createPortal(<div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 grid place-items-end overflow-x-hidden bg-slate-950/70 p-3 sm:place-items-center sm:p-4"><motion.section initial={{ opacity:0, y:20 }} animate={{ opacity:1,y:0 }} className="modal-surface glass-card max-h-[calc(100svh-1.5rem)] w-full min-w-0 max-w-md overflow-x-hidden overflow-y-auto rounded-[28px] p-4 sm:max-h-[calc(100svh-2rem)] sm:p-5"><div className="flex min-w-0 items-center justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-bold">{title}</h2><button aria-label="閉じる" onClick={onClose} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/8"><X className="h-4 w-4" /></button></div>{children}</motion.section></div>, document.body); }
+function Modal({
+  title,
+  children,
+  onClose,
+}: {
+  title: string;
+  children: React.ReactNode;
+  onClose: () => void;
+}) {
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-50 grid place-items-end overflow-x-hidden bg-slate-950/70 p-3 sm:place-items-center sm:p-4"
+    >
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="modal-surface glass-card max-h-[calc(100svh-1.5rem)] w-full min-w-0 max-w-md overflow-x-hidden overflow-y-auto rounded-[28px] p-4 sm:max-h-[calc(100svh-2rem)] sm:p-5"
+      >
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <h2 className="min-w-0 truncate text-lg font-bold">{title}</h2>
+          <button
+            aria-label="閉じる"
+            onClick={onClose}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/8"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        {children}
+      </motion.section>
+    </div>,
+    document.body
+  );
+}
 
-export function BookDetail({ book, subject, setBooks, onPractice, onClose }: { book: Book; subject: Subject; setBooks: React.Dispatch<React.SetStateAction<Record<Subject, Book[]>>>; onPractice: () => void; onClose: () => void }) {
-  const [front,setFront]=useState(""); const [back,setBack]=useState(""); const [query,setQuery]=useState(""); const [editing,setEditing]=useState<number | null>(null);
-  const utils=trpc.useUtils(); const addWord=trpc.wordbooks.addWord.useMutation(); const updateWord=trpc.wordbooks.updateWord.useMutation(); const deleteWord=trpc.wordbooks.deleteWord.useMutation(); const deleteBook=trpc.wordbooks.delete.useMutation();
+export function BookDetail({
+  book,
+  subject,
+  setBooks,
+  onPractice,
+  onClose,
+}: {
+  book: Book;
+  subject: Subject;
+  setBooks: React.Dispatch<React.SetStateAction<Record<Subject, Book[]>>>;
+  onPractice: () => void;
+  onClose: () => void;
+}) {
+  const [front, setFront] = useState("");
+  const [back, setBack] = useState("");
+  const [query, setQuery] = useState("");
+  const [editing, setEditing] = useState<number | null>(null);
+  const utils = trpc.useUtils();
+  const addWord = trpc.wordbooks.addWord.useMutation();
+  const updateWord = trpc.wordbooks.updateWord.useMutation();
+  const deleteWord = trpc.wordbooks.deleteWord.useMutation();
+  const deleteBook = trpc.wordbooks.delete.useMutation();
   // 学習者用の単語帳画面は「自分の教材」だけを編集対象にする。
   // 管理教材は管理画面側でのみ編集するため、管理セッションが残っていても
   // 教室公開・全体公開の教材に編集UIを出さない。
   const editable = book.scope === "自分の教材" && book.canEdit !== false;
-  const refresh = async () => { await Promise.all([utils.wordbooks.list.invalidate(), utils.learning?.dashboard?.invalidate?.(), utils.learning?.review?.invalidate?.()]); };
-  const save = async () => { if (!front.trim() || !back.trim()) return toast.error("表面と裏面を入力してください。"); try { if(book.remoteId){ const current=editing===null?undefined:book.words[editing]; if(current?.id) await updateWord.mutateAsync({vocabularyWordId:current.id,front:front.trim(),back:back.trim()}); else await addWord.mutateAsync({wordbookId:book.remoteId,front:front.trim(),back:back.trim(),source:"manual"}); await refresh(); toast.success(editing===null?"単語を保存しました。":"単語を更新しました。"); }else{ setBooks(current => ({...current, [subject]: current[subject].map(item => { if(item.id!==book.id)return item; const words=saveStudyWord(item.words,{front:front.trim(),back:back.trim()},editing); return {...item,words,count:words.length}; })})); toast.success(editing===null?"単語を追加しました。":"単語を更新しました。"); } setFront("");setBack("");setEditing(null); } catch(error) { toast.error(error instanceof Error?error.message:"単語を保存できませんでした。"); } };
-  const edit=(word:Word,index:number)=>{setFront(word.front);setBack(word.back);setEditing(index);}; const remove=async(index:number)=>{try{const word=book.words[index];if(book.remoteId&&word?.id){await deleteWord.mutateAsync({vocabularyWordId:word.id});await refresh();}else setBooks(current=>({...current,[subject]:current[subject].map(item=>item.id===book.id?{...item,words:deleteStudyWord(item.words,index),count:Math.max(0,item.count-1)}:item)}));toast.success("単語を削除しました。");}catch(error){toast.error(error instanceof Error?error.message:"単語を削除できませんでした。");}}; const removeBook=async()=>{if(!book.remoteId || !editable) return; if(!window.confirm(`「${book.name}」を削除しますか？`)) return; try { await deleteBook.mutateAsync({ wordbookId: book.remoteId }); await refresh(); onClose(); toast.success("単語帳を削除しました。"); } catch(error) { toast.error(error instanceof Error ? error.message : "単語帳を削除できませんでした。"); }};
-  const filtered=searchStudyWords(book.words,query); const pending=addWord.isPending||updateWord.isPending||deleteWord.isPending||deleteBook.isPending;
-  return <Modal title={book.name} onClose={onClose}><p className="text-xs text-slate-400">{book.scope}・{book.words.length}語を表示</p>{!editable && <div className="mt-3 rounded-xl border border-violet-200/25 bg-violet-300/10 p-3 text-xs leading-5 text-violet-100">この単語帳は管理画面で作成された教室教材です。利用者は編集・単語追加・削除・CSV取込を行えません。練習・テスト用の教材として利用できます。</div>}<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="単語を検索" className="mt-3 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-2.5 text-sm"/><div className="mt-3 max-h-44 space-y-2 overflow-y-auto pr-1">{filtered.length ? filtered.map(({word,index})=><div key={`${word.id??word.front}-${index}`} className="flex items-center gap-2 rounded-xl bg-slate-950/30 px-3 py-2.5"><span className="min-w-0 flex-1 truncate text-sm font-semibold">{word.front}</span><span className="max-w-[35%] truncate text-sm text-slate-300">{word.back}</span>{subject === "英単語" && <button onClick={() => window.speechSynthesis?.speak(new SpeechSynthesisUtterance(word.front))} className="text-cyan-200"><Volume2 className="h-4 w-4" /></button>}{editable && <><button onClick={()=>edit(word,index)} disabled={pending} aria-label="単語を編集" className="text-violet-200 disabled:opacity-50"><Settings2 className="h-3.5 w-3.5" /></button><button onClick={()=>void remove(index)} disabled={pending} aria-label="単語を削除" className="text-red-200 disabled:opacity-50"><X className="h-3.5 w-3.5" /></button></>}</div>) : <p className="rounded-xl bg-white/5 p-3 text-xs text-slate-400">一致する単語がありません。</p>}</div>{editable && <><div className="mt-4 grid grid-cols-2 gap-2"><input value={front} onChange={e=>setFront(e.target.value)} placeholder={subject==="英単語"?"英単語":"漢字"} className="rounded-xl border border-white/12 bg-slate-950/35 px-3 py-2.5 text-sm"/><input value={back} onChange={e=>setBack(e.target.value)} placeholder={subject==="英単語"?"意味":"読み"} className="rounded-xl border border-white/12 bg-slate-950/35 px-3 py-2.5 text-sm"/></div><button disabled={pending} onClick={()=>void save()} className="mt-2 w-full rounded-xl border border-cyan-200/25 py-2.5 text-xs font-bold text-cyan-200 disabled:opacity-60">{pending?"保存しています…":editing===null?"単語を追加":"単語を更新"}</button>{editing!==null&&<button onClick={()=>{setEditing(null);setFront("");setBack("");}} className="mt-2 w-full text-xs text-slate-400">編集を取り消す</button>}{book.remoteId?<CsvWordImporter wordbookId={book.remoteId} onComplete={async()=>{await refresh();onClose();}}/>:<p className="mt-4 rounded-xl bg-white/5 p-3 text-xs leading-5 text-slate-400">CSV取込は、保存済みの単語帳で利用できます。</p>}</>}<button onClick={onPractice} className="mt-3 w-full rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950">この単語帳で練習する <ArrowRight className="inline h-4 w-4" /></button>{editable && <button onClick={() => void removeBook()} disabled={pending} className="mt-2 w-full rounded-xl border border-red-200/30 py-2.5 text-xs font-bold text-red-700 disabled:opacity-50">単語帳を削除</button>}</Modal>;
+  const refresh = async () => {
+    await Promise.all([
+      utils.wordbooks.list.invalidate(),
+      utils.learning?.dashboard?.invalidate?.(),
+      utils.learning?.review?.invalidate?.(),
+    ]);
+  };
+  const save = async () => {
+    if (!front.trim() || !back.trim())
+      return toast.error("表面と裏面を入力してください。");
+    try {
+      if (book.remoteId) {
+        const current = editing === null ? undefined : book.words[editing];
+        if (current?.id)
+          await updateWord.mutateAsync({
+            vocabularyWordId: current.id,
+            front: front.trim(),
+            back: back.trim(),
+          });
+        else
+          await addWord.mutateAsync({
+            wordbookId: book.remoteId,
+            front: front.trim(),
+            back: back.trim(),
+            source: "manual",
+          });
+        await refresh();
+        toast.success(
+          editing === null ? "単語を保存しました。" : "単語を更新しました。"
+        );
+      } else {
+        setBooks(current => ({
+          ...current,
+          [subject]: current[subject].map(item => {
+            if (item.id !== book.id) return item;
+            const words = saveStudyWord(
+              item.words,
+              { front: front.trim(), back: back.trim() },
+              editing
+            );
+            return { ...item, words, count: words.length };
+          }),
+        }));
+        toast.success(
+          editing === null ? "単語を追加しました。" : "単語を更新しました。"
+        );
+      }
+      setFront("");
+      setBack("");
+      setEditing(null);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "単語を保存できませんでした。"
+      );
+    }
+  };
+  const edit = (word: Word, index: number) => {
+    setFront(word.front);
+    setBack(word.back);
+    setEditing(index);
+  };
+  const remove = async (index: number) => {
+    try {
+      const word = book.words[index];
+      if (book.remoteId && word?.id) {
+        await deleteWord.mutateAsync({ vocabularyWordId: word.id });
+        await refresh();
+      } else
+        setBooks(current => ({
+          ...current,
+          [subject]: current[subject].map(item =>
+            item.id === book.id
+              ? {
+                  ...item,
+                  words: deleteStudyWord(item.words, index),
+                  count: Math.max(0, item.count - 1),
+                }
+              : item
+          ),
+        }));
+      toast.success("単語を削除しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "単語を削除できませんでした。"
+      );
+    }
+  };
+  const removeBook = async () => {
+    if (!book.remoteId || !editable) return;
+    if (!window.confirm(`「${book.name}」を削除しますか？`)) return;
+    try {
+      await deleteBook.mutateAsync({ wordbookId: book.remoteId });
+      await refresh();
+      onClose();
+      toast.success("単語帳を削除しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "単語帳を削除できませんでした。"
+      );
+    }
+  };
+  const filtered = searchStudyWords(book.words, query);
+  const pending =
+    addWord.isPending ||
+    updateWord.isPending ||
+    deleteWord.isPending ||
+    deleteBook.isPending;
+  return (
+    <Modal title={book.name} onClose={onClose}>
+      <p className="text-xs text-slate-400">
+        {book.scope}・{book.words.length}語を表示
+      </p>
+      {!editable && (
+        <div className="mt-3 rounded-xl border border-violet-200/25 bg-violet-300/10 p-3 text-xs leading-5 text-violet-100">
+          この単語帳は管理画面で作成された教室教材です。利用者は編集・単語追加・削除・CSV取込を行えません。練習・テスト用の教材として利用できます。
+        </div>
+      )}
+      <input
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+        placeholder="単語を検索"
+        className="mt-3 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-2.5 text-sm"
+      />
+      <div className="mt-3 max-h-44 space-y-2 overflow-y-auto pr-1">
+        {filtered.length ? (
+          filtered.map(({ word, index }) => (
+            <div
+              key={`${word.id ?? word.front}-${index}`}
+              className="flex items-center gap-2 rounded-xl bg-slate-950/30 px-3 py-2.5"
+            >
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                {word.front}
+              </span>
+              <span className="max-w-[35%] truncate text-sm text-slate-300">
+                {word.back}
+              </span>
+              {subject === "英単語" && (
+                <button
+                  onClick={() =>
+                    window.speechSynthesis?.speak(
+                      new SpeechSynthesisUtterance(word.front)
+                    )
+                  }
+                  className="text-cyan-200"
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+              )}
+              {editable && (
+                <>
+                  <button
+                    onClick={() => edit(word, index)}
+                    disabled={pending}
+                    aria-label="単語を編集"
+                    className="text-violet-200 disabled:opacity-50"
+                  >
+                    <Settings2 className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => void remove(index)}
+                    disabled={pending}
+                    aria-label="単語を削除"
+                    className="text-red-200 disabled:opacity-50"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </>
+              )}
+            </div>
+          ))
+        ) : (
+          <p className="rounded-xl bg-white/5 p-3 text-xs text-slate-400">
+            一致する単語がありません。
+          </p>
+        )}
+      </div>
+      {editable && (
+        <>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <input
+              value={front}
+              onChange={e => setFront(e.target.value)}
+              placeholder={subject === "英単語" ? "英単語" : "漢字"}
+              className="rounded-xl border border-white/12 bg-slate-950/35 px-3 py-2.5 text-sm"
+            />
+            <input
+              value={back}
+              onChange={e => setBack(e.target.value)}
+              placeholder={subject === "英単語" ? "意味" : "読み"}
+              className="rounded-xl border border-white/12 bg-slate-950/35 px-3 py-2.5 text-sm"
+            />
+          </div>
+          <button
+            disabled={pending}
+            onClick={() => void save()}
+            className="mt-2 w-full rounded-xl border border-cyan-200/25 py-2.5 text-xs font-bold text-cyan-200 disabled:opacity-60"
+          >
+            {pending
+              ? "保存しています…"
+              : editing === null
+                ? "単語を追加"
+                : "単語を更新"}
+          </button>
+          {editing !== null && (
+            <button
+              onClick={() => {
+                setEditing(null);
+                setFront("");
+                setBack("");
+              }}
+              className="mt-2 w-full text-xs text-slate-400"
+            >
+              編集を取り消す
+            </button>
+          )}
+          {book.remoteId ? (
+            <CsvWordImporter
+              wordbookId={book.remoteId}
+              onComplete={async () => {
+                await refresh();
+                onClose();
+              }}
+            />
+          ) : (
+            <p className="mt-4 rounded-xl bg-white/5 p-3 text-xs leading-5 text-slate-400">
+              CSV取込は、保存済みの単語帳で利用できます。
+            </p>
+          )}
+        </>
+      )}
+      <button
+        onClick={onPractice}
+        className="mt-3 w-full rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950"
+      >
+        この単語帳で練習する <ArrowRight className="inline h-4 w-4" />
+      </button>
+      {editable && (
+        <button
+          onClick={() => void removeBook()}
+          disabled={pending}
+          className="mt-2 w-full rounded-xl border border-red-200/30 py-2.5 text-xs font-bold text-red-700 disabled:opacity-50"
+        >
+          単語帳を削除
+        </button>
+      )}
+    </Modal>
+  );
 }
 
-export function KanjiCanvasTest({ word, index, total, onAdvance, onExit, isSaving }: { word: Word; index: number; total: number; onAdvance: (correct: boolean) => Promise<void>; onExit: () => void; isSaving: boolean }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null); const paths = useRef<{ x: number; y: number }[][]>([]); const activePath = useRef<{ x: number; y: number }[] | null>(null); const [checked,setChecked]=useState(false); const [,render]=useState(0);
-  const point = (event: React.PointerEvent<HTMLCanvasElement>) => { const rect=event.currentTarget.getBoundingClientRect(); return {x:(event.clientX-rect.left)*(event.currentTarget.width/rect.width),y:(event.clientY-rect.top)*(event.currentTarget.height/rect.height)}; };
-  const redraw = () => { const canvas=canvasRef.current; if(!canvas)return; const context=canvas.getContext("2d");if(!context)return;context.clearRect(0,0,canvas.width,canvas.height);context.strokeStyle="#092344";context.lineWidth=7;context.lineCap="round";context.lineJoin="round";paths.current.forEach(path=>{context.beginPath();path.forEach((item,i)=>i?context.lineTo(item.x,item.y):context.moveTo(item.x,item.y));context.stroke();}); };
-  const start=(event:React.PointerEvent<HTMLCanvasElement>)=>{event.currentTarget.setPointerCapture(event.pointerId);activePath.current=[point(event)];paths.current.push(activePath.current);redraw();};
-  const move=(event:React.PointerEvent<HTMLCanvasElement>)=>{if(!activePath.current)return;activePath.current.push(point(event));redraw();};
-  const finish=()=>{if(activePath.current?.length===1){activePath.current.push({...activePath.current[0],x:activePath.current[0].x+1});redraw();}activePath.current=null;render(value=>value+1);};
-  const undo=()=>{paths.current.pop();redraw();render(value=>value+1);}; const clear=()=>{paths.current=[];redraw();render(value=>value+1);};
-  return <div className="px-4 pb-28 pt-5"><div className="mb-4 flex items-center justify-between"><div><p className="eyebrow">kanji test · {index+1} / {total}</p><p className="mt-1 text-sm text-slate-300">読みから漢字を書いて回答</p></div><button onClick={onExit} disabled={isSaving} className="text-xs text-slate-400 disabled:opacity-50">終了する</button></div><section className="glass-card rounded-[30px] p-5"><p className="text-xs text-slate-400">次の読みの漢字を書いてください</p><h1 className="mt-6 text-center text-4xl font-extrabold tracking-[.2em]">{word.back}</h1><div className="mt-7 overflow-hidden rounded-2xl bg-white p-2"><canvas ref={canvasRef} width={620} height={330} onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} className="h-52 w-full touch-none select-none rounded-xl bg-[linear-gradient(rgba(56,106,156,.13)_1px,transparent_1px),linear-gradient(90deg,rgba(56,106,156,.13)_1px,transparent_1px)] bg-[size:32px_32px]" aria-label="漢字を書いて回答するキャンバス" /></div><div className="mt-3 grid grid-cols-2 gap-2"><button onClick={undo} disabled={isSaving} className="rounded-xl border border-white/14 py-2.5 text-xs font-bold text-slate-200 disabled:opacity-50"><RotateCcw className="mr-1 inline h-3.5 w-3.5" />一画前に戻る</button><button onClick={clear} disabled={isSaving} className="rounded-xl border border-white/14 py-2.5 text-xs font-bold text-slate-200 disabled:opacity-50">全消去</button></div>{!checked?<button onClick={()=>setChecked(true)} disabled={isSaving} className="mt-3 w-full rounded-xl bg-cyan-300 py-3.5 text-sm font-bold text-slate-950 disabled:opacity-60">答えを確認する</button>:<div className="mt-4 rounded-2xl bg-cyan-300/10 p-3"><p className="text-xs text-cyan-100">正解の漢字</p><p className="mt-1 text-2xl font-extrabold text-white">{word.front}</p><div className="mt-3 grid grid-cols-2 gap-2"><button onClick={()=>void onAdvance(false)} disabled={isSaving} className="rounded-xl border border-violet-200/25 py-2.5 text-xs font-bold text-violet-100 disabled:opacity-50">{isSaving?"保存中…":"書き直す"}</button><button onClick={()=>void onAdvance(true)} disabled={isSaving} className="rounded-xl bg-cyan-300 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-60">{isSaving?"保存中…":"次の問題"}</button></div></div>}</section></div>;
+export function KanjiCanvasTest({
+  word,
+  index,
+  total,
+  onAdvance,
+  onExit,
+  isSaving,
+}: {
+  word: Word;
+  index: number;
+  total: number;
+  onAdvance: (correct: boolean) => Promise<void>;
+  onExit: () => void;
+  isSaving: boolean;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const paths = useRef<{ x: number; y: number }[][]>([]);
+  const activePath = useRef<{ x: number; y: number }[] | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [, render] = useState(0);
+  const point = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * (event.currentTarget.width / rect.width),
+      y:
+        (event.clientY - rect.top) * (event.currentTarget.height / rect.height),
+    };
+  };
+  const redraw = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.strokeStyle = "#092344";
+    context.lineWidth = 7;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    paths.current.forEach(path => {
+      context.beginPath();
+      path.forEach((item, i) =>
+        i ? context.lineTo(item.x, item.y) : context.moveTo(item.x, item.y)
+      );
+      context.stroke();
+    });
+  };
+  const start = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    activePath.current = [point(event)];
+    paths.current.push(activePath.current);
+    redraw();
+  };
+  const move = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!activePath.current) return;
+    activePath.current.push(point(event));
+    redraw();
+  };
+  const finish = () => {
+    if (activePath.current?.length === 1) {
+      activePath.current.push({
+        ...activePath.current[0],
+        x: activePath.current[0].x + 1,
+      });
+      redraw();
+    }
+    activePath.current = null;
+    render(value => value + 1);
+  };
+  const undo = () => {
+    paths.current.pop();
+    redraw();
+    render(value => value + 1);
+  };
+  const clear = () => {
+    paths.current = [];
+    redraw();
+    render(value => value + 1);
+  };
+  return (
+    <div className="px-4 pb-28 pt-5">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <p className="eyebrow">
+            kanji test · {index + 1} / {total}
+          </p>
+          <p className="mt-1 text-sm text-slate-300">
+            読みから漢字を書いて回答
+          </p>
+        </div>
+        <button
+          onClick={onExit}
+          disabled={isSaving}
+          className="text-xs text-slate-400 disabled:opacity-50"
+        >
+          終了する
+        </button>
+      </div>
+      <section className="glass-card rounded-[30px] p-5">
+        <p className="text-xs text-slate-400">次の読みの漢字を書いてください</p>
+        <h1 className="mt-6 text-center text-4xl font-extrabold tracking-[.2em]">
+          {word.back}
+        </h1>
+        <div className="mt-7 overflow-hidden rounded-2xl bg-white p-2">
+          <canvas
+            ref={canvasRef}
+            width={620}
+            height={330}
+            onPointerDown={start}
+            onPointerMove={move}
+            onPointerUp={finish}
+            onPointerCancel={finish}
+            className="h-52 w-full touch-none select-none rounded-xl bg-[linear-gradient(rgba(56,106,156,.13)_1px,transparent_1px),linear-gradient(90deg,rgba(56,106,156,.13)_1px,transparent_1px)] bg-[size:32px_32px]"
+            aria-label="漢字を書いて回答するキャンバス"
+          />
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            onClick={undo}
+            disabled={isSaving}
+            className="rounded-xl border border-white/14 py-2.5 text-xs font-bold text-slate-200 disabled:opacity-50"
+          >
+            <RotateCcw className="mr-1 inline h-3.5 w-3.5" />
+            一画前に戻る
+          </button>
+          <button
+            onClick={clear}
+            disabled={isSaving}
+            className="rounded-xl border border-white/14 py-2.5 text-xs font-bold text-slate-200 disabled:opacity-50"
+          >
+            全消去
+          </button>
+        </div>
+        {!checked ? (
+          <button
+            onClick={() => setChecked(true)}
+            disabled={isSaving}
+            className="mt-3 w-full rounded-xl bg-cyan-300 py-3.5 text-sm font-bold text-slate-950 disabled:opacity-60"
+          >
+            答えを確認する
+          </button>
+        ) : (
+          <div className="mt-4 rounded-2xl bg-cyan-300/10 p-3">
+            <p className="text-xs text-cyan-100">正解の漢字</p>
+            <p className="mt-1 text-2xl font-extrabold text-white">
+              {word.front}
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                onClick={() => void onAdvance(false)}
+                disabled={isSaving}
+                className="rounded-xl border border-violet-200/25 py-2.5 text-xs font-bold text-violet-100 disabled:opacity-50"
+              >
+                {isSaving ? "保存中…" : "書き直す"}
+              </button>
+              <button
+                onClick={() => void onAdvance(true)}
+                disabled={isSaving}
+                className="rounded-xl bg-cyan-300 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-60"
+              >
+                {isSaving ? "保存中…" : "次の問題"}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
 }
 
 export function CardsView({ books }: { books: Record<Subject, Book[]> }) {
-  const [mode, setMode] = useState<"choose"|"practice"|"test"|"result">("choose"); const [subject,setSubject]=useState<Subject>("英単語"); const [index,setIndex]=useState(0); const [flipped,setFlipped]=useState(false); const [result,setResult]=useState({known:0,review:0}); const [answer,setAnswer]=useState(""); const [isSaving,setIsSaving]=useState(false); const savingRef=useRef(false);
-  const recordAnswer=trpc.learning.recordAnswer.useMutation();
-  const words=useMemo(() => books[subject].flatMap(book=>book.words).slice(0,5),[books,subject]); const word=words[index] ?? {front:"準備中",back:"単語帳に単語を追加してください"};
-  const choose = (next: "practice"|"test") => { if(!words.length) return toast.error("先に単語帳へ単語を追加してください。"); setMode(next); setIndex(0);setFlipped(false);setResult({known:0,review:0});setAnswer(""); };
-  const advance = async (known:boolean) => { if(savingRef.current)return; savingRef.current=true;setIsSaving(true);const recordMode=mode==="practice"?"practice":"test";try{const updated=await saveAnswerAndGetProgress(()=>recordAnswer.mutateAsync({mode:recordMode,isCorrect:known}),index,words.length,known,result.known,result.review);setResult({known:updated.known,review:updated.review});if(updated.completed){setMode("result");toast.success("学習記録を保存しました。");}else{setIndex(updated.nextIndex);setFlipped(false);setAnswer("");}}catch(error){toast.error(error instanceof Error?error.message:"回答記録を保存できませんでした。通信状況を確認して再試行してください。");}finally{savingRef.current=false;setIsSaving(false);}};
-  if(mode==="choose") return <div className="space-y-4 px-4 pb-28 pt-5"><section className="glass-card rounded-[26px] p-5"><p className="eyebrow">recall station</p><h1 className="mt-1 text-2xl font-extrabold tracking-[-.05em]">単語カード</h1><p className="mt-2 text-xs leading-5 text-slate-400">カードをめくり、覚えた感覚を記録します。テストは回答後に結果を表示します。</p><div className="mt-5 grid grid-cols-2 rounded-xl bg-slate-950/35 p-1">{(["英単語","漢字"] as Subject[]).map(item=><button key={item} onClick={()=>setSubject(item)} className={`rounded-lg py-2.5 text-sm font-bold ${item===subject?"bg-white text-slate-950":"text-slate-400"}`}>{item === "漢字" ? "その他" : item}</button>)}</div></section><section className="glass-card rounded-[26px] p-4"><p className="text-sm font-bold">今日のおすすめ学習</p><p className="mt-1 text-xs text-slate-400">教室の公開教材から {subject === "漢字" ? "その他" : subject} を出題します。</p><div className="mt-4 grid grid-cols-2 gap-2"><button onClick={()=>choose("practice")} className="rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950">練習 <BookOpen className="ml-1 inline h-4 w-4" /></button><button onClick={()=>choose("test")} className="rounded-xl border border-white/15 py-3 text-sm font-bold text-white hover:bg-white/8">テスト <Target className="ml-1 inline h-4 w-4" /></button></div></section><section className="rounded-[26px] border border-dashed border-white/16 bg-white/[.025] p-4"><p className="text-sm font-bold">カードセットを作成</p><p className="mt-1 text-xs leading-5 text-slate-400">単語帳の範囲を指定し、用途ごとに自分だけのカードセットを作成できます。</p><button onClick={()=>toast.info("カードセット作成は、単語帳の編集画面から順次利用できます。")} className="mt-3 text-xs font-bold text-violet-200">セットを追加 <Plus className="inline h-3.5 w-3.5" /></button></section></div>;
-  if(mode==="result") return <div className="px-4 pb-28 pt-8"><section className="glass-card rounded-[30px] p-6 text-center"><div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-amber-300/13 text-amber-200"><Trophy className="h-8 w-8" /></div><p className="eyebrow mt-5">session complete</p><h1 className="mt-2 text-2xl font-extrabold">学習を記録しました</h1><p className="mt-3 text-sm text-slate-300">覚えた：<b className="text-cyan-200">{result.known}</b>　復習：<b className="text-violet-200">{result.review}</b></p><div className="mt-6 grid grid-cols-2 gap-2"><button onClick={()=>setMode("choose")} className="rounded-xl border border-white/15 py-3 text-sm font-bold">一覧へ戻る</button><button onClick={()=>choose("practice")} className="rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950">もう一度練習</button></div></section></div>;
-  if(mode==="test" && subject === "漢字") return <KanjiCanvasTest word={word} index={index} total={words.length} onAdvance={advance} onExit={()=>setMode("choose")} isSaving={isSaving}/>;
-  if(mode==="test") return <div className="px-4 pb-28 pt-5"><div className="mb-4 flex items-center justify-between"><p className="eyebrow">test · {index+1} / {words.length}</p><button onClick={()=>setMode("choose")} disabled={isSaving} className="text-xs text-slate-400 disabled:opacity-50">終了する</button></div><section className="glass-card rounded-[30px] p-5"><p className="text-xs text-slate-400">次の語の意味を入力してください</p><h1 className="mt-8 text-center text-4xl font-extrabold tracking-[-.04em]">{word.front}</h1><input value={answer} disabled={isSaving} onChange={e=>setAnswer(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!isSaving)void advance(answer.trim()===word.back)}} placeholder="回答を入力" className="mt-10 w-full rounded-2xl border border-white/14 bg-slate-950/35 px-4 py-4 text-center text-lg disabled:opacity-60"/><button onClick={()=>void advance(answer.trim()===word.back)} disabled={isSaving} className="mt-3 w-full rounded-xl bg-cyan-300 py-3.5 text-sm font-bold text-slate-950 disabled:opacity-60">{isSaving?"記録を保存しています…":"答えを確認する"}</button><p className="mt-3 text-center text-[11px] text-slate-500">正解：{word.back}　（学習用の即時確認）</p></section></div>;
-  return <div className="px-4 pb-28 pt-5"><div className="mb-4 flex items-center justify-between"><div><p className="eyebrow">practice · {index+1} / {words.length}</p><p className="mt-1 text-sm text-slate-300">タップで裏面を表示・左右へスワイプして回答</p></div><button onClick={()=>setMode("choose")} disabled={isSaving} className="text-xs text-slate-400 disabled:opacity-50">終了する</button></div><div className="relative mx-auto h-[370px] max-w-md"><div className="absolute inset-x-6 top-5 h-[340px] rounded-[28px] bg-white/15"/><div className="absolute inset-x-3 top-2 h-[345px] rounded-[28px] bg-white/35"/><motion.button whileTap={{scale:.985}} drag={isSaving?false:"x"} dragConstraints={{ left: 0, right: 0 }} dragElastic={.18} onDragEnd={(_, info) => { if(isSaving)return; const outcome=getSwipeOutcome(info.offset.x); if(outcome==="known")void advance(true);if(outcome==="review")void advance(false); }} onClick={()=>!isSaving&&setFlipped(!flipped)} className="absolute inset-x-0 top-0 flex h-[350px] w-full flex-col justify-between rounded-[28px] bg-[#fbfcff] p-6 text-left text-slate-950 shadow-[0_24px_48px_rgba(0,0,0,.3)] disabled:cursor-wait"><div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-slate-400"><span>{subject}</span><span>{flipped?"answer":"question"}</span></div><div className="text-center"><motion.p key={flipped?"back":"front"} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} className="text-4xl font-extrabold tracking-[-.05em]">{flipped?word.back:word.front}</motion.p>{flipped && subject==="英単語" && <button onClick={(e)=>{e.stopPropagation();window.speechSynthesis?.speak(new SpeechSynthesisUtterance(word.front))}} className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-cyan-700"><Volume2 className="h-4 w-4" />発音を聞く</button>}</div><p className="text-center text-xs text-slate-400">{isSaving?"記録を保存しています…":`カードをタップして${flipped?"表面へ":"裏返す"}`}</p></motion.button></div><div className="mx-auto mt-3 grid max-w-md grid-cols-2 gap-3"><button onClick={()=>void advance(false)} disabled={isSaving} className="rounded-xl border border-violet-200/25 bg-violet-400/10 py-3.5 text-sm font-bold text-violet-100 active:scale-[.97] disabled:opacity-50"><RotateCcw className="mr-1 inline h-4 w-4" />まだ覚えていない</button><button onClick={()=>void advance(true)} disabled={isSaving} className="rounded-xl bg-cyan-300 py-3.5 text-sm font-bold text-slate-950 active:scale-[.97] disabled:opacity-60"><Check className="mr-1 inline h-4 w-4" />覚えた</button></div></div>;
+  const [mode, setMode] = useState<"choose" | "practice" | "test" | "result">(
+    "choose"
+  );
+  const [subject, setSubject] = useState<Subject>("英単語");
+  const [index, setIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [result, setResult] = useState({ known: 0, review: 0 });
+  const [answer, setAnswer] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
+  const recordAnswer = trpc.learning.recordAnswer.useMutation();
+  const words = useMemo(
+    () => books[subject].flatMap(book => book.words).slice(0, 5),
+    [books, subject]
+  );
+  const word = words[index] ?? {
+    front: "準備中",
+    back: "単語帳に単語を追加してください",
+  };
+  const choose = (next: "practice" | "test") => {
+    if (!words.length)
+      return toast.error("先に単語帳へ単語を追加してください。");
+    setMode(next);
+    setIndex(0);
+    setFlipped(false);
+    setResult({ known: 0, review: 0 });
+    setAnswer("");
+  };
+  const advance = async (known: boolean) => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setIsSaving(true);
+    const recordMode = mode === "practice" ? "practice" : "test";
+    try {
+      const updated = await saveAnswerAndGetProgress(
+        () => recordAnswer.mutateAsync({ mode: recordMode, isCorrect: known }),
+        index,
+        words.length,
+        known,
+        result.known,
+        result.review
+      );
+      setResult({ known: updated.known, review: updated.review });
+      if (updated.completed) {
+        setMode("result");
+        toast.success("学習記録を保存しました。");
+      } else {
+        setIndex(updated.nextIndex);
+        setFlipped(false);
+        setAnswer("");
+      }
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "回答記録を保存できませんでした。通信状況を確認して再試行してください。"
+      );
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
+    }
+  };
+  if (mode === "choose")
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        <section className="glass-card rounded-[26px] p-5">
+          <p className="eyebrow">recall station</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-[-.05em]">
+            単語カード
+          </h1>
+          <p className="mt-2 text-xs leading-5 text-slate-400">
+            カードをめくり、覚えた感覚を記録します。テストは回答後に結果を表示します。
+          </p>
+          <div className="mt-5 grid grid-cols-2 rounded-xl bg-slate-950/35 p-1">
+            {(["英単語", "漢字"] as Subject[]).map(item => (
+              <button
+                key={item}
+                onClick={() => setSubject(item)}
+                className={`rounded-lg py-2.5 text-sm font-bold ${item === subject ? "bg-white text-slate-950" : "text-slate-400"}`}
+              >
+                {item === "漢字" ? "その他" : item}
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="glass-card rounded-[26px] p-4">
+          <p className="text-sm font-bold">今日のおすすめ学習</p>
+          <p className="mt-1 text-xs text-slate-400">
+            教室の公開教材から {subject === "漢字" ? "その他" : subject}{" "}
+            を出題します。
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button
+              onClick={() => choose("practice")}
+              className="rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950"
+            >
+              練習 <BookOpen className="ml-1 inline h-4 w-4" />
+            </button>
+            <button
+              onClick={() => choose("test")}
+              className="rounded-xl border border-white/15 py-3 text-sm font-bold text-white hover:bg-white/8"
+            >
+              テスト <Target className="ml-1 inline h-4 w-4" />
+            </button>
+          </div>
+        </section>
+        <section className="rounded-[26px] border border-dashed border-white/16 bg-white/[.025] p-4">
+          <p className="text-sm font-bold">カードセットを作成</p>
+          <p className="mt-1 text-xs leading-5 text-slate-400">
+            単語帳の範囲を指定し、用途ごとに自分だけのカードセットを作成できます。
+          </p>
+          <button
+            onClick={() =>
+              toast.info(
+                "カードセット作成は、単語帳の編集画面から順次利用できます。"
+              )
+            }
+            className="mt-3 text-xs font-bold text-violet-200"
+          >
+            セットを追加 <Plus className="inline h-3.5 w-3.5" />
+          </button>
+        </section>
+      </div>
+    );
+  if (mode === "result")
+    return (
+      <div className="px-4 pb-28 pt-8">
+        <section className="glass-card rounded-[30px] p-6 text-center">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-amber-300/13 text-amber-200">
+            <Trophy className="h-8 w-8" />
+          </div>
+          <p className="eyebrow mt-5">session complete</p>
+          <h1 className="mt-2 text-2xl font-extrabold">学習を記録しました</h1>
+          <p className="mt-3 text-sm text-slate-300">
+            覚えた：<b className="text-cyan-200">{result.known}</b>　復習：
+            <b className="text-violet-200">{result.review}</b>
+          </p>
+          <div className="mt-6 grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setMode("choose")}
+              className="rounded-xl border border-white/15 py-3 text-sm font-bold"
+            >
+              一覧へ戻る
+            </button>
+            <button
+              onClick={() => choose("practice")}
+              className="rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950"
+            >
+              もう一度練習
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  if (mode === "test" && subject === "漢字")
+    return (
+      <KanjiCanvasTest
+        word={word}
+        index={index}
+        total={words.length}
+        onAdvance={advance}
+        onExit={() => setMode("choose")}
+        isSaving={isSaving}
+      />
+    );
+  if (mode === "test")
+    return (
+      <div className="px-4 pb-28 pt-5">
+        <div className="mb-4 flex items-center justify-between">
+          <p className="eyebrow">
+            test · {index + 1} / {words.length}
+          </p>
+          <button
+            onClick={() => setMode("choose")}
+            disabled={isSaving}
+            className="text-xs text-slate-400 disabled:opacity-50"
+          >
+            終了する
+          </button>
+        </div>
+        <section className="glass-card rounded-[30px] p-5">
+          <p className="text-xs text-slate-400">
+            次の語の意味を入力してください
+          </p>
+          <h1 className="mt-8 text-center text-4xl font-extrabold tracking-[-.04em]">
+            {word.front}
+          </h1>
+          <input
+            value={answer}
+            disabled={isSaving}
+            onChange={e => setAnswer(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === "Enter" && !isSaving)
+                void advance(answer.trim() === word.back);
+            }}
+            placeholder="回答を入力"
+            className="mt-10 w-full rounded-2xl border border-white/14 bg-slate-950/35 px-4 py-4 text-center text-lg disabled:opacity-60"
+          />
+          <button
+            onClick={() => void advance(answer.trim() === word.back)}
+            disabled={isSaving}
+            className="mt-3 w-full rounded-xl bg-cyan-300 py-3.5 text-sm font-bold text-slate-950 disabled:opacity-60"
+          >
+            {isSaving ? "記録を保存しています…" : "答えを確認する"}
+          </button>
+          <p className="mt-3 text-center text-[11px] text-slate-500">
+            正解：{word.back}　（学習用の即時確認）
+          </p>
+        </section>
+      </div>
+    );
+  return (
+    <div className="px-4 pb-28 pt-5">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <p className="eyebrow">
+            practice · {index + 1} / {words.length}
+          </p>
+          <p className="mt-1 text-sm text-slate-300">
+            タップで裏面を表示・左右へスワイプして回答
+          </p>
+        </div>
+        <button
+          onClick={() => setMode("choose")}
+          disabled={isSaving}
+          className="text-xs text-slate-400 disabled:opacity-50"
+        >
+          終了する
+        </button>
+      </div>
+      <div className="relative mx-auto h-[370px] max-w-md">
+        <div className="absolute inset-x-6 top-5 h-[340px] rounded-[28px] bg-white/15" />
+        <div className="absolute inset-x-3 top-2 h-[345px] rounded-[28px] bg-white/35" />
+        <motion.button
+          whileTap={{ scale: 0.985 }}
+          drag={isSaving ? false : "x"}
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.18}
+          onDragEnd={(_, info) => {
+            if (isSaving) return;
+            const outcome = getSwipeOutcome(info.offset.x);
+            if (outcome === "known") void advance(true);
+            if (outcome === "review") void advance(false);
+          }}
+          onClick={() => !isSaving && setFlipped(!flipped)}
+          className="absolute inset-x-0 top-0 flex h-[350px] w-full flex-col justify-between rounded-[28px] bg-[#fbfcff] p-6 text-left text-slate-950 shadow-[0_24px_48px_rgba(0,0,0,.3)] disabled:cursor-wait"
+        >
+          <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            <span>{subject}</span>
+            <span>{flipped ? "answer" : "question"}</span>
+          </div>
+          <div className="text-center">
+            <motion.p
+              key={flipped ? "back" : "front"}
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-4xl font-extrabold tracking-[-.05em]"
+            >
+              {flipped ? word.back : word.front}
+            </motion.p>
+            {flipped && subject === "英単語" && (
+              <button
+                onClick={e => {
+                  e.stopPropagation();
+                  window.speechSynthesis?.speak(
+                    new SpeechSynthesisUtterance(word.front)
+                  );
+                }}
+                className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-cyan-700"
+              >
+                <Volume2 className="h-4 w-4" />
+                発音を聞く
+              </button>
+            )}
+          </div>
+          <p className="text-center text-xs text-slate-400">
+            {isSaving
+              ? "記録を保存しています…"
+              : `カードをタップして${flipped ? "表面へ" : "裏返す"}`}
+          </p>
+        </motion.button>
+      </div>
+      <div className="mx-auto mt-3 grid max-w-md grid-cols-2 gap-3">
+        <button
+          onClick={() => void advance(false)}
+          disabled={isSaving}
+          className="rounded-xl border border-violet-200/25 bg-violet-400/10 py-3.5 text-sm font-bold text-violet-100 active:scale-[.97] disabled:opacity-50"
+        >
+          <RotateCcw className="mr-1 inline h-4 w-4" />
+          まだ覚えていない
+        </button>
+        <button
+          onClick={() => void advance(true)}
+          disabled={isSaving}
+          className="rounded-xl bg-cyan-300 py-3.5 text-sm font-bold text-slate-950 active:scale-[.97] disabled:opacity-60"
+        >
+          <Check className="mr-1 inline h-4 w-4" />
+          覚えた
+        </button>
+      </div>
+    </div>
+  );
 }
 
-function AdminView() { const [tab,setTab]=useState("教室"); const tabs=["教室","利用者","単語帳","おすすめテスト","お知らせ","カレンダー"]; return <div className="space-y-4 px-4 pb-28 pt-5"><section className="glass-card rounded-[26px] p-5"><p className="eyebrow">classroom control</p><h1 className="mt-1 text-2xl font-extrabold tracking-[-.05em]">管理画面</h1><p className="mt-2 text-xs leading-5 text-slate-400">対象教室に配信する教材・予定・お知らせをまとめて管理します。</p></section><div className="flex gap-2 overflow-x-auto pb-1">{tabs.map(item=><button key={item} onClick={()=>setTab(item)} className={`shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition ${tab===item?"bg-cyan-300 text-slate-950":"border border-white/12 bg-white/5 text-slate-300"}`}>{item}</button>)}</div><section className="glass-card rounded-[26px] p-4"><div className="flex items-start justify-between"><div><p className="text-sm font-bold">{tab}</p><p className="mt-1 text-xs text-slate-400">STAR-2026 · 自教室の管理対象</p></div><button onClick={()=>toast.success(`${tab}の作成フォームを開きました。`)} className="rounded-xl bg-cyan-300 px-3 py-2 text-xs font-bold text-slate-950"><Plus className="mr-1 inline h-3.5 w-3.5" />追加</button></div><div className="mt-5 rounded-2xl bg-slate-950/30 p-4"><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-300/12 text-violet-100"><ShieldCheck className="h-5 w-5" /></div><div><p className="text-sm font-bold">対象教室を確認</p><p className="mt-1 text-xs text-slate-400">教材・お知らせ・イベントは対象教室を指定して配信します。</p></div></div><div className="mt-4 grid grid-cols-2 gap-2">{[["現在配信中","03件"],["下書き","01件"]].map(([label,value])=><div key={label} className="rounded-xl bg-white/5 p-3"><p className="text-[10px] text-slate-400">{label}</p><p className="mt-1 text-lg font-bold">{value}</p></div>)}</div></div><button onClick={()=>toast.info("先生は担当教室だけを対象に管理できます。全体管理者はすべての教室または個別の教室を選択できます。")} className="mt-4 text-xs font-bold text-cyan-200">権限の説明を見る <ArrowRight className="inline h-3.5 w-3.5" /></button></section><section className="rounded-[24px] border border-dashed border-white/16 bg-white/[.025] p-4"><p className="text-sm font-bold">モンスター管理</p><p className="mt-1 text-xs leading-5 text-slate-400">成長段階ごとの画像は外部ストレージに登録し、URLとメタデータのみを保存します。</p><button onClick={()=>toast.info("画像登録はストレージ連携の設定後に有効になります。")} className="mt-3 text-xs font-bold text-violet-200">画像を管理 <ArrowRight className="inline h-3.5 w-3.5" /></button></section></div> }
-
+function AdminView() {
+  const [tab, setTab] = useState("教室");
+  const tabs = [
+    "教室",
+    "利用者",
+    "単語帳",
+    "おすすめテスト",
+    "お知らせ",
+    "カレンダー",
+  ];
+  return (
+    <div className="space-y-4 px-4 pb-28 pt-5">
+      <section className="glass-card rounded-[26px] p-5">
+        <p className="eyebrow">classroom control</p>
+        <h1 className="mt-1 text-2xl font-extrabold tracking-[-.05em]">
+          管理画面
+        </h1>
+        <p className="mt-2 text-xs leading-5 text-slate-400">
+          対象教室に配信する教材・予定・お知らせをまとめて管理します。
+        </p>
+      </section>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {tabs.map(item => (
+          <button
+            key={item}
+            onClick={() => setTab(item)}
+            className={`shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition ${tab === item ? "bg-cyan-300 text-slate-950" : "border border-white/12 bg-white/5 text-slate-300"}`}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+      <section className="glass-card rounded-[26px] p-4">
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-sm font-bold">{tab}</p>
+            <p className="mt-1 text-xs text-slate-400">
+              STAR-2026 · 自教室の管理対象
+            </p>
+          </div>
+          <button
+            onClick={() => toast.success(`${tab}の作成フォームを開きました。`)}
+            className="rounded-xl bg-cyan-300 px-3 py-2 text-xs font-bold text-slate-950"
+          >
+            <Plus className="mr-1 inline h-3.5 w-3.5" />
+            追加
+          </button>
+        </div>
+        <div className="mt-5 rounded-2xl bg-slate-950/30 p-4">
+          <div className="flex items-center gap-3">
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-300/12 text-violet-100">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold">対象教室を確認</p>
+              <p className="mt-1 text-xs text-slate-400">
+                教材・お知らせ・イベントは対象教室を指定して配信します。
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {[
+              ["現在配信中", "03件"],
+              ["下書き", "01件"],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl bg-white/5 p-3">
+                <p className="text-[10px] text-slate-400">{label}</p>
+                <p className="mt-1 text-lg font-bold">{value}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <button
+          onClick={() =>
+            toast.info(
+              "先生は担当教室だけを対象に管理できます。全体管理者はすべての教室または個別の教室を選択できます。"
+            )
+          }
+          className="mt-4 text-xs font-bold text-cyan-200"
+        >
+          権限の説明を見る <ArrowRight className="inline h-3.5 w-3.5" />
+        </button>
+      </section>
+      <section className="rounded-[24px] border border-dashed border-white/16 bg-white/[.025] p-4">
+        <p className="text-sm font-bold">モンスター管理</p>
+        <p className="mt-1 text-xs leading-5 text-slate-400">
+          成長段階ごとの画像は外部ストレージに登録し、URLとメタデータのみを保存します。
+        </p>
+        <button
+          onClick={() =>
+            toast.info("画像登録はストレージ連携の設定後に有効になります。")
+          }
+          className="mt-3 text-xs font-bold text-violet-200"
+        >
+          画像を管理 <ArrowRight className="inline h-3.5 w-3.5" />
+        </button>
+      </section>
+    </div>
+  );
+}
 
 function ManagementInsights() {
-  const insights=trpc.management.insights.useQuery(undefined,{retry:false,staleTime:30_000});
-  if(insights.isLoading)return <section className="glass-card rounded-[24px] p-4"><p className="text-xs text-slate-400">学習・管理記録を集計しています…</p></section>;
-  if(insights.isError||!insights.data)return <section className="rounded-[24px] border border-red-200/20 bg-red-400/5 p-4" role="alert"><p className="text-sm font-bold text-red-100">教室の記録を取得できませんでした</p><p className="mt-1 text-xs leading-5 text-slate-300">{insights.error?.message??"通信状況または管理権限を確認して、もう一度お試しください。"}</p><button onClick={()=>void insights.refetch()} disabled={insights.isFetching} className="mt-3 rounded-xl border border-red-200/30 px-3 py-2 text-xs font-bold text-red-100 disabled:opacity-60">{insights.isFetching?"再取得しています…":"再試行"}</button></section>;
-  const data=insights.data; const focusMinutes=Math.floor(data.totalFocusSeconds/60);
-  return <section className="glass-card rounded-[26px] p-4"><div className="flex items-center justify-between"><div><p className="eyebrow">record observatory</p><h2 className="mt-1 text-lg font-bold">教室の記録</h2></div><span className="rounded-full bg-cyan-300/10 px-2.5 py-1 text-[10px] font-bold text-cyan-100">実データ</span></div><div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{[["利用者",`${data.memberCount}人`],["学習時間",`${focusMinutes}分`],["正答率",`${data.retention}%`],["回答数",`${data.answers}問`]].map(([label,value])=><div key={label} className="rounded-2xl bg-slate-950/30 p-3"><p className="text-[10px] text-slate-400">{label}</p><p className="mt-1 text-lg font-bold">{value}</p></div>)}</div><div className="mt-4"><p className="text-xs font-bold text-slate-200">最近の操作・学習記録</p><div className="mt-2 max-h-44 space-y-2 overflow-y-auto pr-1">{data.recentActivities.length?data.recentActivities.map(item=><div key={item.id} className="rounded-xl bg-white/[.035] px-3 py-2"><p className="text-xs font-semibold text-slate-100">{item.action}</p><p className="mt-1 text-[10px] text-slate-400">{item.classroomName}・{item.actorName} {item.details?`・${item.details}`:""}</p></div>):<p className="rounded-xl bg-white/[.035] p-3 text-xs text-slate-400">まだ記録がありません。教室作成、PIN参加、集中完了などの操作がここに残ります。</p>}</div></div></section>;
+  const insights = trpc.management.insights.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+  });
+  if (insights.isLoading)
+    return (
+      <section className="glass-card rounded-[24px] p-4">
+        <p className="text-xs text-slate-400">
+          学習・管理記録を集計しています…
+        </p>
+      </section>
+    );
+  if (insights.isError || !insights.data)
+    return (
+      <section
+        className="rounded-[24px] border border-red-200/20 bg-red-400/5 p-4"
+        role="alert"
+      >
+        <p className="text-sm font-bold text-red-100">
+          教室の記録を取得できませんでした
+        </p>
+        <p className="mt-1 text-xs leading-5 text-slate-300">
+          {insights.error?.message ??
+            "通信状況または管理権限を確認して、もう一度お試しください。"}
+        </p>
+        <button
+          onClick={() => void insights.refetch()}
+          disabled={insights.isFetching}
+          className="mt-3 rounded-xl border border-red-200/30 px-3 py-2 text-xs font-bold text-red-100 disabled:opacity-60"
+        >
+          {insights.isFetching ? "再取得しています…" : "再試行"}
+        </button>
+      </section>
+    );
+  const data = insights.data;
+  const focusMinutes = Math.floor(data.totalFocusSeconds / 60);
+  return (
+    <section className="glass-card rounded-[26px] p-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="eyebrow">record observatory</p>
+          <h2 className="mt-1 text-lg font-bold">教室の記録</h2>
+        </div>
+        <span className="rounded-full bg-cyan-300/10 px-2.5 py-1 text-[10px] font-bold text-cyan-100">
+          実データ
+        </span>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[
+          ["利用者", `${data.memberCount}人`],
+          ["学習時間", `${focusMinutes}分`],
+          ["正答率", `${data.retention}%`],
+          ["回答数", `${data.answers}問`],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-2xl bg-slate-950/30 p-3">
+            <p className="text-[10px] text-slate-400">{label}</p>
+            <p className="mt-1 text-lg font-bold">{value}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4">
+        <p className="text-xs font-bold text-slate-200">最近の操作・学習記録</p>
+        <div className="mt-2 max-h-44 space-y-2 overflow-y-auto pr-1">
+          {data.recentActivities.length ? (
+            data.recentActivities.map(item => (
+              <div
+                key={item.id}
+                className="rounded-xl bg-white/[.035] px-3 py-2"
+              >
+                <p className="text-xs font-semibold text-slate-100">
+                  {item.action}
+                </p>
+                <p className="mt-1 text-[10px] text-slate-400">
+                  {item.classroomName}・{item.actorName}{" "}
+                  {item.details ? `・${item.details}` : ""}
+                </p>
+              </div>
+            ))
+          ) : (
+            <p className="rounded-xl bg-white/[.035] p-3 text-xs text-slate-400">
+              まだ記録がありません。教室作成、PIN参加、集中完了などの操作がここに残ります。
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function WordbookCreationPolicyPanel() {
-  const policy = trpc.siteAdmin.wordbookCreationPolicy.useQuery(undefined, { retry: false, staleTime: 15_000 });
+  const policy = trpc.siteAdmin.wordbookCreationPolicy.useQuery(undefined, {
+    retry: false,
+    staleTime: 15_000,
+  });
   const update = trpc.siteAdmin.setWordbookCreationDisabled.useMutation();
   const utils = trpc.useUtils();
   const disabled = policy.data?.disabled === true;
-  const toggle = async () => { try { await update.mutateAsync({ disabled: !disabled }); await utils.siteAdmin.wordbookCreationPolicy.invalidate(); toast.success(!disabled ? "利用者の単語帳新規作成を停止しました。" : "利用者の単語帳新規作成を再開しました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "単語帳作成設定を変更できませんでした。"); } };
-  return <section className="glass-card rounded-[26px] border border-amber-200/20 p-4"><div className="flex items-start justify-between gap-4"><div><p className="eyebrow">learner permissions</p><h2 className="mt-1 text-lg font-bold">利用者の単語帳新規作成</h2><p className="mt-2 text-xs leading-5 text-slate-400">停止中は利用者画面の「新規作成」が灰色になり、押せなくなります。既存の単語帳・学習機能は利用できます。</p></div><button type="button" role="switch" aria-label="利用者の単語帳新規作成を停止" aria-checked={disabled} disabled={policy.isLoading || update.isPending} onClick={() => void toggle()} className={`shrink-0 rounded-full px-3 py-2 text-[10px] font-bold transition ${disabled ? "bg-slate-400 text-white grayscale" : "bg-cyan-300 text-slate-950"}`}>{disabled ? "停止中" : "許可中"}</button></div></section>;
+  const toggle = async () => {
+    try {
+      await update.mutateAsync({ disabled: !disabled });
+      await utils.siteAdmin.wordbookCreationPolicy.invalidate();
+      toast.success(
+        !disabled
+          ? "利用者の単語帳新規作成を停止しました。"
+          : "利用者の単語帳新規作成を再開しました。"
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "単語帳作成設定を変更できませんでした。"
+      );
+    }
+  };
+  return (
+    <section className="glass-card rounded-[26px] border border-amber-200/20 p-4">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="eyebrow">learner permissions</p>
+          <h2 className="mt-1 text-lg font-bold">利用者の単語帳新規作成</h2>
+          <p className="mt-2 text-xs leading-5 text-slate-400">
+            停止中は利用者画面の「新規作成」が灰色になり、押せなくなります。既存の単語帳・学習機能は利用できます。
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-label="利用者の単語帳新規作成を停止"
+          aria-checked={disabled}
+          disabled={policy.isLoading || update.isPending}
+          onClick={() => void toggle()}
+          className={`shrink-0 rounded-full px-3 py-2 text-[10px] font-bold transition ${disabled ? "bg-slate-400 text-white grayscale" : "bg-cyan-300 text-slate-950"}`}
+        >
+          {disabled ? "停止中" : "許可中"}
+        </button>
+      </div>
+    </section>
+  );
 }
 
 function GeneralSettingsPanel() {
-  const settings = trpc.siteConfig.loginBackground.useQuery(undefined, { retry: false });
+  const settings = trpc.siteConfig.loginBackground.useQuery(undefined, {
+    retry: false,
+  });
   const upload = trpc.siteConfig.uploadLoginBackground.useMutation();
   const clear = trpc.siteConfig.clearLoginBackground.useMutation();
   const [preview, setPreview] = useState<string | null>(null);
-  const choose = (file?: File) => { if (!file) return; const reader = new FileReader(); reader.onload = () => setPreview(typeof reader.result === "string" ? reader.result : null); reader.readAsDataURL(file); };
-  const save = async () => { if (!preview) return toast.error("背景に使う画像を選択してください。"); try { await upload.mutateAsync({ dataUrl: preview }); await settings.refetch(); setPreview(null); toast.success("ログイン画面の背景を保存しました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "背景画像を保存できませんでした。"); } };
-  const reset = async () => { try { await clear.mutateAsync(); await settings.refetch(); toast.success("ログイン画面の背景を初期状態に戻しました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "背景画像を削除できませんでした。"); } };
+  const choose = (file?: File) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () =>
+      setPreview(typeof reader.result === "string" ? reader.result : null);
+    reader.readAsDataURL(file);
+  };
+  const save = async () => {
+    if (!preview) return toast.error("背景に使う画像を選択してください。");
+    try {
+      await upload.mutateAsync({ dataUrl: preview });
+      await settings.refetch();
+      setPreview(null);
+      toast.success("ログイン画面の背景を保存しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "背景画像を保存できませんでした。"
+      );
+    }
+  };
+  const reset = async () => {
+    try {
+      await clear.mutateAsync();
+      await settings.refetch();
+      toast.success("ログイン画面の背景を初期状態に戻しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "背景画像を削除できませんでした。"
+      );
+    }
+  };
   const image = preview ?? settings.data?.imageUrl;
-  return <section className="glass-card rounded-[26px] p-4"><p className="eyebrow">global appearance</p><h2 className="mt-1 text-lg font-bold">ログイン画面の背景</h2><p className="mt-2 text-xs leading-5 text-slate-400">最初のログイン画面に表示する背景画像を設定できます。5MB以下のPNG・JPEG・WebPに対応しています。</p>{image ? <img loading="lazy" decoding="async" src={image} alt="ログイン背景プレビュー" className="mt-4 h-40 w-full rounded-2xl object-cover" /> : <div className="mt-4 grid h-40 place-items-center rounded-2xl border border-dashed border-white/15 text-xs text-slate-400">現在は標準背景です</div>}<label className="mt-4 block rounded-xl border border-white/12 bg-slate-950/25 p-3 text-xs font-bold">背景画像を選択<input aria-label="ログイン背景画像" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => choose(event.target.files?.[0])} className="mt-2 block w-full text-xs text-slate-400" /></label><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => void save()} disabled={!preview || upload.isPending} className="rounded-xl bg-cyan-300 py-3 text-xs font-bold text-slate-950 disabled:opacity-50">{upload.isPending ? "保存しています…" : "背景を保存"}</button><button type="button" onClick={() => void reset()} disabled={clear.isPending} className="rounded-xl border border-white/15 py-3 text-xs font-bold text-slate-200 disabled:opacity-50">標準に戻す</button></div></section>;
+  return (
+    <section className="glass-card rounded-[26px] p-4">
+      <p className="eyebrow">global appearance</p>
+      <h2 className="mt-1 text-lg font-bold">ログイン画面の背景</h2>
+      <p className="mt-2 text-xs leading-5 text-slate-400">
+        最初のログイン画面に表示する背景画像を設定できます。5MB以下のPNG・JPEG・WebPに対応しています。
+      </p>
+      {image ? (
+        <img
+          loading="lazy"
+          decoding="async"
+          src={image}
+          alt="ログイン背景プレビュー"
+          className="mt-4 h-40 w-full rounded-2xl object-cover"
+        />
+      ) : (
+        <div className="mt-4 grid h-40 place-items-center rounded-2xl border border-dashed border-white/15 text-xs text-slate-400">
+          現在は標準背景です
+        </div>
+      )}
+      <label className="mt-4 block rounded-xl border border-white/12 bg-slate-950/25 p-3 text-xs font-bold">
+        背景画像を選択
+        <input
+          aria-label="ログイン背景画像"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onChange={event => choose(event.target.files?.[0])}
+          className="mt-2 block w-full text-xs text-slate-400"
+        />
+      </label>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={!preview || upload.isPending}
+          className="rounded-xl bg-cyan-300 py-3 text-xs font-bold text-slate-950 disabled:opacity-50"
+        >
+          {upload.isPending ? "保存しています…" : "背景を保存"}
+        </button>
+        <button
+          type="button"
+          onClick={() => void reset()}
+          disabled={clear.isPending}
+          className="rounded-xl border border-white/15 py-3 text-xs font-bold text-slate-200 disabled:opacity-50"
+        >
+          標準に戻す
+        </button>
+      </div>
+    </section>
+  );
 }
 
 function MaintenanceSettingsPanel() {
-  const settings = trpc.siteConfig.maintenance.useQuery(undefined, { retry: false });
+  const settings = trpc.siteConfig.maintenance.useQuery(undefined, {
+    retry: false,
+  });
   const save = trpc.siteConfig.saveMaintenance.useMutation();
   const utils = trpc.useUtils();
-  const [enabled, setEnabled] = useState(false); const [target, setTarget] = useState<"all" | "account">("all"); const [targetUserId, setTargetUserId] = useState(""); const [preview, setPreview] = useState<string | null>(null);
-  useEffect(() => { if (!settings.data) return; setEnabled(settings.data.enabled); setTarget(settings.data.target === "account" ? "account" : "all"); setTargetUserId(settings.data.targetUserId ? String(settings.data.targetUserId) : ""); }, [settings.data]);
-  const choose = (file?: File) => { if (!file) return; const reader = new FileReader(); reader.onload = () => setPreview(typeof reader.result === "string" ? reader.result : null); reader.readAsDataURL(file); };
-  const submit = async () => { const parsedId = Number(targetUserId); if (target === "account" && (!Number.isInteger(parsedId) || parsedId <= 0)) return toast.error("対象アカウントIDを正しく入力してください。"); const id: number | null = target === "account" ? parsedId : null; try { const result = await save.mutateAsync({ enabled, target, targetUserId: id, dataUrl: preview }); utils.siteConfig.maintenance.setData(undefined, result); await utils.siteConfig.maintenance.invalidate(); await settings.refetch(); setPreview(null); toast.success(enabled ? "停止画面をオンにしました。" : "停止画面をオフにしました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "停止設定を保存できませんでした。"); } };
+  const [enabled, setEnabled] = useState(false);
+  const [target, setTarget] = useState<"all" | "account">("all");
+  const [targetUserId, setTargetUserId] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!settings.data) return;
+    setEnabled(settings.data.enabled);
+    setTarget(settings.data.target === "account" ? "account" : "all");
+    setTargetUserId(
+      settings.data.targetUserId ? String(settings.data.targetUserId) : ""
+    );
+  }, [settings.data]);
+  const choose = (file?: File) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () =>
+      setPreview(typeof reader.result === "string" ? reader.result : null);
+    reader.readAsDataURL(file);
+  };
+  const submit = async () => {
+    const parsedId = Number(targetUserId);
+    if (target === "account" && (!Number.isInteger(parsedId) || parsedId <= 0))
+      return toast.error("対象アカウントIDを正しく入力してください。");
+    const id: number | null = target === "account" ? parsedId : null;
+    try {
+      const result = await save.mutateAsync({
+        enabled,
+        target,
+        targetUserId: id,
+        dataUrl: preview,
+      });
+      utils.siteConfig.maintenance.setData(undefined, result);
+      await utils.siteConfig.maintenance.invalidate();
+      await settings.refetch();
+      setPreview(null);
+      toast.success(
+        enabled ? "停止画面をオンにしました。" : "停止画面をオフにしました。"
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "停止設定を保存できませんでした。"
+      );
+    }
+  };
   const image = preview ?? settings.data?.imageUrl;
-  return <section className="glass-card rounded-[26px] border border-rose-200/20 p-4"><div className="flex items-start justify-between gap-4"><div><p className="eyebrow">service control</p><h2 className="mt-1 text-lg font-bold">停止画面</h2><p className="mt-2 text-xs leading-5 text-slate-400">オンにすると対象の利用者は学習画面の代わりに停止画面を表示します。管理画面へのボタンは常に表示されます。</p></div><button type="button" role="switch" aria-label="停止画面" aria-checked={enabled} onClick={() => setEnabled(value => !value)} className={`shrink-0 rounded-full px-3 py-2 text-[10px] font-bold ${enabled ? "bg-rose-400 text-white" : "bg-cyan-300 text-slate-950"}`}>{enabled ? "停止中" : "稼働中"}</button></div><label className="mt-4 block text-xs font-bold">停止対象<select aria-label="停止対象" value={target} onChange={event => setTarget(event.target.value === "account" ? "account" : "all")} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"><option value="all">全体</option><option value="account">アカウントを指定</option></select></label>{target === "account" && <label className="mt-3 block text-xs font-bold">対象アカウントID<input aria-label="停止対象アカウントID" type="number" min="1" value={targetUserId} onChange={event => setTargetUserId(event.target.value)} placeholder="例：123" className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" /></label>}<label className="mt-3 block rounded-xl border border-white/12 bg-slate-950/25 p-3 text-xs font-bold">停止画面の背景写真<input aria-label="停止画面背景画像" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => choose(event.target.files?.[0])} className="mt-2 block w-full text-xs text-slate-400" /></label>{image ? <img loading="lazy" decoding="async" src={image} alt="停止画面背景プレビュー" className="mt-3 h-32 w-full rounded-2xl object-cover" /> : <div className="mt-3 grid h-32 place-items-center rounded-2xl border border-dashed border-white/15 text-xs text-slate-400">標準の停止画面を使用します</div>}<button type="button" onClick={() => void submit()} disabled={save.isPending} className="mt-3 w-full rounded-xl bg-rose-400 py-3 text-xs font-bold text-white disabled:opacity-50">{save.isPending ? "保存しています…" : "停止設定を保存"}</button></section>;
+  return (
+    <section className="glass-card rounded-[26px] border border-rose-200/20 p-4">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="eyebrow">service control</p>
+          <h2 className="mt-1 text-lg font-bold">停止画面</h2>
+          <p className="mt-2 text-xs leading-5 text-slate-400">
+            オンにすると対象の利用者は学習画面の代わりに停止画面を表示します。管理画面へのボタンは常に表示されます。
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-label="停止画面"
+          aria-checked={enabled}
+          onClick={() => setEnabled(value => !value)}
+          className={`shrink-0 rounded-full px-3 py-2 text-[10px] font-bold ${enabled ? "bg-rose-400 text-white" : "bg-cyan-300 text-slate-950"}`}
+        >
+          {enabled ? "停止中" : "稼働中"}
+        </button>
+      </div>
+      <label className="mt-4 block text-xs font-bold">
+        停止対象
+        <select
+          aria-label="停止対象"
+          value={target}
+          onChange={event =>
+            setTarget(event.target.value === "account" ? "account" : "all")
+          }
+          className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+        >
+          <option value="all">全体</option>
+          <option value="account">アカウントを指定</option>
+        </select>
+      </label>
+      {target === "account" && (
+        <label className="mt-3 block text-xs font-bold">
+          対象アカウントID
+          <input
+            aria-label="停止対象アカウントID"
+            type="number"
+            min="1"
+            value={targetUserId}
+            onChange={event => setTargetUserId(event.target.value)}
+            placeholder="例：123"
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+          />
+        </label>
+      )}
+      <label className="mt-3 block rounded-xl border border-white/12 bg-slate-950/25 p-3 text-xs font-bold">
+        停止画面の背景写真
+        <input
+          aria-label="停止画面背景画像"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onChange={event => choose(event.target.files?.[0])}
+          className="mt-2 block w-full text-xs text-slate-400"
+        />
+      </label>
+      {image ? (
+        <img
+          loading="lazy"
+          decoding="async"
+          src={image}
+          alt="停止画面背景プレビュー"
+          className="mt-3 h-32 w-full rounded-2xl object-cover"
+        />
+      ) : (
+        <div className="mt-3 grid h-32 place-items-center rounded-2xl border border-dashed border-white/15 text-xs text-slate-400">
+          標準の停止画面を使用します
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => void submit()}
+        disabled={save.isPending}
+        className="mt-3 w-full rounded-xl bg-rose-400 py-3 text-xs font-bold text-white disabled:opacity-50"
+      >
+        {save.isPending ? "保存しています…" : "停止設定を保存"}
+      </button>
+    </section>
+  );
 }
 
 function PersonalUseCodesPanel() {
   const utils = trpc.useUtils();
-  const codes = trpc.siteAdmin.personalClassroomCodes.list.useQuery(undefined, { retry: false });
+  const codes = trpc.siteAdmin.personalClassroomCodes.list.useQuery(undefined, {
+    retry: false,
+  });
   const add = trpc.siteAdmin.personalClassroomCodes.add.useMutation();
   const remove = trpc.siteAdmin.personalClassroomCodes.remove.useMutation();
   const [code, setCode] = useState("");
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     const normalized = code.trim().toUpperCase();
-    if (!/^[A-Z0-9-]{3,32}$/.test(normalized)) return toast.error("コードは英数字とハイフンの3〜32文字で入力してください。");
-    try { await add.mutateAsync({ code: normalized }); await codes.refetch(); setCode(""); toast.success("個人利用コードを追加しました。"); }
-    catch (error) { toast.error(error instanceof Error ? error.message : "個人利用コードを追加できませんでした。"); }
+    if (!/^[A-Z0-9-]{3,32}$/.test(normalized))
+      return toast.error(
+        "コードは英数字とハイフンの3〜32文字で入力してください。"
+      );
+    try {
+      await add.mutateAsync({ code: normalized });
+      await codes.refetch();
+      setCode("");
+      toast.success("個人利用コードを追加しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "個人利用コードを追加できませんでした。"
+      );
+    }
   };
   const removeCode = async (value: string) => {
-    try { await remove.mutateAsync({ code: value }); await utils.siteAdmin.personalClassroomCodes.list.invalidate(); toast.success("個人利用コードを削除しました。"); }
-    catch (error) { toast.error(error instanceof Error ? error.message : "個人利用コードを削除できませんでした。"); }
+    try {
+      await remove.mutateAsync({ code: value });
+      await utils.siteAdmin.personalClassroomCodes.list.invalidate();
+      toast.success("個人利用コードを削除しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "個人利用コードを削除できませんでした。"
+      );
+    }
   };
-  return <section className="glass-card rounded-[26px] p-4"><div className="flex items-start gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-300/12 text-cyan-200"><KeyRound className="h-5 w-5" /></div><div><p className="eyebrow">personal access</p><h2 className="mt-1 text-lg font-bold">個人利用コード</h2><p className="mt-2 text-xs leading-5 text-slate-400">同じコードを使っても利用者同士で教室・学習記録・オンライン状況を共有しません。先生専用管理画面も作成されません。</p></div></div><form onSubmit={save} className="mt-4 flex gap-2"><input aria-label="個人利用コード" value={code} onChange={event => setCode(event.target.value.toUpperCase())} placeholder="例：PERSONAL-2026" className="min-w-0 flex-1 rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" /><button disabled={add.isPending} className="rounded-xl bg-cyan-300 px-4 py-3 text-xs font-bold text-slate-950 disabled:opacity-60">追加</button></form><div className="mt-4 space-y-2">{codes.isLoading ? <p className="rounded-xl bg-slate-950/30 p-3 text-xs text-slate-400">コードを読み込んでいます…</p> : (codes.data ?? []).length ? (codes.data ?? []).map(value => <div key={value} className="flex items-center gap-3 rounded-xl bg-slate-950/30 p-3"><span className="min-w-0 flex-1 font-mono text-sm font-bold text-cyan-100">{value}</span><button type="button" onClick={() => void removeCode(value)} disabled={remove.isPending} className="rounded-lg px-2 py-1 text-xs font-bold text-red-200 disabled:opacity-50">削除</button></div>) : <p className="rounded-xl bg-slate-950/30 p-3 text-xs text-slate-400">登録済みの個人利用コードはありません。</p>}</div></section>;
+  return (
+    <section className="glass-card rounded-[26px] p-4">
+      <div className="flex items-start gap-3">
+        <div className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-300/12 text-cyan-200">
+          <KeyRound className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="eyebrow">personal access</p>
+          <h2 className="mt-1 text-lg font-bold">個人利用コード</h2>
+          <p className="mt-2 text-xs leading-5 text-slate-400">
+            同じコードを使っても利用者同士で教室・学習記録・オンライン状況を共有しません。先生専用管理画面も作成されません。
+          </p>
+        </div>
+      </div>
+      <form onSubmit={save} className="mt-4 flex gap-2">
+        <input
+          aria-label="個人利用コード"
+          value={code}
+          onChange={event => setCode(event.target.value.toUpperCase())}
+          placeholder="例：PERSONAL-2026"
+          className="min-w-0 flex-1 rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+        />
+        <button
+          disabled={add.isPending}
+          className="rounded-xl bg-cyan-300 px-4 py-3 text-xs font-bold text-slate-950 disabled:opacity-60"
+        >
+          追加
+        </button>
+      </form>
+      <div className="mt-4 space-y-2">
+        {codes.isLoading ? (
+          <p className="rounded-xl bg-slate-950/30 p-3 text-xs text-slate-400">
+            コードを読み込んでいます…
+          </p>
+        ) : (codes.data ?? []).length ? (
+          (codes.data ?? []).map(value => (
+            <div
+              key={value}
+              className="flex items-center gap-3 rounded-xl bg-slate-950/30 p-3"
+            >
+              <span className="min-w-0 flex-1 font-mono text-sm font-bold text-cyan-100">
+                {value}
+              </span>
+              <button
+                type="button"
+                onClick={() => void removeCode(value)}
+                disabled={remove.isPending}
+                className="rounded-lg px-2 py-1 text-xs font-bold text-red-200 disabled:opacity-50"
+              >
+                削除
+              </button>
+            </div>
+          ))
+        ) : (
+          <p className="rounded-xl bg-slate-950/30 p-3 text-xs text-slate-400">
+            登録済みの個人利用コードはありません。
+          </p>
+        )}
+      </div>
+    </section>
+  );
 }
 
 function StudyFactsManager() {
   const utils = trpc.useUtils();
-  const facts = trpc.siteConfig.studyFacts.useQuery(undefined, { retry: false });
+  const facts = trpc.siteConfig.studyFacts.useQuery(undefined, {
+    retry: false,
+  });
   const save = trpc.siteConfig.saveStudyFacts.useMutation();
-  const [draft, setDraft] = useState<Array<{ title: string; content: string }>>([]);
-  useEffect(() => { if (facts.data) setDraft(facts.data); }, [facts.data]);
-  const update = (index: number, field: "title" | "content", value: string) => setDraft(current => current.map((item, candidate) => candidate === index ? { ...item, [field]: value } : item));
-  const add = () => setDraft(current => [...current, { title: "", content: "" }]);
-  const remove = (index: number) => setDraft(current => current.filter((_, candidate) => candidate !== index));
+  const [draft, setDraft] = useState<Array<{ title: string; content: string }>>(
+    []
+  );
+  useEffect(() => {
+    if (facts.data) setDraft(facts.data);
+  }, [facts.data]);
+  const update = (index: number, field: "title" | "content", value: string) =>
+    setDraft(current =>
+      current.map((item, candidate) =>
+        candidate === index ? { ...item, [field]: value } : item
+      )
+    );
+  const add = () =>
+    setDraft(current => [...current, { title: "", content: "" }]);
+  const remove = (index: number) =>
+    setDraft(current => current.filter((_, candidate) => candidate !== index));
   const submit = async () => {
-    const next = draft.map(item => ({ title: item.title.trim() || "豆知識", content: item.content.trim() })).filter(item => item.content);
+    const next = draft
+      .map(item => ({
+        title: item.title.trim() || "豆知識",
+        content: item.content.trim(),
+      }))
+      .filter(item => item.content);
     if (!next.length) return toast.error("豆知識を1件以上入力してください。");
-    try { await save.mutateAsync({ facts: next }); await utils.siteConfig.studyFacts.invalidate(); toast.success("豆知識を保存しました。"); }
-    catch (error) { toast.error(error instanceof Error ? error.message : "豆知識を保存できませんでした。"); }
+    try {
+      await save.mutateAsync({ facts: next });
+      await utils.siteConfig.studyFacts.invalidate();
+      toast.success("豆知識を保存しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "豆知識を保存できませんでした。"
+      );
+    }
   };
-  return <section className="glass-card rounded-[26px] p-4"><div className="flex items-start gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-amber-300/15 text-amber-200"><Sparkles className="h-5 w-5" /></div><div><p className="eyebrow">study tips</p><h2 className="mt-1 text-lg font-bold">豆知識</h2><p className="mt-1 text-xs leading-5 text-slate-400">ログイン待機中に表示する題名付きの学習ヒントです。最大500件まで登録できます。</p></div></div><div className="mt-4 space-y-3">{draft.map((fact, index) => <div key={index} className="rounded-2xl border border-white/10 bg-slate-950/20 p-3"><div className="flex gap-2"><input aria-label={`豆知識${index + 1}の題名`} value={fact.title} onChange={event => update(index, "title", event.target.value)} className="min-w-0 flex-1 rounded-xl border border-white/12 bg-slate-950/35 px-3 py-2.5 text-sm" placeholder="題名" /><button type="button" onClick={() => remove(index)} className="rounded-xl border border-red-200/20 px-3 py-2 text-xs font-bold text-red-200">削除</button></div><input aria-label={`豆知識${index + 1}の内容`} value={fact.content} onChange={event => update(index, "content", event.target.value)} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-2.5 text-sm" placeholder="内容" /></div>)}</div><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={add} className="rounded-xl border border-white/12 py-3 text-xs font-bold text-slate-200">＋追加</button><button type="button" onClick={() => void submit()} disabled={save.isPending} className="rounded-xl bg-cyan-300 py-3 text-xs font-bold text-slate-950 disabled:opacity-50">{save.isPending ? "保存中…" : "保存"}</button></div></section>;
+  return (
+    <section className="glass-card rounded-[26px] p-4">
+      <div className="flex items-start gap-3">
+        <div className="grid h-10 w-10 place-items-center rounded-xl bg-amber-300/15 text-amber-200">
+          <Sparkles className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="eyebrow">study tips</p>
+          <h2 className="mt-1 text-lg font-bold">豆知識</h2>
+          <p className="mt-1 text-xs leading-5 text-slate-400">
+            ログイン待機中に表示する題名付きの学習ヒントです。最大500件まで登録できます。
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 space-y-3">
+        {draft.map((fact, index) => (
+          <div
+            key={index}
+            className="rounded-2xl border border-white/10 bg-slate-950/20 p-3"
+          >
+            <div className="flex gap-2">
+              <input
+                aria-label={`豆知識${index + 1}の題名`}
+                value={fact.title}
+                onChange={event => update(index, "title", event.target.value)}
+                className="min-w-0 flex-1 rounded-xl border border-white/12 bg-slate-950/35 px-3 py-2.5 text-sm"
+                placeholder="題名"
+              />
+              <button
+                type="button"
+                onClick={() => remove(index)}
+                className="rounded-xl border border-red-200/20 px-3 py-2 text-xs font-bold text-red-200"
+              >
+                削除
+              </button>
+            </div>
+            <input
+              aria-label={`豆知識${index + 1}の内容`}
+              value={fact.content}
+              onChange={event => update(index, "content", event.target.value)}
+              className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-2.5 text-sm"
+              placeholder="内容"
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={add}
+          className="rounded-xl border border-white/12 py-3 text-xs font-bold text-slate-200"
+        >
+          ＋追加
+        </button>
+        <button
+          type="button"
+          onClick={() => void submit()}
+          disabled={save.isPending}
+          className="rounded-xl bg-cyan-300 py-3 text-xs font-bold text-slate-950 disabled:opacity-50"
+        >
+          {save.isPending ? "保存中…" : "保存"}
+        </button>
+      </div>
+    </section>
+  );
 }
-function AdminWorkspace({ teacherSession, onAdminAuthenticated, onTeacherAuthenticated, onExit }: { teacherSession: { id: number; name: string | null; classroomId: number; classroomName: string; classroomCode: string } | null; onAdminAuthenticated: () => void; onTeacherAuthenticated: (teacher: { id: number; name: string | null; classroomId: number; classroomName: string; classroomCode: string }) => void; onExit: () => void }) {
-  const siteAdmin = trpc.siteAdmin.me.useQuery(undefined, { retry: false, staleTime: 30_000 });
-  if (!teacherSession && !siteAdmin.data) return <ManagementAccess onClose={onExit} onAdminAuthenticated={onAdminAuthenticated} onTeacherAuthenticated={onTeacherAuthenticated}/>;
-  return <><div className="space-y-4 px-4 pt-5"><ManagementInsights/>{teacherSession && <section className="glass-card flex flex-col items-center gap-4 rounded-[26px] p-5 text-center sm:flex-row sm:text-left"><div className="rounded-2xl bg-white p-3 shadow-sm"><QRCodeSVG value={`STUDYVERSE:${teacherSession.classroomCode}`} size={132} level="M" includeMargin={false}/></div><div className="min-w-0"><p className="eyebrow">classroom entry qr</p><h2 className="mt-1 text-lg font-bold">学習者用の入室QRコード</h2><p className="mt-2 text-xs leading-5 text-slate-400">学習者はログイン画面の読み取りボタンから、このQRコードを読み込めます。</p><p className="mt-3 rounded-xl bg-slate-950/30 px-3 py-2 font-mono text-sm font-bold text-cyan-200">{teacherSession.classroomCode}</p></div></section>}</div><LegacyAdminWorkspace teacherSession={teacherSession}/></>;
+function AdminWorkspace({
+  teacherSession,
+  onAdminAuthenticated,
+  onTeacherAuthenticated,
+  onExit,
+}: {
+  teacherSession: {
+    id: number;
+    name: string | null;
+    classroomId: number;
+    classroomName: string;
+    classroomCode: string;
+  } | null;
+  onAdminAuthenticated: () => void;
+  onTeacherAuthenticated: (teacher: {
+    id: number;
+    name: string | null;
+    classroomId: number;
+    classroomName: string;
+    classroomCode: string;
+  }) => void;
+  onExit: () => void;
+}) {
+  const siteAdmin = trpc.siteAdmin.me.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+  });
+  if (!teacherSession && !siteAdmin.data)
+    return (
+      <ManagementAccess
+        onClose={onExit}
+        onAdminAuthenticated={onAdminAuthenticated}
+        onTeacherAuthenticated={onTeacherAuthenticated}
+      />
+    );
+  return (
+    <>
+      <div className="space-y-4 px-4 pt-5">
+        <ManagementInsights />
+        {teacherSession && (
+          <section className="glass-card flex flex-col items-center gap-4 rounded-[26px] p-5 text-center sm:flex-row sm:text-left">
+            <div className="rounded-2xl bg-white p-3 shadow-sm">
+              <QRCodeSVG
+                value={`STUDYVERSE:${teacherSession.classroomCode}`}
+                size={132}
+                level="M"
+                includeMargin={false}
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="eyebrow">classroom entry qr</p>
+              <h2 className="mt-1 text-lg font-bold">学習者用の入室QRコード</h2>
+              <p className="mt-2 text-xs leading-5 text-slate-400">
+                学習者はログイン画面の読み取りボタンから、このQRコードを読み込めます。
+              </p>
+              <p className="mt-3 rounded-xl bg-slate-950/30 px-3 py-2 font-mono text-sm font-bold text-cyan-200">
+                {teacherSession.classroomCode}
+              </p>
+            </div>
+          </section>
+        )}
+      </div>
+      <LegacyAdminWorkspace teacherSession={teacherSession} />
+    </>
+  );
 }
 
 function ClassroomApplicationsPanel() {
   const utils = trpc.useUtils();
-  const applications = trpc.classroom.applications.list.useQuery(undefined, { retry: false });
-  const bypassPolicy = trpc.classroom.applications.bypassPolicy.useQuery(undefined, { retry: false });
-  const setBypassPolicy = trpc.classroom.applications.setBypassPolicy.useMutation();
+  const applications = trpc.classroom.applications.list.useQuery(undefined, {
+    retry: false,
+  });
+  const bypassPolicy = trpc.classroom.applications.bypassPolicy.useQuery(
+    undefined,
+    { retry: false }
+  );
+  const setBypassPolicy =
+    trpc.classroom.applications.setBypassPolicy.useMutation();
   const review = trpc.classroom.applications.review.useMutation();
-  const decide = async (applicationId: number, decision: "approved" | "rejected") => {
-    try { await review.mutateAsync({ applicationId, decision }); await utils.classroom.applications.list.invalidate(); toast.success(decision === "approved" ? "参加申請を許可しました。" : "参加申請を不許可にしました。"); }
-    catch (error) { toast.error(error instanceof Error ? error.message : "申請を処理できませんでした。"); }
+  const decide = async (
+    applicationId: number,
+    decision: "approved" | "rejected"
+  ) => {
+    try {
+      await review.mutateAsync({ applicationId, decision });
+      await utils.classroom.applications.list.invalidate();
+      toast.success(
+        decision === "approved"
+          ? "参加申請を許可しました。"
+          : "参加申請を不許可にしました。"
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "申請を処理できませんでした。"
+      );
+    }
   };
   const rows = applications.data ?? [];
   const toggleBypass = async () => {
     if (!bypassPolicy.data?.editable || setBypassPolicy.isPending) return;
-    try { await setBypassPolicy.mutateAsync({ enabled: !bypassPolicy.data.enabled }); await utils.classroom.applications.bypassPolicy.invalidate(); toast.success(!bypassPolicy.data.enabled ? "初回ログインの申請を省略します。" : "初回ログインの申請を必要に戻しました。"); }
-    catch (error) { toast.error(error instanceof Error ? error.message : "設定を保存できませんでした。"); }
+    try {
+      await setBypassPolicy.mutateAsync({
+        enabled: !bypassPolicy.data.enabled,
+      });
+      await utils.classroom.applications.bypassPolicy.invalidate();
+      toast.success(
+        !bypassPolicy.data.enabled
+          ? "初回ログインの申請を省略します。"
+          : "初回ログインの申請を必要に戻しました。"
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "設定を保存できませんでした。"
+      );
+    }
   };
-  return <section className="glass-card rounded-[26px] p-4"><div className="flex items-start gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-300/12 text-violet-100"><UsersRound className="h-5 w-5" /></div><div><p className="eyebrow">join requests</p><h2 className="mt-1 text-lg font-bold">参加申請</h2><p className="mt-2 text-xs leading-5 text-slate-400">個人利用の申請を確認し、許可すると学習を開始できます。学校コードでの参加は申請不要です。</p></div></div><div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-violet-200/20 bg-violet-50/60 px-3 py-3 dark:bg-violet-950/20"><div><p className="text-sm font-bold">初回ログインの申請を省略</p><p className="mt-1 text-[11px] leading-4 text-slate-500">オンにすると個人利用は初回からすぐ使えます。</p></div><button type="button" role="switch" aria-checked={Boolean(bypassPolicy.data?.enabled)} aria-label="初回ログインの申請を省略" disabled={!bypassPolicy.data?.editable || setBypassPolicy.isPending} onClick={() => void toggleBypass()} className={`relative h-7 w-12 shrink-0 rounded-full transition ${bypassPolicy.data?.enabled ? "bg-violet-600" : "bg-slate-300"} disabled:cursor-not-allowed disabled:opacity-50`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${bypassPolicy.data?.enabled ? "left-6" : "left-1"}`} /></button></div><div className="mt-4 space-y-3">{applications.isLoading ? <p className="rounded-xl bg-slate-950/30 p-4 text-sm text-slate-400">申請を読み込んでいます…</p> : !rows.length ? <p className="rounded-xl bg-slate-950/30 p-4 text-sm text-slate-400">現在、保留中の申請はありません。</p> : rows.map(row => <article key={row.id} className="rounded-2xl border border-white/10 bg-slate-950/25 p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="truncate text-sm font-bold">{row.applicantName}</h3><p className="mt-1 truncate text-xs text-slate-400">{row.applicantEmail || "メールアドレス未設定"}</p></div><span className="rounded-full bg-amber-300/15 px-2 py-1 text-[10px] font-bold text-amber-100">確認待ち</span></div><p className="mt-3 rounded-xl bg-white/[.04] px-3 py-2 text-xs text-slate-300">{row.classroom?.name ?? "対象教室"}（{row.classroom?.code ?? "-"}）</p><p className="mt-2 text-[10px] text-slate-500">申請日時：{new Date(row.requestedAt).toLocaleString("ja-JP")}</p><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" disabled={review.isPending} onClick={() => void decide(row.id, "approved")} className="rounded-xl bg-cyan-300 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-50">許可</button><button type="button" disabled={review.isPending} onClick={() => void decide(row.id, "rejected")} className="rounded-xl border border-rose-300/30 py-2.5 text-xs font-bold text-rose-100 disabled:opacity-50">不許可</button></div></article>)}</div></section>;
+  return (
+    <section className="glass-card rounded-[26px] p-4">
+      <div className="flex items-start gap-3">
+        <div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-300/12 text-violet-100">
+          <UsersRound className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="eyebrow">join requests</p>
+          <h2 className="mt-1 text-lg font-bold">参加申請</h2>
+          <p className="mt-2 text-xs leading-5 text-slate-400">
+            個人利用の申請を確認し、許可すると学習を開始できます。学校コードでの参加は申請不要です。
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-violet-200/20 bg-violet-50/60 px-3 py-3 dark:bg-violet-950/20">
+        <div>
+          <p className="text-sm font-bold">初回ログインの申請を省略</p>
+          <p className="mt-1 text-[11px] leading-4 text-slate-500">
+            オンにすると個人利用は初回からすぐ使えます。
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={Boolean(bypassPolicy.data?.enabled)}
+          aria-label="初回ログインの申請を省略"
+          disabled={!bypassPolicy.data?.editable || setBypassPolicy.isPending}
+          onClick={() => void toggleBypass()}
+          className={`relative h-7 w-12 shrink-0 rounded-full transition ${bypassPolicy.data?.enabled ? "bg-violet-600" : "bg-slate-300"} disabled:cursor-not-allowed disabled:opacity-50`}
+        >
+          <span
+            className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${bypassPolicy.data?.enabled ? "left-6" : "left-1"}`}
+          />
+        </button>
+      </div>
+      <div className="mt-4 space-y-3">
+        {applications.isLoading ? (
+          <p className="rounded-xl bg-slate-950/30 p-4 text-sm text-slate-400">
+            申請を読み込んでいます…
+          </p>
+        ) : !rows.length ? (
+          <p className="rounded-xl bg-slate-950/30 p-4 text-sm text-slate-400">
+            現在、保留中の申請はありません。
+          </p>
+        ) : (
+          rows.map(row => (
+            <article
+              key={row.id}
+              className="rounded-2xl border border-white/10 bg-slate-950/25 p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-bold">
+                    {row.applicantName}
+                  </h3>
+                  <p className="mt-1 truncate text-xs text-slate-400">
+                    {row.applicantEmail || "メールアドレス未設定"}
+                  </p>
+                </div>
+                <span className="rounded-full bg-amber-300/15 px-2 py-1 text-[10px] font-bold text-amber-100">
+                  確認待ち
+                </span>
+              </div>
+              <p className="mt-3 rounded-xl bg-white/[.04] px-3 py-2 text-xs text-slate-300">
+                {row.classroom?.name ?? "対象教室"}（
+                {row.classroom?.code ?? "-"}）
+              </p>
+              <p className="mt-2 text-[10px] text-slate-500">
+                申請日時：{new Date(row.requestedAt).toLocaleString("ja-JP")}
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={review.isPending}
+                  onClick={() => void decide(row.id, "approved")}
+                  className="rounded-xl bg-cyan-300 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-50"
+                >
+                  許可
+                </button>
+                <button
+                  type="button"
+                  disabled={review.isPending}
+                  onClick={() => void decide(row.id, "rejected")}
+                  className="rounded-xl border border-rose-300/30 py-2.5 text-xs font-bold text-rose-100 disabled:opacity-50"
+                >
+                  不許可
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+    </section>
+  );
 }
 
 export function getManagementTabs(teacherSession: boolean) {
-  return teacherSession ? ["利用者","単語帳","おすすめテスト","お知らせ","カレンダー"] : ["総合","教室","申請","利用者","単語帳","おすすめテスト","お知らせ","カレンダー","モンスター","豆知識","マーケット"];
+  return teacherSession
+    ? ["利用者", "単語帳", "おすすめテスト", "お知らせ", "カレンダー"]
+    : [
+        "総合",
+        "教室",
+        "申請",
+        "利用者",
+        "単語帳",
+        "おすすめテスト",
+        "お知らせ",
+        "カレンダー",
+        "モンスター",
+        "豆知識",
+        "マーケット",
+      ];
 }
-function LegacyAdminWorkspace({ teacherSession }: { teacherSession: { classroomId: number; classroomName: string; classroomCode: string } | null }) {
-  const tabs=getManagementTabs(Boolean(teacherSession)); const fields:Record<string,string[]>={"利用者":["表示名","PIN再設定対象","権限"],"単語帳":["単語帳名","科目","対象教室"],"おすすめテスト":["科目","単語帳・範囲","問題数","配信期間"],"お知らせ":["タイトル","本文","対象教室"],"カレンダー":["イベント名","開始日時","終了日時","対象教室"]}; const [tab,setTab]=useState(tabs[0]); const [items,setItems]=useState<Record<string,string[]>>({"利用者":["学習者｜PIN: 再設定可｜student"],"単語帳":["2026 標準単語帳 1｜英語｜対象教室"],"おすすめテスト":["英語｜第1章｜10問｜8/20–8/31"],"お知らせ":["新しい学習ミッション｜本日公開｜対象教室"],"カレンダー":["読解ワークショップ｜8/24 10:00｜8/24 11:00｜対象教室"]}); const [form,setForm]=useState<Record<string,string>>({}); const [editing,setEditing]=useState<number|null>(null); const [roomForm,setRoomForm]=useState({name:"",code:"",teacherUserId:""}); const [editingRoom,setEditingRoom]=useState<number|null>(null); const active=fields[tab] ?? [];
-  const utils=trpc.useUtils(); const rooms=trpc.classroom.rooms.list.useQuery(undefined,{retry:false}); const createRoom=trpc.classroom.rooms.create.useMutation(); const updateRoom=trpc.classroom.rooms.update.useMutation(); const deleteRoom=trpc.classroom.rooms.delete.useMutation();
-  const reset=()=>{setForm({});setEditing(null);}; const submit=()=>{const values=active.map(field=>form[field]?.trim()??"");if(values.some(value=>!value))return toast.error("すべての必須項目を入力してください。");const item=values.join("｜");setItems(current=>({...current,[tab]:editing===null?[...current[tab],item]:current[tab].map((candidate,index)=>index===editing?item:candidate)}));toast.success(editing===null?`${tab}を追加しました。`:`${tab}を更新しました。`);reset();}; const edit=(item:string,index:number)=>{const values=item.split("｜");setForm(Object.fromEntries(active.map((field,candidate)=>[field,values[candidate]??""])));setEditing(index);}; const resetRoom=()=>{setRoomForm({name:"",code:"",teacherUserId:""});setEditingRoom(null);};
-  const submitRoom=async(event:React.FormEvent)=>{event.preventDefault();const name=roomForm.name.trim();const code=roomForm.code.trim().toUpperCase();if(!name)return toast.error("教室名を入力してください。");if(!/^[A-Z0-9-]{3,32}$/.test(code))return toast.error("教室コードは英数字とハイフンで3〜32文字にしてください。");const teacherUserId=roomForm.teacherUserId.trim()?Number(roomForm.teacherUserId):undefined;if(roomForm.teacherUserId.trim()&&(!Number.isInteger(teacherUserId)||teacherUserId!<=0))return toast.error("担当先生IDは正の整数で入力してください。");try{if(editingRoom===null)await createRoom.mutateAsync({name,code,teacherUserId});else await updateRoom.mutateAsync({classroomId:editingRoom,name,teacherUserId:teacherUserId??null});await utils.classroom.rooms.list.invalidate();toast.success(editingRoom===null?"教室を保存しました。":"教室情報を更新しました。");resetRoom();}catch(error){toast.error(error instanceof Error?error.message:"教室を保存できませんでした。");}}; const removeRoom=async(room:{id:number;name:string;code:string})=>{if(!window.confirm(`「${room.name}（${room.code}）」を削除します。\nこの教室の利用者、教材、学習記録、配信、予定は削除され、元に戻せません。`))return;try{const result=await deleteRoom.mutateAsync({classroomId:room.id});await Promise.all([utils.classroom.rooms.list.invalidate(),utils.wordbooks.managed.invalidate(),utils.classroom.announcements.manage.invalidate(),utils.classroom.recommendedTests.manage.invalidate(),utils.management.insights.invalidate()]);if(editingRoom===room.id)resetRoom();toast.success(`教室を削除しました（利用者${result.deletedMemberCount}人・教材${result.deletedWordbookCount}件）。`);}catch(error){toast.error(error instanceof Error?error.message:"教室を削除できませんでした。");}};
-  const header=<><section className="glass-card rounded-[26px] p-5"><p className="eyebrow">classroom control</p><h1 className="mt-1 text-2xl font-extrabold tracking-[-.05em]">{teacherSession?"先生管理画面":"管理画面"}</h1><p className="mt-2 text-xs leading-5 text-slate-400">{teacherSession?`${teacherSession.classroomName}（${teacherSession.classroomCode}）の利用者・教材・配信だけを管理します。`:"教室に公開する教材・予定・お知らせを、対象を確認しながら管理します。"}</p></section><div className="flex gap-2 overflow-x-auto pb-1">{tabs.map(item=><button key={item} onClick={()=>{setTab(item);reset();resetRoom();}} className={`shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition ${tab===item?"bg-cyan-300 text-slate-950":"border border-white/12 bg-white/5 text-slate-300"}`}>{item}</button>)}</div></>;
-  if(tab==="総合")return <div className="space-y-4 px-4 pb-28 pt-5">{header}<GeneralSettingsPanel/><MaintenanceSettingsPanel/></div>;
-  if(tab==="教室")return <div className="space-y-4 px-4 pb-28 pt-5">{header}<section className="glass-card rounded-[26px] p-4"><div className="flex items-start gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-300/12 text-violet-100"><ShieldCheck className="h-5 w-5"/></div><div><p className="text-sm font-bold">教室を保存</p><p className="mt-1 text-xs text-slate-400">作成・編集内容はサーバーへ保存され、次回も表示されます。</p></div></div><div className="mt-5 space-y-2">{rooms.isLoading&&<p className="rounded-xl bg-slate-950/30 p-3 text-xs text-slate-400">教室を読み込んでいます…</p>}{rooms.isError&&<p className="rounded-xl bg-red-400/10 p-3 text-xs text-red-100">教室を取得できませんでした。再読み込みしてください。</p>}{(rooms.data??[]).map(room=><div key={room.id} className="flex items-center gap-2 rounded-xl bg-slate-950/30 p-3"><span className="min-w-0 flex-1 text-sm">{room.name}｜{room.code}{room.teacherUserId?`｜先生ID: ${room.teacherUserId}`:""}</span><button onClick={()=>{setEditingRoom(room.id);setRoomForm({name:room.name,code:room.code,teacherUserId:room.teacherUserId?String(room.teacherUserId):""});}} className="text-violet-200" aria-label={`${room.name}を編集`}><Settings2 className="h-4 w-4"/></button><button disabled={deleteRoom.isPending} onClick={()=>void removeRoom(room)} className="rounded-lg px-2 py-1 text-red-200 disabled:opacity-40" aria-label={`${room.name}を削除`}><Trash2 className="h-4 w-4"/></button></div>)}</div><form onSubmit={submitRoom} className="mt-4 grid gap-2 sm:grid-cols-2"><label className="text-xs font-bold text-slate-200">教室名<input required value={roomForm.name} onChange={event=>setRoomForm(current=>({...current,name:event.target.value}))} placeholder="教室名" className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"/></label><label className="text-xs font-bold text-slate-200">教室コード<input required disabled={editingRoom!==null} value={roomForm.code} onChange={event=>setRoomForm(current=>({...current,code:event.target.value.toUpperCase()}))} placeholder="例：STAR-2026" className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm disabled:opacity-50"/></label><label className="text-xs font-bold text-slate-200 sm:col-span-2">担当先生ID（任意）<input inputMode="numeric" value={roomForm.teacherUserId} onChange={event=>setRoomForm(current=>({...current,teacherUserId:event.target.value.replace(/\D/g,"")}))} placeholder="担当先生ID" className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"/></label><button disabled={createRoom.isPending||updateRoom.isPending} className="rounded-xl bg-cyan-300 py-3 text-xs font-bold text-slate-950 disabled:opacity-60">{editingRoom===null?"追加して保存":"更新して保存"}</button><button type="button" onClick={resetRoom} className="rounded-xl border border-white/12 py-3 text-xs font-bold text-slate-200">入力を取り消す</button></form></section></div>;
-  if(tab==="申請" && !teacherSession)return <div className="space-y-4 px-4 pb-28 pt-5">{header}<ClassroomApplicationsPanel/></div>;
-  if(tab==="利用者")return <div className="space-y-4 px-4 pb-28 pt-5">{header}<ClassroomMembersPanel isSiteAdmin={!teacherSession}/></div>;
-  if(tab==="単語帳")return <div className="space-y-4 px-4 pb-28 pt-5">{header}{!teacherSession && <WordbookCreationPolicyPanel/>}<ClassroomCsvUploader/><ClassroomContentManager section="wordbooks"/></div>;
-  if(tab==="おすすめテスト")return <div className="space-y-4 px-4 pb-28 pt-5">{header}<RecommendedTestManager/></div>;
-  if(tab==="お知らせ")return <div className="space-y-4 px-4 pb-28 pt-5">{header}<ClassroomContentManager section="announcements"/><AnnouncementHistoryPanel/></div>;
-  if(tab==="モンスター")return <div className="space-y-4 px-4 pb-28 pt-5">{header}<MonsterSettingsManager/></div>;
-  if(tab==="豆知識")return <div className="space-y-4 px-4 pb-28 pt-5">{header}<StudyFactsManager/></div>;
-  if(tab==="マーケット")return <div className="space-y-4 px-4 pb-28 pt-5">{header}<MarketModerationPanel/></div>;
-  return <div className="space-y-4 px-4 pb-28 pt-5">{header}<section className="glass-card rounded-[26px] p-4"><div className="flex items-start gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-300/12 text-violet-100"><ShieldCheck className="h-5 w-5"/></div><div><p className="text-sm font-bold">{tab}を管理</p><p className="mt-1 text-xs text-slate-400">対象教室を確認して保存します。</p></div></div><div className="mt-5 space-y-2">{items[tab].map((item,index)=><div key={`${item}-${index}`} className="flex items-center gap-2 rounded-xl bg-slate-950/30 p-3"><span className="min-w-0 flex-1 text-sm">{item}</span><button onClick={()=>edit(item,index)} className="text-violet-200" aria-label="編集"><Settings2 className="h-4 w-4"/></button><button onClick={()=>setItems(current=>({...current,[tab]:current[tab].filter((_,candidate)=>candidate!==index)}))} className="text-red-200" aria-label="削除"><X className="h-4 w-4"/></button></div>)}</div><div className="mt-4 grid gap-2 sm:grid-cols-2">{active.map(field=><label key={field} className="text-xs font-bold text-slate-200">{field}<input value={form[field]??""} onChange={event=>setForm(current=>({...current,[field]:event.target.value}))} placeholder={field} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"/></label>)}</div><div className="mt-3 grid grid-cols-2 gap-2"><button onClick={submit} className="rounded-xl bg-cyan-300 py-3 text-xs font-bold text-slate-950">{editing===null?"追加して保存":"更新して保存"}</button><button onClick={reset} className="rounded-xl border border-white/12 py-3 text-xs font-bold text-slate-200">入力を取り消す</button></div></section><section className="rounded-[24px] border border-dashed border-white/16 bg-white/[.025] p-4"><p className="text-sm font-bold">対象教室と権限</p><p className="mt-1 text-xs leading-5 text-slate-400">先生は担当教室だけを対象に配信し、全体管理者はすべての教室または個別の教室を選択できます。サーバー側でも対象範囲を検証します。</p></section></div>;
+function LegacyAdminWorkspace({
+  teacherSession,
+}: {
+  teacherSession: {
+    classroomId: number;
+    classroomName: string;
+    classroomCode: string;
+  } | null;
+}) {
+  const tabs = getManagementTabs(Boolean(teacherSession));
+  const fields: Record<string, string[]> = {
+    利用者: ["表示名", "PIN再設定対象", "権限"],
+    単語帳: ["単語帳名", "科目", "対象教室"],
+    おすすめテスト: ["科目", "単語帳・範囲", "問題数", "配信期間"],
+    お知らせ: ["タイトル", "本文", "対象教室"],
+    カレンダー: ["イベント名", "開始日時", "終了日時", "対象教室"],
+  };
+  const [tab, setTab] = useState(tabs[0]);
+  const [items, setItems] = useState<Record<string, string[]>>({
+    利用者: ["学習者｜PIN: 再設定可｜student"],
+    単語帳: ["2026 標準単語帳 1｜英語｜対象教室"],
+    おすすめテスト: ["英語｜第1章｜10問｜8/20–8/31"],
+    お知らせ: ["新しい学習ミッション｜本日公開｜対象教室"],
+    カレンダー: ["読解ワークショップ｜8/24 10:00｜8/24 11:00｜対象教室"],
+  });
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState<number | null>(null);
+  const [roomForm, setRoomForm] = useState({
+    name: "",
+    code: "",
+    teacherUserId: "",
+  });
+  const [editingRoom, setEditingRoom] = useState<number | null>(null);
+  const active = fields[tab] ?? [];
+  const utils = trpc.useUtils();
+  const rooms = trpc.classroom.rooms.list.useQuery(undefined, { retry: false });
+  const createRoom = trpc.classroom.rooms.create.useMutation();
+  const updateRoom = trpc.classroom.rooms.update.useMutation();
+  const deleteRoom = trpc.classroom.rooms.delete.useMutation();
+  const reset = () => {
+    setForm({});
+    setEditing(null);
+  };
+  const submit = () => {
+    const values = active.map(field => form[field]?.trim() ?? "");
+    if (values.some(value => !value))
+      return toast.error("すべての必須項目を入力してください。");
+    const item = values.join("｜");
+    setItems(current => ({
+      ...current,
+      [tab]:
+        editing === null
+          ? [...current[tab], item]
+          : current[tab].map((candidate, index) =>
+              index === editing ? item : candidate
+            ),
+    }));
+    toast.success(
+      editing === null ? `${tab}を追加しました。` : `${tab}を更新しました。`
+    );
+    reset();
+  };
+  const edit = (item: string, index: number) => {
+    const values = item.split("｜");
+    setForm(
+      Object.fromEntries(
+        active.map((field, candidate) => [field, values[candidate] ?? ""])
+      )
+    );
+    setEditing(index);
+  };
+  const resetRoom = () => {
+    setRoomForm({ name: "", code: "", teacherUserId: "" });
+    setEditingRoom(null);
+  };
+  const submitRoom = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const name = roomForm.name.trim();
+    const code = roomForm.code.trim().toUpperCase();
+    if (!name) return toast.error("教室名を入力してください。");
+    if (!/^[A-Z0-9-]{3,32}$/.test(code))
+      return toast.error(
+        "教室コードは英数字とハイフンで3〜32文字にしてください。"
+      );
+    const teacherUserId = roomForm.teacherUserId.trim()
+      ? Number(roomForm.teacherUserId)
+      : undefined;
+    if (
+      roomForm.teacherUserId.trim() &&
+      (!Number.isInteger(teacherUserId) || teacherUserId! <= 0)
+    )
+      return toast.error("担当先生IDは正の整数で入力してください。");
+    try {
+      if (editingRoom === null)
+        await createRoom.mutateAsync({ name, code, teacherUserId });
+      else
+        await updateRoom.mutateAsync({
+          classroomId: editingRoom,
+          name,
+          teacherUserId: teacherUserId ?? null,
+        });
+      await utils.classroom.rooms.list.invalidate();
+      toast.success(
+        editingRoom === null
+          ? "教室を保存しました。"
+          : "教室情報を更新しました。"
+      );
+      resetRoom();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "教室を保存できませんでした。"
+      );
+    }
+  };
+  const removeRoom = async (room: {
+    id: number;
+    name: string;
+    code: string;
+  }) => {
+    if (
+      !window.confirm(
+        `「${room.name}（${room.code}）」を削除します。\nこの教室の利用者、教材、学習記録、配信、予定は削除され、元に戻せません。`
+      )
+    )
+      return;
+    try {
+      const result = await deleteRoom.mutateAsync({ classroomId: room.id });
+      await Promise.all([
+        utils.classroom.rooms.list.invalidate(),
+        utils.wordbooks.managed.invalidate(),
+        utils.classroom.announcements.manage.invalidate(),
+        utils.classroom.recommendedTests.manage.invalidate(),
+        utils.management.insights.invalidate(),
+      ]);
+      if (editingRoom === room.id) resetRoom();
+      toast.success(
+        `教室を削除しました（利用者${result.deletedMemberCount}人・教材${result.deletedWordbookCount}件）。`
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "教室を削除できませんでした。"
+      );
+    }
+  };
+  const header = (
+    <>
+      <section className="glass-card rounded-[26px] p-5">
+        <p className="eyebrow">classroom control</p>
+        <h1 className="mt-1 text-2xl font-extrabold tracking-[-.05em]">
+          {teacherSession ? "先生管理画面" : "管理画面"}
+        </h1>
+        <p className="mt-2 text-xs leading-5 text-slate-400">
+          {teacherSession
+            ? `${teacherSession.classroomName}（${teacherSession.classroomCode}）の利用者・教材・配信だけを管理します。`
+            : "教室に公開する教材・予定・お知らせを、対象を確認しながら管理します。"}
+        </p>
+      </section>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {tabs.map(item => (
+          <button
+            key={item}
+            onClick={() => {
+              setTab(item);
+              reset();
+              resetRoom();
+            }}
+            className={`shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition ${tab === item ? "bg-cyan-300 text-slate-950" : "border border-white/12 bg-white/5 text-slate-300"}`}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  if (tab === "総合")
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        {header}
+        <GeneralSettingsPanel />
+        <MaintenanceSettingsPanel />
+      </div>
+    );
+  if (tab === "教室")
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        {header}
+        <section className="glass-card rounded-[26px] p-4">
+          <div className="flex items-start gap-3">
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-300/12 text-violet-100">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold">教室を保存</p>
+              <p className="mt-1 text-xs text-slate-400">
+                作成・編集内容はサーバーへ保存され、次回も表示されます。
+              </p>
+            </div>
+          </div>
+          <div className="mt-5 space-y-2">
+            {rooms.isLoading && (
+              <p className="rounded-xl bg-slate-950/30 p-3 text-xs text-slate-400">
+                教室を読み込んでいます…
+              </p>
+            )}
+            {rooms.isError && (
+              <p className="rounded-xl bg-red-400/10 p-3 text-xs text-red-100">
+                教室を取得できませんでした。再読み込みしてください。
+              </p>
+            )}
+            {(rooms.data ?? []).map(room => (
+              <div
+                key={room.id}
+                className="flex items-center gap-2 rounded-xl bg-slate-950/30 p-3"
+              >
+                <span className="min-w-0 flex-1 text-sm">
+                  {room.name}｜{room.code}
+                  {room.teacherUserId ? `｜先生ID: ${room.teacherUserId}` : ""}
+                </span>
+                <button
+                  onClick={() => {
+                    setEditingRoom(room.id);
+                    setRoomForm({
+                      name: room.name,
+                      code: room.code,
+                      teacherUserId: room.teacherUserId
+                        ? String(room.teacherUserId)
+                        : "",
+                    });
+                  }}
+                  className="text-violet-200"
+                  aria-label={`${room.name}を編集`}
+                >
+                  <Settings2 className="h-4 w-4" />
+                </button>
+                <button
+                  disabled={deleteRoom.isPending}
+                  onClick={() => void removeRoom(room)}
+                  className="rounded-lg px-2 py-1 text-red-200 disabled:opacity-40"
+                  aria-label={`${room.name}を削除`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <form
+            onSubmit={submitRoom}
+            className="mt-4 grid gap-2 sm:grid-cols-2"
+          >
+            <label className="text-xs font-bold text-slate-200">
+              教室名
+              <input
+                required
+                value={roomForm.name}
+                onChange={event =>
+                  setRoomForm(current => ({
+                    ...current,
+                    name: event.target.value,
+                  }))
+                }
+                placeholder="教室名"
+                className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+              />
+            </label>
+            <label className="text-xs font-bold text-slate-200">
+              教室コード
+              <input
+                required
+                disabled={editingRoom !== null}
+                value={roomForm.code}
+                onChange={event =>
+                  setRoomForm(current => ({
+                    ...current,
+                    code: event.target.value.toUpperCase(),
+                  }))
+                }
+                placeholder="例：STAR-2026"
+                className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm disabled:opacity-50"
+              />
+            </label>
+            <label className="text-xs font-bold text-slate-200 sm:col-span-2">
+              担当先生ID（任意）
+              <input
+                inputMode="numeric"
+                value={roomForm.teacherUserId}
+                onChange={event =>
+                  setRoomForm(current => ({
+                    ...current,
+                    teacherUserId: event.target.value.replace(/\D/g, ""),
+                  }))
+                }
+                placeholder="担当先生ID"
+                className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+              />
+            </label>
+            <button
+              disabled={createRoom.isPending || updateRoom.isPending}
+              className="rounded-xl bg-cyan-300 py-3 text-xs font-bold text-slate-950 disabled:opacity-60"
+            >
+              {editingRoom === null ? "追加して保存" : "更新して保存"}
+            </button>
+            <button
+              type="button"
+              onClick={resetRoom}
+              className="rounded-xl border border-white/12 py-3 text-xs font-bold text-slate-200"
+            >
+              入力を取り消す
+            </button>
+          </form>
+        </section>
+      </div>
+    );
+  if (tab === "申請" && !teacherSession)
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        {header}
+        <ClassroomApplicationsPanel />
+      </div>
+    );
+  if (tab === "利用者")
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        {header}
+        <ClassroomMembersPanel isSiteAdmin={!teacherSession} />
+      </div>
+    );
+  if (tab === "単語帳")
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        {header}
+        {!teacherSession && <WordbookCreationPolicyPanel />}
+        <ClassroomCsvUploader />
+        <ClassroomContentManager section="wordbooks" />
+      </div>
+    );
+  if (tab === "おすすめテスト")
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        {header}
+        <RecommendedTestManager />
+      </div>
+    );
+  if (tab === "お知らせ")
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        {header}
+        <ClassroomContentManager section="announcements" />
+        <AnnouncementHistoryPanel />
+      </div>
+    );
+  if (tab === "モンスター")
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        {header}
+        <MonsterSettingsManager />
+      </div>
+    );
+  if (tab === "豆知識")
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        {header}
+        <StudyFactsManager />
+      </div>
+    );
+  if (tab === "マーケット")
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        {header}
+        <MarketModerationPanel />
+      </div>
+    );
+  return (
+    <div className="space-y-4 px-4 pb-28 pt-5">
+      {header}
+      <section className="glass-card rounded-[26px] p-4">
+        <div className="flex items-start gap-3">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-300/12 text-violet-100">
+            <ShieldCheck className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-sm font-bold">{tab}を管理</p>
+            <p className="mt-1 text-xs text-slate-400">
+              対象教室を確認して保存します。
+            </p>
+          </div>
+        </div>
+        <div className="mt-5 space-y-2">
+          {items[tab].map((item, index) => (
+            <div
+              key={`${item}-${index}`}
+              className="flex items-center gap-2 rounded-xl bg-slate-950/30 p-3"
+            >
+              <span className="min-w-0 flex-1 text-sm">{item}</span>
+              <button
+                onClick={() => edit(item, index)}
+                className="text-violet-200"
+                aria-label="編集"
+              >
+                <Settings2 className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() =>
+                  setItems(current => ({
+                    ...current,
+                    [tab]: current[tab].filter(
+                      (_, candidate) => candidate !== index
+                    ),
+                  }))
+                }
+                className="text-red-200"
+                aria-label="削除"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          {active.map(field => (
+            <label key={field} className="text-xs font-bold text-slate-200">
+              {field}
+              <input
+                value={form[field] ?? ""}
+                onChange={event =>
+                  setForm(current => ({
+                    ...current,
+                    [field]: event.target.value,
+                  }))
+                }
+                placeholder={field}
+                className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+              />
+            </label>
+          ))}
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            onClick={submit}
+            className="rounded-xl bg-cyan-300 py-3 text-xs font-bold text-slate-950"
+          >
+            {editing === null ? "追加して保存" : "更新して保存"}
+          </button>
+          <button
+            onClick={reset}
+            className="rounded-xl border border-white/12 py-3 text-xs font-bold text-slate-200"
+          >
+            入力を取り消す
+          </button>
+        </div>
+      </section>
+      <section className="rounded-[24px] border border-dashed border-white/16 bg-white/[.025] p-4">
+        <p className="text-sm font-bold">対象教室と権限</p>
+        <p className="mt-1 text-xs leading-5 text-slate-400">
+          先生は担当教室だけを対象に配信し、全体管理者はすべての教室または個別の教室を選択できます。サーバー側でも対象範囲を検証します。
+        </p>
+      </section>
+    </div>
+  );
 }
 
-export function ProfileControls({ currentDisplayName, currentAvatarUrl, onDisplayNameSaved, onAvatarSaved, showSmartNotifications = false }: { currentDisplayName?: string; currentAvatarUrl?: string; onDisplayNameSaved?: (displayName: string) => void; onAvatarSaved?: (avatarUrl: string) => void; showSmartNotifications?: boolean } = {}) {
-  const utils = trpc.useUtils(); const me = trpc.auth.pinMe.useQuery(undefined, { retry: false, staleTime: 60_000 }); const monster = trpc.monster.dashboard.useQuery(undefined, { retry: false }); const calendar = trpc.calendar.dashboard.useQuery(undefined, { retry: false }); const updateName = trpc.profile.updateName.useMutation(); const uploadAvatar = trpc.profile.uploadAvatar.useMutation(); const [name, setName] = useState(""); const [autoReviewEnabled, setAutoReviewEnabled] = useState(() => { try { return window.localStorage.getItem("studyverse-auto-review") === "on"; } catch { return false; } }); const [savedName, setSavedName] = useState(currentDisplayName ?? ""); const [savedAvatarUrl, setSavedAvatarUrl] = useState(currentAvatarUrl ?? "");
+export function ProfileControls({
+  currentDisplayName,
+  currentAvatarUrl,
+  onDisplayNameSaved,
+  onAvatarSaved,
+  showSmartNotifications = false,
+}: {
+  currentDisplayName?: string;
+  currentAvatarUrl?: string;
+  onDisplayNameSaved?: (displayName: string) => void;
+  onAvatarSaved?: (avatarUrl: string) => void;
+  showSmartNotifications?: boolean;
+} = {}) {
+  const utils = trpc.useUtils();
+  const me = trpc.auth.pinMe.useQuery(undefined, {
+    retry: false,
+    staleTime: 60_000,
+  });
+  const monster = trpc.monster.dashboard.useQuery(undefined, { retry: false });
+  const calendar = trpc.calendar.dashboard.useQuery(undefined, {
+    retry: false,
+  });
+  const updateName = trpc.profile.updateName.useMutation();
+  const uploadAvatar = trpc.profile.uploadAvatar.useMutation();
+  const [name, setName] = useState("");
+  const [autoReviewEnabled, setAutoReviewEnabled] = useState(() => {
+    try {
+      return window.localStorage.getItem("studyverse-auto-review") === "on";
+    } catch {
+      return false;
+    }
+  });
+  const [savedName, setSavedName] = useState(currentDisplayName ?? "");
+  const [savedAvatarUrl, setSavedAvatarUrl] = useState(currentAvatarUrl ?? "");
   const serverDisplayName = me.data?.profile?.displayName?.trim() || "";
-  useEffect(() => { const next = serverDisplayName || currentDisplayName?.trim() || ""; if (next && !name.trim()) { setName(next); setSavedName(next); } }, [serverDisplayName, currentDisplayName, name]);
-  useEffect(() => { const next = me.data?.profile?.avatarUrl || currentAvatarUrl || ""; if (next && !savedAvatarUrl) setSavedAvatarUrl(next); }, [me.data?.profile?.avatarUrl, currentAvatarUrl, savedAvatarUrl]);
-  const save = async (event: React.FormEvent) => { event.preventDefault(); const nextName = name.trim(); if (!nextName) return toast.error("表示名を入力してください。"); try { await updateName.mutateAsync({ displayName: nextName }); setSavedName(nextName); onDisplayNameSaved?.(nextName); utils.auth.pinMe.setData(undefined, current => current ? { ...current, profile: { ...current.profile, displayName: nextName } } : current); await utils.auth.pinMe.invalidate(); toast.success("表示名を保存しました。ホーム上部にも表示されます。"); } catch (error) { toast.error(error instanceof Error ? error.message : "表示名を保存できませんでした。"); } };
-  const selectAvatar = async (event: React.ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; event.target.value = ""; if (!file) return; if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 3_000_000) return toast.error("3MB以下のPNG・JPEG・WebP画像を選択してください。"); try { const dataUrl = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("画像を読み込めませんでした。")); reader.onerror = () => reject(new Error("画像を読み込めませんでした。")); reader.readAsDataURL(file); }); const result = await uploadAvatar.mutateAsync({ dataUrl }); setSavedAvatarUrl(result.avatarUrl); onAvatarSaved?.(result.avatarUrl); utils.auth.pinMe.setData(undefined, current => current ? { ...current, profile: { ...current.profile, avatarUrl: result.avatarUrl } } : current); await Promise.all([utils.auth.pinMe.invalidate(), utils.classroom.online.list.invalidate()]); toast.success("プロフィール画像を保存しました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "プロフィール画像を保存できませんでした。"); } };
+  useEffect(() => {
+    const next = serverDisplayName || currentDisplayName?.trim() || "";
+    if (next && !name.trim()) {
+      setName(next);
+      setSavedName(next);
+    }
+  }, [serverDisplayName, currentDisplayName, name]);
+  useEffect(() => {
+    const next = me.data?.profile?.avatarUrl || currentAvatarUrl || "";
+    if (next && !savedAvatarUrl) setSavedAvatarUrl(next);
+  }, [me.data?.profile?.avatarUrl, currentAvatarUrl, savedAvatarUrl]);
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const nextName = name.trim();
+    if (!nextName) return toast.error("表示名を入力してください。");
+    try {
+      await updateName.mutateAsync({ displayName: nextName });
+      setSavedName(nextName);
+      onDisplayNameSaved?.(nextName);
+      utils.auth.pinMe.setData(undefined, current =>
+        current
+          ? {
+              ...current,
+              profile: { ...current.profile, displayName: nextName },
+            }
+          : current
+      );
+      await utils.auth.pinMe.invalidate();
+      toast.success("表示名を保存しました。ホーム上部にも表示されます。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "表示名を保存できませんでした。"
+      );
+    }
+  };
+  const selectAvatar = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (
+      !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
+      file.size > 3_000_000
+    )
+      return toast.error("3MB以下のPNG・JPEG・WebP画像を選択してください。");
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () =>
+          typeof reader.result === "string"
+            ? resolve(reader.result)
+            : reject(new Error("画像を読み込めませんでした。"));
+        reader.onerror = () =>
+          reject(new Error("画像を読み込めませんでした。"));
+        reader.readAsDataURL(file);
+      });
+      const result = await uploadAvatar.mutateAsync({ dataUrl });
+      setSavedAvatarUrl(result.avatarUrl);
+      onAvatarSaved?.(result.avatarUrl);
+      utils.auth.pinMe.setData(undefined, current =>
+        current
+          ? {
+              ...current,
+              profile: { ...current.profile, avatarUrl: result.avatarUrl },
+            }
+          : current
+      );
+      await Promise.all([
+        utils.auth.pinMe.invalidate(),
+        utils.classroom.online.list.invalidate(),
+      ]);
+      toast.success("プロフィール画像を保存しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "プロフィール画像を保存できませんでした。"
+      );
+    }
+  };
   const eggs = monster.data?.eggs ?? [];
   const eggImageUrl = "/manus-storage/profile-egg-cracked_1d7289e6.png";
-  return <div className="mt-5 space-y-4"><section className="rounded-2xl border border-cyan-300/25 bg-cyan-300/10 p-3 text-card-foreground"><div className="flex items-center gap-3"><label className="group relative grid h-16 w-16 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border-2 border-cyan-300/40 bg-background text-cyan-700 shadow-sm" aria-label="プロフィール画像を変更">{savedAvatarUrl ? <img loading="lazy" decoding="async" src={savedAvatarUrl} alt="プロフィール画像" className="h-full w-full object-cover" /> : <UserRound className="h-7 w-7" />}<span className="absolute inset-0 grid place-items-center bg-slate-950/55 opacity-0 transition group-hover:opacity-100"><ImagePlus className="h-5 w-5 text-white" /></span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => void selectAvatar(event)} disabled={uploadAvatar.isPending} className="sr-only" /></label><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.14em] text-cyan-700 dark:text-cyan-100">ユーザーネーム</p><p data-testid="profile-username" className="mt-1 truncate text-lg font-extrabold text-foreground">{savedName.trim() || me.data?.profile.displayName?.trim() || currentDisplayName?.trim() || "未設定"}</p><p className="mt-1 text-[11px] text-muted-foreground">画像をタップすると変更できます。</p></div></div></section><form onSubmit={save} className="rounded-2xl border border-border bg-card p-3 text-card-foreground"><label className="text-xs font-bold text-foreground">ユーザーネームを変更<input value={name} onChange={event => setName(event.target.value)} placeholder="表示名" className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground"/></label><button disabled={updateName.isPending} className="mt-2 w-full rounded-xl bg-cyan-300 py-2 text-xs font-bold text-slate-950">名前を保存</button></form>{showSmartNotifications && <SmartNotificationControls/>}<section className="mt-4 rounded-2xl border border-violet-200/35 bg-violet-50 p-3 text-slate-800"><div className="flex items-center justify-between gap-3"><div><p className="text-sm font-bold">自動復習モード</p><p className="mt-1 text-[11px] leading-4 text-slate-500">◎7日後　◯3日後　△翌日　×通常復習</p></div><button type="button" role="switch" aria-checked={autoReviewEnabled} onClick={() => { const next = !autoReviewEnabled; setAutoReviewEnabled(next); try { window.localStorage.setItem("studyverse-auto-review", next ? "on" : "off"); } catch {} }} className={`relative h-7 w-12 rounded-full transition ${autoReviewEnabled ? "bg-violet-500" : "bg-slate-300"}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${autoReviewEnabled ? "left-6" : "left-1"}`}/></button></div><small className="mt-2 block text-[10px] text-slate-500">オンにすると単語カード・テスト・AIセレクト10の判定に応じて次回復習日を保存します。</small></section></div>;
+  return (
+    <div className="mt-5 space-y-4">
+      <section className="rounded-2xl border border-cyan-300/25 bg-cyan-300/10 p-3 text-card-foreground">
+        <div className="flex items-center gap-3">
+          <label
+            className="group relative grid h-16 w-16 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border-2 border-cyan-300/40 bg-background text-cyan-700 shadow-sm"
+            aria-label="プロフィール画像を変更"
+          >
+            {savedAvatarUrl ? (
+              <img
+                loading="lazy"
+                decoding="async"
+                src={savedAvatarUrl}
+                alt="プロフィール画像"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <UserRound className="h-7 w-7" />
+            )}
+            <span className="absolute inset-0 grid place-items-center bg-slate-950/55 opacity-0 transition group-hover:opacity-100">
+              <ImagePlus className="h-5 w-5 text-white" />
+            </span>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={event => void selectAvatar(event)}
+              disabled={uploadAvatar.isPending}
+              className="sr-only"
+            />
+          </label>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[.14em] text-cyan-700 dark:text-cyan-100">
+              ユーザーネーム
+            </p>
+            <p
+              data-testid="profile-username"
+              className="mt-1 truncate text-lg font-extrabold text-foreground"
+            >
+              {savedName.trim() ||
+                me.data?.profile.displayName?.trim() ||
+                currentDisplayName?.trim() ||
+                "未設定"}
+            </p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              画像をタップすると変更できます。
+            </p>
+          </div>
+        </div>
+      </section>
+      <form
+        onSubmit={save}
+        className="rounded-2xl border border-border bg-card p-3 text-card-foreground"
+      >
+        <label className="text-xs font-bold text-foreground">
+          ユーザーネームを変更
+          <input
+            value={name}
+            onChange={event => setName(event.target.value)}
+            placeholder="表示名"
+            className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground"
+          />
+        </label>
+        <button
+          disabled={updateName.isPending}
+          className="mt-2 w-full rounded-xl bg-cyan-300 py-2 text-xs font-bold text-slate-950"
+        >
+          名前を保存
+        </button>
+      </form>
+      {showSmartNotifications && <SmartNotificationControls />}
+      <section className="mt-4 rounded-2xl border border-violet-200/35 bg-violet-50 p-3 text-slate-800">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold">自動復習モード</p>
+            <p className="mt-1 text-[11px] leading-4 text-slate-500">
+              ◎7日後　◯3日後　△翌日　×通常復習
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoReviewEnabled}
+            onClick={() => {
+              const next = !autoReviewEnabled;
+              setAutoReviewEnabled(next);
+              try {
+                window.localStorage.setItem(
+                  "studyverse-auto-review",
+                  next ? "on" : "off"
+                );
+              } catch {}
+            }}
+            className={`relative h-7 w-12 rounded-full transition ${autoReviewEnabled ? "bg-violet-500" : "bg-slate-300"}`}
+          >
+            <span
+              className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${autoReviewEnabled ? "left-6" : "left-1"}`}
+            />
+          </button>
+        </div>
+        <small className="mt-2 block text-[10px] text-slate-500">
+          オンにすると単語カード・テスト・AIセレクト10の判定に応じて次回復習日を保存します。
+        </small>
+      </section>
+    </div>
+  );
 }
 
 function urlBase64ToUint8Array(value: string) {
-  const padding = "=".repeat((4 - value.length % 4) % 4);
+  const padding = "=".repeat((4 - (value.length % 4)) % 4);
   const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
   return Uint8Array.from(atob(base64), char => char.charCodeAt(0));
 }
 
 function SmartNotificationControls() {
-  const wordbooks = trpc.wordbooks.list.useQuery(undefined, { retry: false, staleTime: 60_000 });
-  const settings = trpc.smartNotifications.settings.useQuery(undefined, { retry: false });
-  const publicKey = trpc.smartNotifications.publicKey.useQuery(undefined, { retry: false, staleTime: 60_000 });
+  const wordbooks = trpc.wordbooks.list.useQuery(undefined, {
+    retry: false,
+    staleTime: 60_000,
+  });
+  const settings = trpc.smartNotifications.settings.useQuery(undefined, {
+    retry: false,
+  });
+  const publicKey = trpc.smartNotifications.publicKey.useQuery(undefined, {
+    retry: false,
+    staleTime: 60_000,
+  });
   const subscribe = trpc.smartNotifications.subscribe.useMutation();
   const save = trpc.smartNotifications.save.useMutation();
   const sendTest = trpc.smartNotifications.sendTest.useMutation();
@@ -727,98 +7009,1414 @@ function SmartNotificationControls() {
   const [startTime, setStartTime] = useState("08:00");
   const [endTime, setEndTime] = useState("21:00");
   const [enabled, setEnabled] = useState(false);
-  useEffect(() => { if (settings.data) { setWordbookId(settings.data.wordbookId); setDirection(settings.data.direction); setStartTime(settings.data.startTime ?? "08:00"); setEndTime(settings.data.endTime ?? "21:00"); setEnabled(settings.data.enabled); } }, [settings.data]);
-  const persistSettings = (next: { wordbookId?: number; direction?: "question" | "answer"; startTime?: string; endTime?: string; enabled?: boolean }) => {
+  useEffect(() => {
+    if (settings.data) {
+      setWordbookId(settings.data.wordbookId);
+      setDirection(settings.data.direction);
+      setStartTime(settings.data.startTime ?? "08:00");
+      setEndTime(settings.data.endTime ?? "21:00");
+      setEnabled(settings.data.enabled);
+    }
+  }, [settings.data]);
+  const persistSettings = (next: {
+    wordbookId?: number;
+    direction?: "question" | "answer";
+    startTime?: string;
+    endTime?: string;
+    enabled?: boolean;
+  }) => {
     const nextWordbookId = next.wordbookId ?? wordbookId;
     if (!nextWordbookId) return;
-    void save.mutateAsync({ wordbookId: nextWordbookId, direction: next.direction ?? direction, enabled: next.enabled ?? enabled, startTime: next.startTime ?? startTime, endTime: next.endTime ?? endTime });
+    void save.mutateAsync({
+      wordbookId: nextWordbookId,
+      direction: next.direction ?? direction,
+      enabled: next.enabled ?? enabled,
+      startTime: next.startTime ?? startTime,
+      endTime: next.endTime ?? endTime,
+    });
   };
   const sendNow = async () => {
     try {
       const result = await sendTest.mutateAsync();
-      if (result.sent > 0) toast.success("テスト通知を送信しました。ロック画面を確認してください。");
-      else if (result.skipped === "no_subscription") toast.error("端末通知が登録されていません。いったん通知をOFFにしてからONにし、再試行してください。");
-      else if (result.skipped === "delivery_failed") toast.error("通知サービスが端末へ届けられませんでした。通知許可を確認してから再試行してください。");
-      else if (result.skipped === "disabled") toast.error("スマート通知がOFFです。通知をONにしてから再試行してください。");
-      else if (result.skipped === "empty") toast.error("選択した単語帳に単語がありません。単語を追加してから再試行してください。");
-      else if (result.skipped === "configuration") toast.error("通知認証の設定に問題があります。管理者へ連絡してください。");
-      else toast.error("通知設定が見つかりません。単語帳を選び、通知をONにしてから再試行してください。");
-    } catch (error) { toast.error(error instanceof Error ? error.message : "テスト通知を送信できませんでした。"); }
+      if (result.sent > 0)
+        toast.success(
+          "テスト通知を送信しました。ロック画面を確認してください。"
+        );
+      else if (result.skipped === "no_subscription")
+        toast.error(
+          "端末通知が登録されていません。いったん通知をOFFにしてからONにし、再試行してください。"
+        );
+      else if (result.skipped === "delivery_failed")
+        toast.error(
+          "通知サービスが端末へ届けられませんでした。通知許可を確認してから再試行してください。"
+        );
+      else if (result.skipped === "disabled")
+        toast.error(
+          "スマート通知がOFFです。通知をONにしてから再試行してください。"
+        );
+      else if (result.skipped === "empty")
+        toast.error(
+          "選択した単語帳に単語がありません。単語を追加してから再試行してください。"
+        );
+      else if (result.skipped === "configuration")
+        toast.error(
+          "通知認証の設定に問題があります。管理者へ連絡してください。"
+        );
+      else
+        toast.error(
+          "通知設定が見つかりません。単語帳を選び、通知をONにしてから再試行してください。"
+        );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "テスト通知を送信できませんでした。"
+      );
+    }
   };
   const toggle = async (next: boolean) => {
-    if (!wordbookId) { toast.error("通知する単語帳を選択してください。"); return; }
+    if (!wordbookId) {
+      toast.error("通知する単語帳を選択してください。");
+      return;
+    }
     try {
       if (next) {
-        if (!("serviceWorker" in navigator) || !("PushManager" in window)) throw new Error("この端末のブラウザはプッシュ通知に対応していません。");
+        if (!("serviceWorker" in navigator) || !("PushManager" in window))
+          throw new Error(
+            "この端末のブラウザはプッシュ通知に対応していません。"
+          );
         const permission = await Notification.requestPermission();
-        if (permission !== "granted") throw new Error("通知が許可されていません。端末の通知設定を確認してください。");
+        if (permission !== "granted")
+          throw new Error(
+            "通知が許可されていません。端末の通知設定を確認してください。"
+          );
         const registration = await navigator.serviceWorker.register("/sw.js");
         let subscription = await registration.pushManager.getSubscription();
-        if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey.data?.publicKey ?? "") });
+        if (!subscription)
+          subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(
+              publicKey.data?.publicKey ?? ""
+            ),
+          });
         const json = subscription.toJSON();
-        await subscribe.mutateAsync({ endpoint: subscription.endpoint, keys: json.keys ?? undefined });
+        await subscribe.mutateAsync({
+          endpoint: subscription.endpoint,
+          keys: json.keys ?? undefined,
+        });
       }
-      await save.mutateAsync({ wordbookId, direction, startTime, endTime, enabled: next });
+      await save.mutateAsync({
+        wordbookId,
+        direction,
+        startTime,
+        endTime,
+        enabled: next,
+      });
       setEnabled(next);
-      toast.success(next ? "スマート通知をオンにしました。1時間ごとに届きます。" : "スマート通知をオフにしました。");
-    } catch (error) { toast.error(error instanceof Error ? error.message : "通知設定を保存できませんでした。"); }
+      toast.success(
+        next
+          ? "スマート通知をオンにしました。1時間ごとに届きます。"
+          : "スマート通知をオフにしました。"
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "通知設定を保存できませんでした。"
+      );
+    }
   };
-  return <section className="rounded-2xl border border-border bg-card p-3 text-card-foreground"><div className="flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cyan-300/15 text-cyan-700"><Bell className="h-5 w-5"/></div><div><p className="text-sm font-bold">スマート通知ラーニング</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">選んだ単語帳から1時間に1問、ロック画面へ通知します。「答えを見る」で答えを確認できます。</p></div></div><label className="mt-4 block text-xs font-bold">通知する単語帳<select aria-label="スマート通知の単語帳" value={wordbookId || ""} onChange={event => { const next = Number(event.target.value); setWordbookId(next); persistSettings({ wordbookId: next }); }} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"><option value="">単語帳を選択</option>{(wordbooks.data ?? []).map(book => <option key={book.id} value={book.id}>{book.title}（{book.subject === "kanji" ? "その他" : "英語"}）</option>)}</select></label><label className="mt-3 block text-xs font-bold">通知の出題方向<select aria-label="スマート通知の出題方向" value={direction} onChange={event => { const next = event.target.value as "question" | "answer"; setDirection(next); persistSettings({ direction: next }); }} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"><option value="question">問→答（単語を表示）</option><option value="answer">答→問（意味を表示）</option></select></label><div className="mt-3 grid grid-cols-2 gap-2"><label className="text-xs font-bold">開始時刻<input type="time" aria-label="スマート通知の開始時刻" value={startTime} onChange={event => { const next = event.target.value; setStartTime(next); persistSettings({ startTime: next }); }} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground" /></label><label className="text-xs font-bold">終了時刻<input type="time" aria-label="スマート通知の終了時刻" value={endTime} onChange={event => { const next = event.target.value; setEndTime(next); persistSettings({ endTime: next }); }} className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground" /></label></div><p className="mt-2 text-[10px] text-muted-foreground">開始と終了が同じ場合は終日。終了が開始より前の場合は日をまたいで通知します。</p><button type="button" role="switch" aria-label="スマート通知ラーニング" aria-checked={enabled} onClick={() => void toggle(!enabled)} disabled={save.isPending || subscribe.isPending || wordbooks.isLoading || !publicKey.data?.publicKey} className="mt-4 flex w-full items-center justify-between rounded-xl border border-cyan-200/30 bg-cyan-300/10 p-3 text-left text-foreground disabled:opacity-50"><span className="text-xs font-bold">通知を受け取る</span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${enabled ? "bg-cyan-300 text-slate-950" : "bg-muted text-muted-foreground"}`}>{enabled ? "ON" : "OFF"}</span></button><button type="button" onClick={() => void sendNow()} disabled={!enabled || sendTest.isPending} className="mt-2 w-full rounded-xl border border-violet-300/30 bg-violet-300/10 px-3 py-2.5 text-xs font-bold text-violet-800 disabled:opacity-50">{sendTest.isPending ? "送信しています…" : "今すぐ通知を送る"}</button><p className="mt-2 text-[10px] text-muted-foreground">通知許可が必要です。iPhoneはホーム画面追加後に利用してください。</p></section>;
+  return (
+    <section className="rounded-2xl border border-border bg-card p-3 text-card-foreground">
+      <div className="flex items-start gap-3">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cyan-300/15 text-cyan-700">
+          <Bell className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="text-sm font-bold">スマート通知ラーニング</p>
+          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+            選んだ単語帳から1時間に1問、ロック画面へ通知します。「答えを見る」で答えを確認できます。
+          </p>
+        </div>
+      </div>
+      <label className="mt-4 block text-xs font-bold">
+        通知する単語帳
+        <select
+          aria-label="スマート通知の単語帳"
+          value={wordbookId || ""}
+          onChange={event => {
+            const next = Number(event.target.value);
+            setWordbookId(next);
+            persistSettings({ wordbookId: next });
+          }}
+          className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+        >
+          <option value="">単語帳を選択</option>
+          {(wordbooks.data ?? []).map(book => (
+            <option key={book.id} value={book.id}>
+              {book.title}（{book.subject === "kanji" ? "その他" : "英語"}）
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="mt-3 block text-xs font-bold">
+        通知の出題方向
+        <select
+          aria-label="スマート通知の出題方向"
+          value={direction}
+          onChange={event => {
+            const next = event.target.value as "question" | "answer";
+            setDirection(next);
+            persistSettings({ direction: next });
+          }}
+          className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+        >
+          <option value="question">問→答（単語を表示）</option>
+          <option value="answer">答→問（意味を表示）</option>
+        </select>
+      </label>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <label className="text-xs font-bold">
+          開始時刻
+          <input
+            type="time"
+            aria-label="スマート通知の開始時刻"
+            value={startTime}
+            onChange={event => {
+              const next = event.target.value;
+              setStartTime(next);
+              persistSettings({ startTime: next });
+            }}
+            className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+          />
+        </label>
+        <label className="text-xs font-bold">
+          終了時刻
+          <input
+            type="time"
+            aria-label="スマート通知の終了時刻"
+            value={endTime}
+            onChange={event => {
+              const next = event.target.value;
+              setEndTime(next);
+              persistSettings({ endTime: next });
+            }}
+            className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+          />
+        </label>
+      </div>
+      <p className="mt-2 text-[10px] text-muted-foreground">
+        開始と終了が同じ場合は終日。終了が開始より前の場合は日をまたいで通知します。
+      </p>
+      <button
+        type="button"
+        role="switch"
+        aria-label="スマート通知ラーニング"
+        aria-checked={enabled}
+        onClick={() => void toggle(!enabled)}
+        disabled={
+          save.isPending ||
+          subscribe.isPending ||
+          wordbooks.isLoading ||
+          !publicKey.data?.publicKey
+        }
+        className="mt-4 flex w-full items-center justify-between rounded-xl border border-cyan-200/30 bg-cyan-300/10 p-3 text-left text-foreground disabled:opacity-50"
+      >
+        <span className="text-xs font-bold">通知を受け取る</span>
+        <span
+          className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${enabled ? "bg-cyan-300 text-slate-950" : "bg-muted text-muted-foreground"}`}
+        >
+          {enabled ? "ON" : "OFF"}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => void sendNow()}
+        disabled={!enabled || sendTest.isPending}
+        className="mt-2 w-full rounded-xl border border-violet-300/30 bg-violet-300/10 px-3 py-2.5 text-xs font-bold text-violet-800 disabled:opacity-50"
+      >
+        {sendTest.isPending ? "送信しています…" : "今すぐ通知を送る"}
+      </button>
+      <p className="mt-2 text-[10px] text-muted-foreground">
+        通知許可が必要です。iPhoneはホーム画面追加後に利用してください。
+      </p>
+    </section>
+  );
 }
 
-function ProfileSheet({ onClose, onLogout, currentDisplayName, currentAvatarUrl, onDisplayNameSaved, onAvatarSaved }: { onClose: () => void; onLogout: () => void; currentDisplayName?: string; currentAvatarUrl?: string; onDisplayNameSaved: (displayName: string) => void; onAvatarSaved: (avatarUrl: string) => void }) { return <div className="fixed inset-0 z-50 bg-slate-950/45" onClick={onClose}><motion.aside initial={{x:"100%"}} animate={{x:0}} exit={{x:"100%"}} transition={{duration:.22}} onClick={e=>e.stopPropagation()} className="absolute right-0 top-0 h-full w-[min(340px,90vw)] overflow-y-auto border-l border-border bg-background p-5 text-foreground shadow-2xl"><div className="flex justify-between"><div><p className="eyebrow">profile</p><h2 className="mt-1 text-xl font-bold">学習プロフィール</h2></div><button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-xl bg-muted text-foreground"><X className="h-4 w-4" /></button></div><ProfileControls currentDisplayName={currentDisplayName} currentAvatarUrl={currentAvatarUrl} onDisplayNameSaved={onDisplayNameSaved} onAvatarSaved={onAvatarSaved} showSmartNotifications/><button onClick={onLogout} className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl border border-red-200/40 bg-red-400/10 py-3 text-sm font-bold text-red-700"><LogOut className="h-4 w-4" />ログアウト</button></motion.aside></div> }
+function ProfileSheet({
+  onClose,
+  onLogout,
+  currentDisplayName,
+  currentAvatarUrl,
+  onDisplayNameSaved,
+  onAvatarSaved,
+}: {
+  onClose: () => void;
+  onLogout: () => void;
+  currentDisplayName?: string;
+  currentAvatarUrl?: string;
+  onDisplayNameSaved: (displayName: string) => void;
+  onAvatarSaved: (avatarUrl: string) => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-950/45" onClick={onClose}>
+      <motion.aside
+        initial={{ x: "100%" }}
+        animate={{ x: 0 }}
+        exit={{ x: "100%" }}
+        transition={{ duration: 0.22 }}
+        onClick={e => e.stopPropagation()}
+        className="absolute right-0 top-0 h-full w-[min(340px,90vw)] overflow-y-auto border-l border-border bg-background p-5 text-foreground shadow-2xl"
+      >
+        <div className="flex justify-between">
+          <div>
+            <p className="eyebrow">profile</p>
+            <h2 className="mt-1 text-xl font-bold">学習プロフィール</h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="grid h-9 w-9 place-items-center rounded-xl bg-muted text-foreground"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <ProfileControls
+          currentDisplayName={currentDisplayName}
+          currentAvatarUrl={currentAvatarUrl}
+          onDisplayNameSaved={onDisplayNameSaved}
+          onAvatarSaved={onAvatarSaved}
+          showSmartNotifications
+        />
+        <button
+          onClick={onLogout}
+          className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl border border-red-200/40 bg-red-400/10 py-3 text-sm font-bold text-red-700"
+        >
+          <LogOut className="h-4 w-4" />
+          ログアウト
+        </button>
+      </motion.aside>
+    </div>
+  );
+}
 
-function MaintenanceScreen({ imageUrl, onAdmin }: { imageUrl: string | null; onAdmin: () => void }) {
+function MaintenanceScreen({
+  imageUrl,
+  onAdmin,
+}: {
+  imageUrl: string | null;
+  onAdmin: () => void;
+}) {
   const [noticeOpen, setNoticeOpen] = useState(false);
-  return <main className="relative grid min-h-screen place-items-center overflow-hidden bg-slate-100 px-5 py-10 text-slate-900"><section className="relative z-10 w-full max-w-md rounded-[30px] border border-slate-200 bg-white p-7 text-center shadow-xl"><p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-700">studyverse</p><h1 className="mt-3 text-2xl font-extrabold">ただいま停止中です</h1><p className="mt-3 text-sm leading-7 text-slate-600">現在、サイトを一時停止しています。管理者から案内があるまで、しばらくお待ちください。</p><button type="button" onClick={() => setNoticeOpen(true)} className="mt-7 flex w-full items-center justify-center gap-2 rounded-2xl border border-cyan-200 bg-cyan-50 py-4 text-sm font-extrabold text-cyan-800 transition hover:bg-cyan-100"><Bell className="h-4 w-4" />お知らせ</button><button type="button" onClick={onAdmin} className="mt-3 w-full rounded-2xl bg-slate-900 py-4 text-sm font-extrabold text-white transition hover:bg-slate-700">管理画面へ</button></section>{noticeOpen && <div className="fixed inset-0 z-20 grid place-items-center bg-slate-950/55 p-4" role="dialog" aria-modal="true" aria-label="停止中のお知らせ"><section className="w-full max-w-lg rounded-[28px] bg-white p-5 text-slate-900 shadow-2xl"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-cyan-700">announcement</p><h2 className="mt-1 text-xl font-extrabold">お知らせ</h2></div><button type="button" onClick={() => setNoticeOpen(false)} aria-label="お知らせを閉じる" className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100"><X className="h-4 w-4" /></button></div>{imageUrl ? <img loading="lazy" decoding="async" src={imageUrl} alt="管理者からのお知らせ" className="mt-5 max-h-[65vh] w-full rounded-2xl object-contain" /> : <p className="mt-5 rounded-2xl bg-slate-100 p-4 text-sm text-slate-600">現在、お知らせ画像はありません。</p>}</section></div>}</main>;
+  return (
+    <main className="relative grid min-h-screen place-items-center overflow-hidden bg-slate-100 px-5 py-10 text-slate-900">
+      <section className="relative z-10 w-full max-w-md rounded-[30px] border border-slate-200 bg-white p-7 text-center shadow-xl">
+        <p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-700">
+          studyverse
+        </p>
+        <h1 className="mt-3 text-2xl font-extrabold">ただいま停止中です</h1>
+        <p className="mt-3 text-sm leading-7 text-slate-600">
+          現在、サイトを一時停止しています。管理者から案内があるまで、しばらくお待ちください。
+        </p>
+        <button
+          type="button"
+          onClick={() => setNoticeOpen(true)}
+          className="mt-7 flex w-full items-center justify-center gap-2 rounded-2xl border border-cyan-200 bg-cyan-50 py-4 text-sm font-extrabold text-cyan-800 transition hover:bg-cyan-100"
+        >
+          <Bell className="h-4 w-4" />
+          お知らせ
+        </button>
+        <button
+          type="button"
+          onClick={onAdmin}
+          className="mt-3 w-full rounded-2xl bg-slate-900 py-4 text-sm font-extrabold text-white transition hover:bg-slate-700"
+        >
+          管理画面へ
+        </button>
+      </section>
+      {noticeOpen && (
+        <div
+          className="fixed inset-0 z-20 grid place-items-center bg-slate-950/55 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="停止中のお知らせ"
+        >
+          <section className="w-full max-w-lg rounded-[28px] bg-white p-5 text-slate-900 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[.2em] text-cyan-700">
+                  announcement
+                </p>
+                <h2 className="mt-1 text-xl font-extrabold">お知らせ</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNoticeOpen(false)}
+                aria-label="お知らせを閉じる"
+                className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {imageUrl ? (
+              <img
+                loading="lazy"
+                decoding="async"
+                src={imageUrl}
+                alt="管理者からのお知らせ"
+                className="mt-5 max-h-[65vh] w-full rounded-2xl object-contain"
+              />
+            ) : (
+              <p className="mt-5 rounded-2xl bg-slate-100 p-4 text-sm text-slate-600">
+                現在、お知らせ画像はありません。
+              </p>
+            )}
+          </section>
+        </div>
+      )}
+    </main>
+  );
 }
 
-function SessionRestoreScreen({ facts, onComplete }: { facts: Array<{ title: string; content: string }>; onComplete?: () => void }) {
+function SessionRestoreScreen({
+  facts,
+  onComplete,
+}: {
+  facts: Array<{ title: string; content: string }>;
+  onComplete?: () => void;
+}) {
   const [progress, setProgress] = useState(0);
-  const fallbackFact = { title: "学習のヒント", content: "学習を続けることが、いちばんの近道です。" };
+  const fallbackFact = {
+    title: "学習のヒント",
+    content: "学習を続けることが、いちばんの近道です。",
+  };
   const [fact, setFact] = useState(() => facts[0] ?? fallbackFact);
-  useEffect(() => { if (facts.length) setFact(facts[Math.floor(Math.random() * facts.length)] ?? fallbackFact); }, [facts]);
-  useEffect(() => { const started = Date.now(); const timer = window.setInterval(() => setProgress(Math.min(100, ((Date.now() - started) / 4000) * 100)), 80); const complete = window.setTimeout(() => onComplete?.(), 4000); return () => { window.clearInterval(timer); window.clearTimeout(complete); }; }, [onComplete]);
-  return <main className="sky-shell grid min-h-screen place-items-center px-5"><section className="session-restore-screen w-full max-w-3xl"><div className="flex items-center justify-between"><p className="eyebrow">getting ready</p><Loader2 className="h-5 w-5 animate-spin text-cyan-200" /></div><div className="mt-7 rounded-3xl border border-amber-200/20 bg-amber-200/[.07] p-7"><p className="text-sm font-bold tracking-[.14em] text-amber-200">豆知識</p><h2 className="mt-5 text-2xl font-extrabold tracking-tight text-amber-100">{fact.title}</h2><p className="mt-3 text-lg leading-9 text-slate-100">{fact.content}</p></div><div className="session-restore-progress"><div className="flex items-center justify-between"><p className="text-sm font-bold text-slate-300">準備しています</p><p className="font-mono text-sm text-cyan-100">{Math.round(progress)}%</p></div><div className="session-progress-track mt-3 h-5 w-full overflow-hidden rounded-full bg-white/10 p-1"><div className="h-full rounded-full bg-gradient-to-r from-cyan-300 via-sky-300 to-violet-300 transition-[width] duration-100" style={{ width: `${progress}%` }} /></div><p className="mt-3 text-center text-xs text-slate-400">完了すると学習画面へ進みます</p></div></section></main>;
+  useEffect(() => {
+    if (facts.length)
+      setFact(facts[Math.floor(Math.random() * facts.length)] ?? fallbackFact);
+  }, [facts]);
+  useEffect(() => {
+    const started = Date.now();
+    const timer = window.setInterval(
+      () => setProgress(Math.min(100, ((Date.now() - started) / 4000) * 100)),
+      80
+    );
+    const complete = window.setTimeout(() => onComplete?.(), 4000);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(complete);
+    };
+  }, [onComplete]);
+  return (
+    <main className="sky-shell grid min-h-screen place-items-center px-5">
+      <section className="session-restore-screen w-full max-w-3xl">
+        <div className="flex items-center justify-between">
+          <p className="eyebrow">getting ready</p>
+          <Loader2 className="h-5 w-5 animate-spin text-cyan-200" />
+        </div>
+        <div className="mt-7 rounded-3xl border border-amber-200/20 bg-amber-200/[.07] p-7">
+          <p className="text-sm font-bold tracking-[.14em] text-amber-200">
+            豆知識
+          </p>
+          <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-amber-100">
+            {fact.title}
+          </h2>
+          <p className="mt-3 text-lg leading-9 text-slate-100">
+            {fact.content}
+          </p>
+        </div>
+        <div className="session-restore-progress">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-bold text-slate-300">準備しています</p>
+            <p className="font-mono text-sm text-cyan-100">
+              {Math.round(progress)}%
+            </p>
+          </div>
+          <div className="session-progress-track mt-3 h-5 w-full overflow-hidden rounded-full bg-white/10 p-1">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-cyan-300 via-sky-300 to-violet-300 transition-[width] duration-100"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <p className="mt-3 text-center text-xs text-slate-400">
+            完了すると学習画面へ進みます
+          </p>
+        </div>
+      </section>
+    </main>
+  );
 }
 export default function Home() {
-  const preview = new URLSearchParams(window.location.search).get("preview"); const [restoreStartedAt] = useState(() => Date.now()); const [demoMode,setDemoMode]=useState(false); const [resumeFacts,setResumeFacts]=useState(false); const [resumeFade,setResumeFade]=useState(false); const [entered,setEntered]=useState(() => ["home","admin"].includes(preview ?? "")); const [authResolved,setAuthResolved]=useState(() => ["home","admin"].includes(preview ?? "")); const [page,setPage]=useState<NavKey>(() => preview === "admin" ? "admin" : "home"); const [profile,setProfile]=useState(false); const [profileDisplayName,setProfileDisplayName]=useState(""); const [profileAvatarUrl,setProfileAvatarUrl]=useState(""); const [books,setBooks]=useState(initialBooks); const [running,setRunning]=useState(false); const [elapsed,setElapsed]=useState(0); const [timerStartedAt,setTimerStartedAt]=useState<Date|null>(null); const [timerSessionId,setTimerSessionId]=useState<string|null>(null); const [timerDurationMinutes,setTimerDurationMinutes]=useState(() => { const value = Number(window.localStorage.getItem("studyverse-timer-minutes")); return Number.isFinite(value) && value >= 5 && value <= 180 ? value : 25; }); const [showTopTimer,setShowTopTimer]=useState(() => window.localStorage.getItem("studyverse-show-top-timer") !== "false"); const [timerFinished,setTimerFinished]=useState(false); const [stopwatchState,setStopwatchState]=useState<{ running: boolean; baseSeconds: number; startedAt: number | null }>(() => { try { const raw = JSON.parse(window.localStorage.getItem("studyverse-stopwatch-state") ?? "null"); return raw && typeof raw.baseSeconds === "number" ? { running: Boolean(raw.running), baseSeconds: Math.max(0, raw.baseSeconds), startedAt: typeof raw.startedAt === "number" ? raw.startedAt : null } : { running: false, baseSeconds: 0, startedAt: null }; } catch { return { running: false, baseSeconds: 0, startedAt: null }; }}); const [stopwatchLaps,setStopwatchLaps]=useState<StopwatchLap[]>(() => { try { const raw = JSON.parse(window.localStorage.getItem("studyverse-stopwatch-laps") ?? "[]"); return Array.isArray(raw) ? raw.filter(item => item && typeof item.id === "number" && typeof item.seconds === "number") : []; } catch { return []; }}); const [stopwatchTick,setStopwatchTick]=useState(0); const stopwatchSeconds=stopwatchState.baseSeconds + (stopwatchState.running && stopwatchState.startedAt ? Math.max(0, Math.floor((Date.now()-stopwatchState.startedAt)/1000)) : 0); const [previousPage,setPreviousPage]=useState<NavKey>("home"); const [teacherView,setTeacherView]=useState<{ id: number; name: string | null; classroomId: number; classroomName: string; classroomCode: string } | null>(null); const [reviewLaunch,setReviewLaunch]=useState(false); const [reviewPrompt,setReviewPrompt]=useState(false); const [reviewNotificationsMuted,setReviewNotificationsMuted]=useState(()=>window.localStorage.getItem(REVIEW_NOTIFICATION_MUTE_KEY) === tokyoDayKey()); const reviewPromptHandled=useRef(false); const [pendingSchoolId,setPendingSchoolId]=useState(()=>window.localStorage.getItem("studyverse-pending-school-id") ?? "");
-  const oauthUser = trpc.auth.me.useQuery(undefined,{retry:false,staleTime:60_000}); const classroomApplication = trpc.auth.classroomApplication.status.useQuery({classroomCode: pendingSchoolId || "AAA"},{retry:false,enabled:Boolean(pendingSchoolId && oauthUser.data && !entered),refetchOnWindowFocus:false}); const applicationRequest = trpc.auth.classroomApplication.request.useMutation(); const studyFacts = trpc.siteConfig.studyFacts.useQuery(undefined,{retry:false,staleTime:300_000}); const loginBackground = trpc.siteConfig.loginBackground.useQuery(undefined,{retry:false,staleTime:60_000}); const maintenance = trpc.siteConfig.maintenance.useQuery(undefined,{retry:false,staleTime:30_000}); const oauthClassroomLogin = trpc.auth.oauthClassroomLogin.useMutation(); const authLogout = trpc.auth.logout.useMutation(); const siteAdminLogout = trpc.siteAdmin.logout.useMutation(); const teacherAdminLogout = trpc.teacherAdmin.logout.useMutation(); const presencePing = trpc.classroom.online.ping.useMutation(); const pinSession = trpc.auth.pinMe.useQuery(undefined,{retry:false,staleTime:60_000,enabled:!demoMode}); const siteAdminSession = trpc.siteAdmin.me.useQuery(undefined,{retry:false,staleTime:60_000,enabled:!demoMode}); const teacherAdminSession = trpc.teacherAdmin.me.useQuery(undefined,{retry:false,staleTime:60_000,enabled:!demoMode}); const learningSummary=trpc.learning.summary.useQuery(undefined,{retry:false,staleTime:30_000,enabled:!demoMode && !siteAdminSession.data && !teacherAdminSession.data && !teacherView}); const startupLearningDashboard=trpc.learning.dashboard.useQuery(undefined,{retry:false,staleTime:30_000,enabled:!demoMode && !siteAdminSession.data && !teacherAdminSession.data && !teacherView}); const utils=trpc.useUtils(); const oauthEntryInFlight=useRef(false); const classroomRestoreInFlight=useRef(false);
-  useEffect(()=>{ const profile = pinSession.data?.profile; if(!profile) return; setProfileDisplayName(profile.displayName ?? ""); setProfileAvatarUrl(profile.avatarUrl ?? ""); },[pinSession.data?.profile.userId,pinSession.data?.profile.displayName,pinSession.data?.profile.avatarUrl]);
-  useEffect(()=>{ if(!entered || demoMode || !pinSession.data?.profile.userId)return; void presencePing.mutateAsync().catch(()=>undefined); const id=window.setInterval(()=>void presencePing.mutateAsync().catch(()=>undefined),30_000); return()=>window.clearInterval(id); },[entered,demoMode,pinSession.data?.profile.userId]);
-  useEffect(()=>{ if(siteAdminSession.data){setEntered(true);setPage("admin");} },[siteAdminSession.data]);
-  useEffect(()=>{ if(preview || demoMode || entered || pinSession.isLoading || pinSession.data || !oauthUser.data || classroomRestoreInFlight.current) return; let saved=""; try { saved=window.localStorage.getItem("studyverse-active-classroom") ?? ""; } catch { return; } if(!saved) return; classroomRestoreInFlight.current=true; const input=saved === "__personal__" ? {} : { classroomCode: saved }; void oauthClassroomLogin.mutateAsync(input).then(session=>{ utils.auth.pinMe.setData(undefined,{profile:session.profile,classroom:session.classroom}); setResumeFacts(true); }).catch(()=>{ try { window.localStorage.removeItem("studyverse-active-classroom"); } catch { /* storage unavailable */ } }).finally(()=>{ classroomRestoreInFlight.current=false; }); },[preview,demoMode,entered,pinSession.isLoading,pinSession.data,oauthUser.data?.id,oauthClassroomLogin,utils]);
-  useEffect(()=>{ if(teacherAdminSession.data){setTeacherView(teacherAdminSession.data.teacher);setEntered(true);setPage("admin");} },[teacherAdminSession.data]);
-  useEffect(()=>{ if(!entered || reviewPromptHandled.current || !startupLearningDashboard.data) return; reviewPromptHandled.current=true; if((startupLearningDashboard.data.reviewWords?.length ?? 0)>0 && !reviewNotificationsMuted) setReviewPrompt(true); },[entered,startupLearningDashboard.data]);
-  useEffect(()=>{ if(preview || pinSession.isLoading || siteAdminSession.isLoading || teacherAdminSession.isLoading || oauthUser.isLoading)return; if(pinSession.data){setAuthResolved(true);return;} const wait=Math.max(0,4000-(Date.now()-restoreStartedAt)); const id=window.setTimeout(()=>setAuthResolved(true),wait); return()=>window.clearTimeout(id); },[preview,pinSession.isLoading,pinSession.data,siteAdminSession.isLoading,teacherAdminSession.isLoading,oauthUser.isLoading,restoreStartedAt]);
-  useEffect(()=>{ window.localStorage.setItem("studyverse-timer-minutes", String(timerDurationMinutes)); },[timerDurationMinutes]);
-  useEffect(()=>{ window.localStorage.setItem("studyverse-show-top-timer", String(showTopTimer)); },[showTopTimer]);
-  useEffect(()=>{ if(!running)return; const durationSeconds=timerDurationMinutes*60; if(elapsed>=durationSeconds){ setRunning(false); setTimerSessionId(null); playFocusTimerCompletionSound(); setTimerFinished(true); toast.success(`${timerDurationMinutes}分タイマーが終了しました。`); return; } const id=window.setInterval(()=>setElapsed(s=>s+1),1000); return()=>window.clearInterval(id);},[running,elapsed,timerDurationMinutes]);
-  useEffect(()=>{ if(!stopwatchState.running) return; const id=window.setInterval(()=>setStopwatchTick(value=>value+1),250); return()=>window.clearInterval(id); },[stopwatchState.running]);
-  useEffect(()=>{ window.localStorage.setItem("studyverse-stopwatch-state", JSON.stringify(stopwatchState)); window.localStorage.setItem("studyverse-stopwatch-laps", JSON.stringify(stopwatchLaps)); },[stopwatchState,stopwatchLaps,stopwatchTick]);
-  const finishLogin=async(classroom?:string)=>{try{const session=await oauthClassroomLogin.mutateAsync(classroom ? { classroomCode: classroom } : {});utils.auth.pinMe.setData(undefined,{profile:session.profile,classroom:session.classroom});await Promise.all([utils.auth.pinMe.invalidate(),utils.learning.summary.invalidate(),utils.monster.dashboard.invalidate()]);window.localStorage.removeItem("studyverse-pending-school-id");window.localStorage.setItem("studyverse-active-classroom", classroom ?? "__personal__");setPendingSchoolId("");setPage("home");setEntered(false);setAuthResolved(true);setResumeFacts(true);toast.success(classroom ? "学校の学習空間にログインしました。" : "個人学習としてログインしました。");}catch(error){toast.error(error instanceof Error?error.message:"ログインに失敗しました。");throw error;}};
-  const enter=async(classroom:string)=>finishLogin(classroom);
-  const enterPersonal=async()=>{try{const result=await applicationRequest.mutateAsync({});const code=result.classroom.code;window.localStorage.setItem("studyverse-pending-school-id", code);setPendingSchoolId(code);await utils.auth.classroomApplication.status.invalidate({ classroomCode: code });if(result.status === "approved") await finishLogin();else toast.success("個人利用の申請を送信しました。");}catch(error){toast.error(error instanceof Error?error.message:"個人利用の申請に失敗しました。");throw error;}};
-  useEffect(()=>{
+  const preview = new URLSearchParams(window.location.search).get("preview");
+  const [restoreStartedAt] = useState(() => Date.now());
+  const [demoMode, setDemoMode] = useState(false);
+  const [resumeFacts, setResumeFacts] = useState(false);
+  const [resumeFade, setResumeFade] = useState(false);
+  const [entered, setEntered] = useState(() =>
+    ["home", "admin"].includes(preview ?? "")
+  );
+  const [authResolved, setAuthResolved] = useState(() =>
+    ["home", "admin"].includes(preview ?? "")
+  );
+  const [page, setPage] = useState<NavKey>(() =>
+    preview === "admin" ? "admin" : "home"
+  );
+  const [profile, setProfile] = useState(false);
+  const [profileDisplayName, setProfileDisplayName] = useState("");
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState("");
+  const [books, setBooks] = useState(initialBooks);
+  const [running, setRunning] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [timerStartedAt, setTimerStartedAt] = useState<Date | null>(null);
+  const [timerSessionId, setTimerSessionId] = useState<string | null>(null);
+  const [timerDurationMinutes, setTimerDurationMinutes] = useState(() => {
+    const value = Number(
+      window.localStorage.getItem("studyverse-timer-minutes")
+    );
+    return Number.isFinite(value) && value >= 5 && value <= 180 ? value : 25;
+  });
+  const [showTopTimer, setShowTopTimer] = useState(
+    () => window.localStorage.getItem("studyverse-show-top-timer") !== "false"
+  );
+  const [timerFinished, setTimerFinished] = useState(false);
+  const [stopwatchState, setStopwatchState] = useState<{
+    running: boolean;
+    baseSeconds: number;
+    startedAt: number | null;
+  }>(() => {
+    try {
+      const raw = JSON.parse(
+        window.localStorage.getItem("studyverse-stopwatch-state") ?? "null"
+      );
+      return raw && typeof raw.baseSeconds === "number"
+        ? {
+            running: Boolean(raw.running),
+            baseSeconds: Math.max(0, raw.baseSeconds),
+            startedAt: typeof raw.startedAt === "number" ? raw.startedAt : null,
+          }
+        : { running: false, baseSeconds: 0, startedAt: null };
+    } catch {
+      return { running: false, baseSeconds: 0, startedAt: null };
+    }
+  });
+  const [stopwatchLaps, setStopwatchLaps] = useState<StopwatchLap[]>(() => {
+    try {
+      const raw = JSON.parse(
+        window.localStorage.getItem("studyverse-stopwatch-laps") ?? "[]"
+      );
+      return Array.isArray(raw)
+        ? raw.filter(
+            item =>
+              item &&
+              typeof item.id === "number" &&
+              typeof item.seconds === "number"
+          )
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  const [stopwatchTick, setStopwatchTick] = useState(0);
+  const stopwatchSeconds =
+    stopwatchState.baseSeconds +
+    (stopwatchState.running && stopwatchState.startedAt
+      ? Math.max(0, Math.floor((Date.now() - stopwatchState.startedAt) / 1000))
+      : 0);
+  const [previousPage, setPreviousPage] = useState<NavKey>("home");
+  const [teacherView, setTeacherView] = useState<{
+    id: number;
+    name: string | null;
+    classroomId: number;
+    classroomName: string;
+    classroomCode: string;
+  } | null>(null);
+  const [reviewLaunch, setReviewLaunch] = useState(false);
+  const [reviewPrompt, setReviewPrompt] = useState(false);
+  const [reviewNotificationsMuted, setReviewNotificationsMuted] = useState(
+    () =>
+      window.localStorage.getItem(REVIEW_NOTIFICATION_MUTE_KEY) ===
+      tokyoDayKey()
+  );
+  const reviewPromptHandled = useRef(false);
+  const [pendingSchoolId, setPendingSchoolId] = useState(
+    () => window.localStorage.getItem("studyverse-pending-school-id") ?? ""
+  );
+  const oauthUser = trpc.auth.me.useQuery(undefined, {
+    retry: false,
+    staleTime: 60_000,
+  });
+  const classroomApplication = trpc.auth.classroomApplication.status.useQuery(
+    { classroomCode: pendingSchoolId || "AAA" },
+    {
+      retry: false,
+      enabled: Boolean(pendingSchoolId && oauthUser.data && !entered),
+      refetchOnWindowFocus: false,
+    }
+  );
+  const applicationRequest =
+    trpc.auth.classroomApplication.request.useMutation();
+  const studyFacts = trpc.siteConfig.studyFacts.useQuery(undefined, {
+    retry: false,
+    staleTime: 300_000,
+  });
+  const loginBackground = trpc.siteConfig.loginBackground.useQuery(undefined, {
+    retry: false,
+    staleTime: 60_000,
+  });
+  const maintenance = trpc.siteConfig.maintenance.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+  });
+  const oauthClassroomLogin = trpc.auth.oauthClassroomLogin.useMutation();
+  const authLogout = trpc.auth.logout.useMutation();
+  const siteAdminLogout = trpc.siteAdmin.logout.useMutation();
+  const teacherAdminLogout = trpc.teacherAdmin.logout.useMutation();
+  const presencePing = trpc.classroom.online.ping.useMutation();
+  const pinSession = trpc.auth.pinMe.useQuery(undefined, {
+    retry: false,
+    staleTime: 60_000,
+    enabled: !demoMode,
+  });
+  const siteAdminSession = trpc.siteAdmin.me.useQuery(undefined, {
+    retry: false,
+    staleTime: 60_000,
+    enabled: !demoMode,
+  });
+  const teacherAdminSession = trpc.teacherAdmin.me.useQuery(undefined, {
+    retry: false,
+    staleTime: 60_000,
+    enabled: !demoMode,
+  });
+  const learningSummary = trpc.learning.summary.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+    enabled:
+      !demoMode &&
+      !siteAdminSession.data &&
+      !teacherAdminSession.data &&
+      !teacherView,
+  });
+  const startupLearningDashboard = trpc.learning.dashboard.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+    enabled:
+      !demoMode &&
+      !siteAdminSession.data &&
+      !teacherAdminSession.data &&
+      !teacherView,
+  });
+  const utils = trpc.useUtils();
+  const oauthEntryInFlight = useRef(false);
+  const classroomRestoreInFlight = useRef(false);
+  useEffect(() => {
+    const profile = pinSession.data?.profile;
+    if (!profile) return;
+    setProfileDisplayName(profile.displayName ?? "");
+    setProfileAvatarUrl(profile.avatarUrl ?? "");
+  }, [
+    pinSession.data?.profile.userId,
+    pinSession.data?.profile.displayName,
+    pinSession.data?.profile.avatarUrl,
+  ]);
+  useEffect(() => {
+    if (!entered || demoMode || !pinSession.data?.profile.userId) return;
+    void presencePing.mutateAsync().catch(() => undefined);
+    const id = window.setInterval(
+      () => void presencePing.mutateAsync().catch(() => undefined),
+      30_000
+    );
+    return () => window.clearInterval(id);
+  }, [entered, demoMode, pinSession.data?.profile.userId]);
+  useEffect(() => {
+    if (siteAdminSession.data) {
+      setEntered(true);
+      setPage("admin");
+    }
+  }, [siteAdminSession.data]);
+  useEffect(() => {
+    if (
+      preview ||
+      demoMode ||
+      entered ||
+      pinSession.isLoading ||
+      pinSession.data ||
+      !oauthUser.data ||
+      classroomRestoreInFlight.current
+    )
+      return;
+    let saved = "";
+    try {
+      saved = window.localStorage.getItem("studyverse-active-classroom") ?? "";
+    } catch {
+      return;
+    }
+    if (!saved) return;
+    classroomRestoreInFlight.current = true;
+    const input = saved === "__personal__" ? {} : { classroomCode: saved };
+    void oauthClassroomLogin
+      .mutateAsync(input)
+      .then(session => {
+        utils.auth.pinMe.setData(undefined, {
+          profile: session.profile,
+          classroom: session.classroom,
+        });
+        setResumeFacts(true);
+      })
+      .catch(() => {
+        try {
+          window.localStorage.removeItem("studyverse-active-classroom");
+        } catch {
+          /* storage unavailable */
+        }
+      })
+      .finally(() => {
+        classroomRestoreInFlight.current = false;
+      });
+  }, [
+    preview,
+    demoMode,
+    entered,
+    pinSession.isLoading,
+    pinSession.data,
+    oauthUser.data?.id,
+    oauthClassroomLogin,
+    utils,
+  ]);
+  useEffect(() => {
+    if (teacherAdminSession.data) {
+      setTeacherView(teacherAdminSession.data.teacher);
+      setEntered(true);
+      setPage("admin");
+    }
+  }, [teacherAdminSession.data]);
+  useEffect(() => {
+    if (
+      !entered ||
+      reviewPromptHandled.current ||
+      !startupLearningDashboard.data
+    )
+      return;
+    reviewPromptHandled.current = true;
+    if (
+      (startupLearningDashboard.data.reviewWords?.length ?? 0) > 0 &&
+      !reviewNotificationsMuted
+    )
+      setReviewPrompt(true);
+  }, [entered, startupLearningDashboard.data]);
+  useEffect(() => {
+    if (
+      preview ||
+      pinSession.isLoading ||
+      siteAdminSession.isLoading ||
+      teacherAdminSession.isLoading ||
+      oauthUser.isLoading
+    )
+      return;
+    if (pinSession.data) {
+      setAuthResolved(true);
+      return;
+    }
+    const wait = Math.max(0, 4000 - (Date.now() - restoreStartedAt));
+    const id = window.setTimeout(() => setAuthResolved(true), wait);
+    return () => window.clearTimeout(id);
+  }, [
+    preview,
+    pinSession.isLoading,
+    pinSession.data,
+    siteAdminSession.isLoading,
+    teacherAdminSession.isLoading,
+    oauthUser.isLoading,
+    restoreStartedAt,
+  ]);
+  useEffect(() => {
+    window.localStorage.setItem(
+      "studyverse-timer-minutes",
+      String(timerDurationMinutes)
+    );
+  }, [timerDurationMinutes]);
+  useEffect(() => {
+    window.localStorage.setItem(
+      "studyverse-show-top-timer",
+      String(showTopTimer)
+    );
+  }, [showTopTimer]);
+  useEffect(() => {
+    if (!running) return;
+    const durationSeconds = timerDurationMinutes * 60;
+    if (elapsed >= durationSeconds) {
+      setRunning(false);
+      setTimerSessionId(null);
+      playFocusTimerCompletionSound();
+      setTimerFinished(true);
+      toast.success(`${timerDurationMinutes}分タイマーが終了しました。`);
+      return;
+    }
+    const id = window.setInterval(() => setElapsed(s => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [running, elapsed, timerDurationMinutes]);
+  useEffect(() => {
+    if (!stopwatchState.running) return;
+    const id = window.setInterval(
+      () => setStopwatchTick(value => value + 1),
+      250
+    );
+    return () => window.clearInterval(id);
+  }, [stopwatchState.running]);
+  useEffect(() => {
+    window.localStorage.setItem(
+      "studyverse-stopwatch-state",
+      JSON.stringify(stopwatchState)
+    );
+    window.localStorage.setItem(
+      "studyverse-stopwatch-laps",
+      JSON.stringify(stopwatchLaps)
+    );
+  }, [stopwatchState, stopwatchLaps, stopwatchTick]);
+  const finishLogin = async (classroom?: string) => {
+    try {
+      const session = await oauthClassroomLogin.mutateAsync(
+        classroom ? { classroomCode: classroom } : {}
+      );
+      utils.auth.pinMe.setData(undefined, {
+        profile: session.profile,
+        classroom: session.classroom,
+      });
+      await Promise.all([
+        utils.auth.pinMe.invalidate(),
+        utils.learning.summary.invalidate(),
+        utils.monster.dashboard.invalidate(),
+      ]);
+      window.localStorage.removeItem("studyverse-pending-school-id");
+      window.localStorage.setItem(
+        "studyverse-active-classroom",
+        classroom ?? "__personal__"
+      );
+      setPendingSchoolId("");
+      setPage("home");
+      setEntered(false);
+      setAuthResolved(true);
+      setResumeFacts(true);
+      toast.success(
+        classroom
+          ? "学校の学習空間にログインしました。"
+          : "個人学習としてログインしました。"
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "ログインに失敗しました。"
+      );
+      throw error;
+    }
+  };
+  const enter = async (classroom: string) => finishLogin(classroom);
+  const enterPersonal = async () => {
+    try {
+      const result = await applicationRequest.mutateAsync({});
+      const code = result.classroom.code;
+      window.localStorage.setItem("studyverse-pending-school-id", code);
+      setPendingSchoolId(code);
+      await utils.auth.classroomApplication.status.invalidate({
+        classroomCode: code,
+      });
+      if (result.status === "approved") await finishLogin();
+      else toast.success("個人利用の申請を送信しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "個人利用の申請に失敗しました。"
+      );
+      throw error;
+    }
+  };
+  useEffect(() => {
     const query = new URLSearchParams(window.location.search);
-    if(query.get("oauth") !== "complete" || !authResolved || !oauthUser.data || oauthEntryInFlight.current) return;
+    if (
+      query.get("oauth") !== "complete" ||
+      !authResolved ||
+      !oauthUser.data ||
+      oauthEntryInFlight.current
+    )
+      return;
     oauthEntryInFlight.current = true;
     let intent: OAuthEntryIntent | null = null;
-    try { intent = readOAuthEntryIntent(sessionStorage.getItem(OAUTH_ENTRY_INTENT_KEY)); sessionStorage.removeItem(OAUTH_ENTRY_INTENT_KEY); } catch { /* unavailable transient storage falls back to manual school selection */ }
+    try {
+      intent = readOAuthEntryIntent(
+        sessionStorage.getItem(OAUTH_ENTRY_INTENT_KEY)
+      );
+      sessionStorage.removeItem(OAUTH_ENTRY_INTENT_KEY);
+    } catch {
+      /* unavailable transient storage falls back to manual school selection */
+    }
     query.delete("oauth");
-    window.history.replaceState(null, "", `${window.location.pathname}${query.size ? `?${query}` : ""}${window.location.hash}`);
-    if(!intent) return;
-    void (intent.schoolId ? enter(intent.schoolId) : enterPersonal()).catch(() => undefined);
-  },[authResolved,oauthUser.data?.id]);
-  const preloadAiSelect=useCallback(()=>{void utils.wordbooks.list.prefetch({subject:"english"},{staleTime:5*60_000});void utils.wordbooks.list.prefetch({subject:"kanji"},{staleTime:5*60_000});},[utils]); const move=(next:NavKey)=>{if(isPersonalUse && (next === "admin" || next === "online")) return; if(next!==page){setPreviousPage(page);setPage(next);}}; const swipePages: NavKey[] = ["home", "books", "cards", "market"]; const swipeStartX = useRef<number | null>(null); const onPageTouchStart = (event: React.TouchEvent) => { if (event.touches.length === 1) swipeStartX.current = event.touches[0]?.clientX ?? null; }; const onPageTouchEnd = (event: React.TouchEvent) => { const startX = swipeStartX.current; swipeStartX.current = null; if (startX === null || page === "admin" || page === "online" || page === "aiSelect") return; const target = event.target as HTMLElement; if (target.closest("button,input,textarea,select,[data-no-page-swipe]")) return; const deltaX = (event.changedTouches[0]?.clientX ?? startX) - startX; if (Math.abs(deltaX) < 72) return; const index = swipePages.indexOf(page); if (index < 0) return; const nextIndex = deltaX > 0 ? index + 1 : index - 1; const nextPage = swipePages[nextIndex]; if (nextPage) move(nextPage); }; const leaveManagement=async()=>{await Promise.allSettled([siteAdminLogout.mutateAsync(),teacherAdminLogout.mutateAsync()]); setTeacherView(null); setEntered(false); setPage("home"); await Promise.all([utils.siteAdmin.me.invalidate(),utils.teacherAdmin.me.invalidate(),utils.auth.pinMe.invalidate()]);}; const toggleTimer=()=>{if(!running){setTimerFinished(false);setTimerStartedAt(new Date(Date.now()-elapsed*1000));setRunning(true);return;}setRunning(false);setTimerSessionId(null);}; const toggleStopwatch=()=>{ if(stopwatchState.running){ setStopwatchState(current => ({ running:false, baseSeconds: current.baseSeconds + (current.startedAt ? Math.max(0, Math.floor((Date.now()-current.startedAt)/1000)) : 0), startedAt:null })); } else { setStopwatchState(current => ({ ...current, running:true, startedAt:Date.now() })); } }; const resetStopwatch=()=>{ setStopwatchState({running:false,baseSeconds:0,startedAt:null}); setStopwatchLaps([]); }; const addStopwatchLap=()=>{ if(stopwatchState.running) setStopwatchLaps(current => [...current, {id:Date.now(),seconds:stopwatchSeconds}]); }; const topTimerVisible=running&&showTopTimer; const setDuration=(minutes:number)=>{if(running)return;setTimerDurationMinutes(minutes);setElapsed(0);setTimerStartedAt(null);setTimerSessionId(null);};
-  useEffect(()=>{ if(!pendingSchoolId || classroomApplication.data?.status !== "approved" || entered) return; void finishLogin(pendingSchoolId.startsWith("OAUTH-") ? undefined : pendingSchoolId).catch(()=>undefined); },[classroomApplication.data?.status,pendingSchoolId,entered]);
-  const handleLogout=async()=>{try{await authLogout.mutateAsync();window.localStorage.removeItem("studyverse-pending-school-id");setPendingSchoolId("");setEntered(false);setPage("home");utils.auth.me.setData(undefined,null);utils.auth.pinMe.setData(undefined,null);await Promise.all([utils.auth.me.invalidate(),utils.auth.pinMe.invalidate()]);toast.info("ログアウトしました。");}catch(error){toast.error(error instanceof Error?error.message:"ログアウトできませんでした。");}};
-  const signedInUserId = pinSession.data?.profile.userId ?? oauthUser.data?.id ?? null; const maintenanceApplies = Boolean(maintenance.data?.enabled && !siteAdminSession.data && !teacherAdminSession.data && (maintenance.data.target === "all" || maintenance.data.targetUserId === signedInUserId)); if(maintenanceApplies && page !== "admin") return <MaintenanceScreen imageUrl={maintenance.data?.imageUrl ?? null} onAdmin={()=>{setEntered(true);setPage("admin");}}/>; if(demoMode)return <DemoMode onLogout={()=>{setDemoMode(false);setEntered(false);setPage("home");toast.info("お試しモードを終了しました。");}}/>; if(!entered && pinSession.data?.profile.userId && !resumeFacts) return <SessionRestoreScreen facts={studyFacts.data ?? []} onComplete={()=>{setResumeFacts(false);setEntered(true);setResumeFade(true);window.setTimeout(()=>setResumeFade(false),650);}}/>;
-  if(resumeFacts)return <SessionRestoreScreen facts={studyFacts.data ?? []} onComplete={()=>{setResumeFacts(false);setEntered(true);setResumeFade(true);window.setTimeout(()=>setResumeFade(false),650);}}/>;
-  if(!entered && pendingSchoolId && oauthUser.data) return <OAuthApplicationScreen user={oauthUser.data} classroom={classroomApplication.data?.classroom ?? { name: "学校", code: pendingSchoolId }} status={classroomApplication.data?.status} requestedAt={classroomApplication.data?.requestedAt} refreshing={classroomApplication.isFetching} onRefresh={()=>void classroomApplication.refetch()} onReapply={()=>void enterPersonal()} onLogout={()=>void handleLogout()}/>;
-  if(!entered)return <LoginGate hasExistingSession={Boolean(pinSession.data || oauthUser.data)} onResume={()=>{setEntered(false);setAuthResolved(true);setResumeFacts(true);}} oauthUser={oauthUser.data} backgroundUrl={loginBackground.data?.imageUrl} onOAuthLogin={intent=>{try{startLogin(intent);}catch(error){toast.error(error instanceof Error?error.message:"OAuthログインを開始できませんでした。");}}} onGoogleLogin={intent=>{try{startGoogleLogin(intent);}catch(error){toast.error(error instanceof Error?error.message:"Googleログインを開始できませんでした。");}}} onEnter={enter} onPersonalEnter={enterPersonal} onAdminEnter={()=>{setTeacherView(null);setEntered(true);setPage("admin");}} onTeacherEnter={teacher=>{setTeacherView(teacher);setEntered(true);setPage("admin");}}/>;
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query.size ? `?${query}` : ""}${window.location.hash}`
+    );
+    if (!intent) return;
+    void (intent.schoolId ? enter(intent.schoolId) : enterPersonal()).catch(
+      () => undefined
+    );
+  }, [authResolved, oauthUser.data?.id]);
+  const preloadAiSelect = useCallback(() => {
+    void utils.wordbooks.list.prefetch(
+      { subject: "english" },
+      { staleTime: 5 * 60_000 }
+    );
+    void utils.wordbooks.list.prefetch(
+      { subject: "kanji" },
+      { staleTime: 5 * 60_000 }
+    );
+  }, [utils]);
+  const move = (next: NavKey) => {
+    if (isPersonalUse && (next === "admin" || next === "online")) return;
+    if (next !== page) {
+      setPreviousPage(page);
+      setPage(next);
+    }
+  };
+  const swipePages: NavKey[] = ["home", "books", "cards", "market"];
+  const swipeStartX = useRef<number | null>(null);
+  const onPageTouchStart = (event: React.TouchEvent) => {
+    if (event.touches.length === 1)
+      swipeStartX.current = event.touches[0]?.clientX ?? null;
+  };
+  const onPageTouchEnd = (event: React.TouchEvent) => {
+    const startX = swipeStartX.current;
+    swipeStartX.current = null;
+    if (
+      startX === null ||
+      page === "admin" ||
+      page === "online" ||
+      page === "aiSelect"
+    )
+      return;
+    const target = event.target as HTMLElement;
+    if (target.closest("button,input,textarea,select,[data-no-page-swipe]"))
+      return;
+    const deltaX = (event.changedTouches[0]?.clientX ?? startX) - startX;
+    if (Math.abs(deltaX) < 72) return;
+    const index = swipePages.indexOf(page);
+    if (index < 0) return;
+    const nextIndex = deltaX > 0 ? index + 1 : index - 1;
+    const nextPage = swipePages[nextIndex];
+    if (nextPage) move(nextPage);
+  };
+  const leaveManagement = async () => {
+    await Promise.allSettled([
+      siteAdminLogout.mutateAsync(),
+      teacherAdminLogout.mutateAsync(),
+    ]);
+    setTeacherView(null);
+    setEntered(false);
+    setPage("home");
+    await Promise.all([
+      utils.siteAdmin.me.invalidate(),
+      utils.teacherAdmin.me.invalidate(),
+      utils.auth.pinMe.invalidate(),
+    ]);
+  };
+  const toggleTimer = () => {
+    if (!running) {
+      setTimerFinished(false);
+      setTimerStartedAt(new Date(Date.now() - elapsed * 1000));
+      setRunning(true);
+      return;
+    }
+    setRunning(false);
+    setTimerSessionId(null);
+  };
+  const toggleStopwatch = () => {
+    if (stopwatchState.running) {
+      setStopwatchState(current => ({
+        running: false,
+        baseSeconds:
+          current.baseSeconds +
+          (current.startedAt
+            ? Math.max(0, Math.floor((Date.now() - current.startedAt) / 1000))
+            : 0),
+        startedAt: null,
+      }));
+    } else {
+      setStopwatchState(current => ({
+        ...current,
+        running: true,
+        startedAt: Date.now(),
+      }));
+    }
+  };
+  const resetStopwatch = () => {
+    setStopwatchState({ running: false, baseSeconds: 0, startedAt: null });
+    setStopwatchLaps([]);
+  };
+  const addStopwatchLap = () => {
+    if (stopwatchState.running)
+      setStopwatchLaps(current => [
+        ...current,
+        { id: Date.now(), seconds: stopwatchSeconds },
+      ]);
+  };
+  const topTimerVisible = running && showTopTimer;
+  const setDuration = (minutes: number) => {
+    if (running) return;
+    setTimerDurationMinutes(minutes);
+    setElapsed(0);
+    setTimerStartedAt(null);
+    setTimerSessionId(null);
+  };
+  useEffect(() => {
+    if (
+      !pendingSchoolId ||
+      classroomApplication.data?.status !== "approved" ||
+      entered
+    )
+      return;
+    void finishLogin(
+      pendingSchoolId.startsWith("OAUTH-") ? undefined : pendingSchoolId
+    ).catch(() => undefined);
+  }, [classroomApplication.data?.status, pendingSchoolId, entered]);
+  const handleLogout = async () => {
+    try {
+      await authLogout.mutateAsync();
+      window.localStorage.removeItem("studyverse-pending-school-id");
+      setPendingSchoolId("");
+      setEntered(false);
+      setPage("home");
+      utils.auth.me.setData(undefined, null);
+      utils.auth.pinMe.setData(undefined, null);
+      await Promise.all([
+        utils.auth.me.invalidate(),
+        utils.auth.pinMe.invalidate(),
+      ]);
+      toast.info("ログアウトしました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "ログアウトできませんでした。"
+      );
+    }
+  };
+  const signedInUserId =
+    pinSession.data?.profile.userId ?? oauthUser.data?.id ?? null;
+  const maintenanceApplies = Boolean(
+    maintenance.data?.enabled &&
+      !siteAdminSession.data &&
+      !teacherAdminSession.data &&
+      (maintenance.data.target === "all" ||
+        maintenance.data.targetUserId === signedInUserId)
+  );
+  if (maintenanceApplies && page !== "admin")
+    return (
+      <MaintenanceScreen
+        imageUrl={maintenance.data?.imageUrl ?? null}
+        onAdmin={() => {
+          setEntered(true);
+          setPage("admin");
+        }}
+      />
+    );
+  if (demoMode)
+    return (
+      <DemoMode
+        onLogout={() => {
+          setDemoMode(false);
+          setEntered(false);
+          setPage("home");
+          toast.info("お試しモードを終了しました。");
+        }}
+      />
+    );
+  if (!entered && pinSession.data?.profile.userId && !resumeFacts)
+    return (
+      <SessionRestoreScreen
+        facts={studyFacts.data ?? []}
+        onComplete={() => {
+          setResumeFacts(false);
+          setEntered(true);
+          setResumeFade(true);
+          window.setTimeout(() => setResumeFade(false), 650);
+        }}
+      />
+    );
+  if (resumeFacts)
+    return (
+      <SessionRestoreScreen
+        facts={studyFacts.data ?? []}
+        onComplete={() => {
+          setResumeFacts(false);
+          setEntered(true);
+          setResumeFade(true);
+          window.setTimeout(() => setResumeFade(false), 650);
+        }}
+      />
+    );
+  if (!entered && pendingSchoolId && oauthUser.data)
+    return (
+      <OAuthApplicationScreen
+        user={oauthUser.data}
+        classroom={
+          classroomApplication.data?.classroom ?? {
+            name: "学校",
+            code: pendingSchoolId,
+          }
+        }
+        status={classroomApplication.data?.status}
+        requestedAt={classroomApplication.data?.requestedAt}
+        refreshing={classroomApplication.isFetching}
+        onRefresh={() => void classroomApplication.refetch()}
+        onReapply={() => void enterPersonal()}
+        onLogout={() => void handleLogout()}
+      />
+    );
+  if (!entered)
+    return (
+      <LoginGate
+        hasExistingSession={Boolean(pinSession.data || oauthUser.data)}
+        onResume={() => {
+          setEntered(false);
+          setAuthResolved(true);
+          setResumeFacts(true);
+        }}
+        oauthUser={oauthUser.data}
+        backgroundUrl={loginBackground.data?.imageUrl}
+        onOAuthLogin={intent => {
+          try {
+            startLogin(intent);
+          } catch (error) {
+            toast.error(
+              error instanceof Error
+                ? error.message
+                : "OAuthログインを開始できませんでした。"
+            );
+          }
+        }}
+        onGoogleLogin={intent => {
+          try {
+            startGoogleLogin(intent);
+          } catch (error) {
+            toast.error(
+              error instanceof Error
+                ? error.message
+                : "Googleログインを開始できませんでした。"
+            );
+          }
+        }}
+        onEnter={enter}
+        onPersonalEnter={enterPersonal}
+        onAdminEnter={() => {
+          setTeacherView(null);
+          setEntered(true);
+          setPage("admin");
+        }}
+        onTeacherEnter={teacher => {
+          setTeacherView(teacher);
+          setEntered(true);
+          setPage("admin");
+        }}
+      />
+    );
   const activeTeacher = teacherAdminSession.data?.teacher ?? teacherView;
-  const isPersonalUse = pinSession.data?.classroom.name === "個人利用" || pinSession.data?.classroom.name === "個人学習";
-  const title:Record<NavKey,string>={home:"StudyVerse",books:"単語帳",cards:"単語カード",market:"マーケット",admin:activeTeacher?"先生管理画面":"管理画面",aiSelect:"AI セレクト 10",online:"オンライン状況"};
-  return <div className={`sky-shell app-scroll min-h-screen ${page === "home" ? "home-screen" : ""}`}>{reviewPrompt && page !== "cards" && <div className="fixed inset-0 z-[80] grid place-items-center bg-amber-300 p-6 text-amber-950" role="dialog" aria-modal="true" aria-label="復習対象のお知らせ"><section className="w-full max-w-xl text-center"><RotateCcw className="mx-auto h-16 w-16"/><p className="mt-8 text-5xl font-black tracking-tight sm:text-7xl">復習対象単語</p><p className="mt-5 text-lg font-bold">復習が必要な単語があります。</p><div className="mt-10 grid gap-3 sm:grid-cols-2"><button type="button" className="rounded-2xl bg-amber-950 px-5 py-4 text-base font-black text-white shadow-xl" onClick={()=>{setReviewPrompt(false);setReviewLaunch(true);move("cards");}}>復習する</button><button type="button" className="rounded-2xl border-2 border-amber-950/30 px-5 py-4 text-base font-black" onClick={()=>setReviewPrompt(false)}>後で</button></div><div className="mt-7 flex flex-col items-end gap-1"><button type="button" className="rounded-xl border border-amber-950/30 px-3 py-2 text-xs font-bold text-amber-950" onClick={()=>{window.localStorage.setItem(REVIEW_NOTIFICATION_MUTE_KEY,tokyoDayKey());setReviewNotificationsMuted(true);setReviewPrompt(false);}}>通知をオフにする</button><small className="text-xs font-semibold text-amber-950/70">次の日には自動でオンになります</small></div></section></div>}<div className="star-field opacity-40" />{resumeFade&&<div className="resume-fade-overlay" aria-hidden="true" />}<div className="sky-moon" aria-hidden="true"><MoonPhaseBadge /></div><div className={`app-frame relative mx-auto min-h-screen max-w-5xl ${topTimerVisible ? "pt-8" : ""}`}>{topTimerVisible&&<TimerStrip running={running} elapsed={elapsed} durationMinutes={timerDurationMinutes} onToggle={toggleTimer}/>}<Header timerStripVisible={topTimerVisible} timerRunning={running} timerElapsed={elapsed} timerDurationMinutes={timerDurationMinutes} showTopTimer={showTopTimer} onTimerToggle={toggleTimer} onTimerReset={()=>{setRunning(false);setElapsed(0);setTimerStartedAt(null);setTimerSessionId(null);}} onTimerDurationChange={setDuration} onShowTopTimerChange={setShowTopTimer} stopwatchSeconds={stopwatchSeconds} stopwatchRunning={stopwatchState.running} stopwatchLaps={stopwatchLaps} onStopwatchToggle={toggleStopwatch} onStopwatchReset={resetStopwatch} onStopwatchLap={addStopwatchLap} page={title[page]} onBack={()=>page==="admin"?void leaveManagement():setPage(previousPage)} onProfile={()=>setProfile(true)} onNavigate={next => move(next)}/><AnimatePresence mode="wait"><motion.main className="app-main" key={page} onTouchStart={onPageTouchStart} onTouchEnd={onPageTouchEnd} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.18}}>{page==="home"&&<HomeView isPersonalUse={isPersonalUse} setPage={move} onOpenReview={()=>{setReviewLaunch(true);move("cards");}} onPreloadAiSelect={preloadAiSelect} running={running} elapsed={elapsed} timerDurationMinutes={timerDurationMinutes} showTopTimer={showTopTimer} onToggleTimer={toggleTimer} onResetTimer={()=>{setRunning(false);setElapsed(0);setTimerStartedAt(null);setTimerSessionId(null);}} onDurationChange={setDuration} onShowTopTimerChange={setShowTopTimer} summary={learningSummary.data} displayName={pinSession.data?.profile.displayName} currentAvatarUrl={profileAvatarUrl || pinSession.data?.profile.avatarUrl || undefined}/>} {page==="books"&&<BooksView books={books} setBooks={setBooks} setPage={move}/>} {page==="cards"&&<CardsWorkspace books={books} initialReview={reviewLaunch} onReviewOpened={()=>setReviewLaunch(false)} resumeStorageKey={pinSession.data?.profile.userId ? `studyverse-practice-continue:${pinSession.data.profile.userId}` : undefined}/>} {page==="market"&&<MarketPage/>} {page==="aiSelect"&&<AiSelectWorkspace onBack={() => move("home")}/>} {page==="online"&&<OnlineStatusPage/>} {page==="admin"&&<AdminWorkspace teacherSession={activeTeacher} onAdminAuthenticated={()=>{setTeacherView(null);setPage("admin");}} onTeacherAuthenticated={teacher=>{setTeacherView(teacher);setPage("admin");}} onExit={()=>move("home")}/>}</motion.main></AnimatePresence>{timerFinished&&<div className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="タイマー終了通知"><section className="w-full max-w-sm rounded-[28px] border border-cyan-200/30 bg-background p-6 text-center text-foreground shadow-2xl"><div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-cyan-300/20 text-cyan-600"><Volume2 className="h-6 w-6"/></div><h2 className="mt-4 text-xl font-bold">集中タイマーが終了しました</h2><p className="mt-2 text-sm text-muted-foreground">{timerDurationMinutes}分間の集中、おつかれさまでした。</p><button onClick={()=>{setTimerFinished(false);setElapsed(0);setTimerStartedAt(null);setTimerSessionId(null);}} className="mt-5 w-full rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950">次の学習へ進む</button></section></div>}<nav className="floating-bottom-nav nav-safe fixed inset-x-0 bottom-0 z-30 px-4 pb-3 pt-2" aria-label="メインナビゲーション"><div className="floating-bottom-nav-inner mx-auto grid max-w-lg grid-cols-5">{navItems.filter(item => !(isPersonalUse && item.key === "admin")).map(item=>{const Icon=item.icon;const active=page===item.key;return <button key={item.key} onClick={()=>move(item.key)} className={`relative flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[10px] font-semibold transition ${active?"floating-nav-active":"text-slate-500 hover:text-slate-300"}`} aria-label={item.label} title={item.label}>{active&&<i className="floating-nav-dot"/>}<Icon className="h-[18px] w-[18px]"/>{active && <span>{item.label}</span>}</button>})}</div></nav>{profile&&<ProfileSheet currentDisplayName={profileDisplayName || pinSession.data?.profile.displayName || undefined} currentAvatarUrl={profileAvatarUrl || pinSession.data?.profile.avatarUrl || undefined} onDisplayNameSaved={setProfileDisplayName} onAvatarSaved={setProfileAvatarUrl} onClose={()=>setProfile(false)} onLogout={()=>{void authLogout.mutateAsync().then(async()=>{sessionStorage.removeItem(OAUTH_ENTRY_INTENT_KEY);setTeacherView(null);setEntered(false);setProfile(false);setProfileDisplayName("");setProfileAvatarUrl("");setPage("home");utils.auth.me.setData(undefined,null);utils.auth.pinMe.setData(undefined,null);utils.siteAdmin.me.setData(undefined,null);utils.teacherAdmin.me.setData(undefined,null);await Promise.all([utils.auth.me.invalidate(),utils.auth.pinMe.invalidate(),utils.siteAdmin.me.invalidate(),utils.teacherAdmin.me.invalidate()]);toast.info("ログアウトしました。");}).catch(error=>toast.error(error instanceof Error?error.message:"ログアウトできませんでした。"));}}/>}</div></div>;
+  const isPersonalUse =
+    pinSession.data?.classroom.name === "個人利用" ||
+    pinSession.data?.classroom.name === "個人学習";
+  const title: Record<NavKey, string> = {
+    home: "StudyVerse",
+    books: "単語帳",
+    cards: "単語カード",
+    market: "マーケット",
+    admin: activeTeacher ? "先生管理画面" : "管理画面",
+    aiSelect: "AI セレクト 10",
+    online: "オンライン状況",
+  };
+  return (
+    <div
+      className={`sky-shell app-scroll min-h-screen ${page === "home" ? "home-screen" : ""}`}
+    >
+      {reviewPrompt && page !== "cards" && (
+        <div
+          className="fixed inset-0 z-[80] grid place-items-center bg-amber-300 p-6 text-amber-950"
+          role="dialog"
+          aria-modal="true"
+          aria-label="復習対象のお知らせ"
+        >
+          <section className="w-full max-w-xl text-center">
+            <RotateCcw className="mx-auto h-16 w-16" />
+            <p className="mt-8 text-5xl font-black tracking-tight sm:text-7xl">
+              復習対象単語
+            </p>
+            <p className="mt-5 text-lg font-bold">
+              復習が必要な単語があります。
+            </p>
+            <div className="mt-10 grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                className="rounded-2xl bg-amber-950 px-5 py-4 text-base font-black text-white shadow-xl"
+                onClick={() => {
+                  setReviewPrompt(false);
+                  setReviewLaunch(true);
+                  move("cards");
+                }}
+              >
+                復習する
+              </button>
+              <button
+                type="button"
+                className="rounded-2xl border-2 border-amber-950/30 px-5 py-4 text-base font-black"
+                onClick={() => setReviewPrompt(false)}
+              >
+                後で
+              </button>
+            </div>
+            <div className="mt-7 flex flex-col items-end gap-1">
+              <button
+                type="button"
+                className="rounded-xl border border-amber-950/30 px-3 py-2 text-xs font-bold text-amber-950"
+                onClick={() => {
+                  window.localStorage.setItem(
+                    REVIEW_NOTIFICATION_MUTE_KEY,
+                    tokyoDayKey()
+                  );
+                  setReviewNotificationsMuted(true);
+                  setReviewPrompt(false);
+                }}
+              >
+                通知をオフにする
+              </button>
+              <small className="text-xs font-semibold text-amber-950/70">
+                次の日には自動でオンになります
+              </small>
+            </div>
+          </section>
+        </div>
+      )}
+      <div className="star-field opacity-40" />
+      {resumeFade && <div className="resume-fade-overlay" aria-hidden="true" />}
+      <div className="sky-moon" aria-hidden="true">
+        <MoonPhaseBadge />
+      </div>
+      <div
+        className={`app-frame relative mx-auto min-h-screen max-w-5xl ${topTimerVisible ? "pt-8" : ""}`}
+      >
+        {topTimerVisible && (
+          <TimerStrip
+            running={running}
+            elapsed={elapsed}
+            durationMinutes={timerDurationMinutes}
+            onToggle={toggleTimer}
+          />
+        )}
+        <Header
+          timerStripVisible={topTimerVisible}
+          timerRunning={running}
+          timerElapsed={elapsed}
+          timerDurationMinutes={timerDurationMinutes}
+          showTopTimer={showTopTimer}
+          onTimerToggle={toggleTimer}
+          onTimerReset={() => {
+            setRunning(false);
+            setElapsed(0);
+            setTimerStartedAt(null);
+            setTimerSessionId(null);
+          }}
+          onTimerDurationChange={setDuration}
+          onShowTopTimerChange={setShowTopTimer}
+          stopwatchSeconds={stopwatchSeconds}
+          stopwatchRunning={stopwatchState.running}
+          stopwatchLaps={stopwatchLaps}
+          onStopwatchToggle={toggleStopwatch}
+          onStopwatchReset={resetStopwatch}
+          onStopwatchLap={addStopwatchLap}
+          page={title[page]}
+          onBack={() =>
+            page === "admin" ? void leaveManagement() : setPage(previousPage)
+          }
+          onProfile={() => setProfile(true)}
+          onNavigate={next => move(next)}
+        />
+        <AnimatePresence mode="wait">
+          <motion.main
+            className="app-main"
+            key={page}
+            onTouchStart={onPageTouchStart}
+            onTouchEnd={onPageTouchEnd}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            {page === "home" && (
+              <HomeView
+                isPersonalUse={isPersonalUse}
+                setPage={move}
+                onOpenReview={() => {
+                  setReviewLaunch(true);
+                  move("cards");
+                }}
+                onPreloadAiSelect={preloadAiSelect}
+                running={running}
+                elapsed={elapsed}
+                timerDurationMinutes={timerDurationMinutes}
+                showTopTimer={showTopTimer}
+                onToggleTimer={toggleTimer}
+                onResetTimer={() => {
+                  setRunning(false);
+                  setElapsed(0);
+                  setTimerStartedAt(null);
+                  setTimerSessionId(null);
+                }}
+                onDurationChange={setDuration}
+                onShowTopTimerChange={setShowTopTimer}
+                summary={learningSummary.data}
+                displayName={pinSession.data?.profile.displayName}
+                currentAvatarUrl={
+                  profileAvatarUrl ||
+                  pinSession.data?.profile.avatarUrl ||
+                  undefined
+                }
+              />
+            )}{" "}
+            {page === "books" && (
+              <BooksView books={books} setBooks={setBooks} setPage={move} />
+            )}{" "}
+            {page === "cards" && (
+              <CardsWorkspace
+                books={books}
+                initialReview={reviewLaunch}
+                onReviewOpened={() => setReviewLaunch(false)}
+                resumeStorageKey={
+                  pinSession.data?.profile.userId
+                    ? `studyverse-practice-continue:${pinSession.data.profile.userId}`
+                    : undefined
+                }
+              />
+            )}{" "}
+            {page === "market" && <MarketPage />}{" "}
+            {page === "aiSelect" && (
+              <AiSelectWorkspace onBack={() => move("home")} />
+            )}{" "}
+            {page === "online" && <OnlineStatusPage />}{" "}
+            {page === "admin" && (
+              <AdminWorkspace
+                teacherSession={activeTeacher}
+                onAdminAuthenticated={() => {
+                  setTeacherView(null);
+                  setPage("admin");
+                }}
+                onTeacherAuthenticated={teacher => {
+                  setTeacherView(teacher);
+                  setPage("admin");
+                }}
+                onExit={() => move("home")}
+              />
+            )}
+          </motion.main>
+        </AnimatePresence>
+        {timerFinished && (
+          <div
+            className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-label="タイマー終了通知"
+          >
+            <section className="w-full max-w-sm rounded-[28px] border border-cyan-200/30 bg-background p-6 text-center text-foreground shadow-2xl">
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-cyan-300/20 text-cyan-600">
+                <Volume2 className="h-6 w-6" />
+              </div>
+              <h2 className="mt-4 text-xl font-bold">
+                集中タイマーが終了しました
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {timerDurationMinutes}分間の集中、おつかれさまでした。
+              </p>
+              <button
+                onClick={() => {
+                  setTimerFinished(false);
+                  setElapsed(0);
+                  setTimerStartedAt(null);
+                  setTimerSessionId(null);
+                }}
+                className="mt-5 w-full rounded-xl bg-cyan-300 py-3 text-sm font-bold text-slate-950"
+              >
+                次の学習へ進む
+              </button>
+            </section>
+          </div>
+        )}
+        <nav
+          className="floating-bottom-nav nav-safe fixed inset-x-0 bottom-0 z-30 px-4 pb-3 pt-2"
+          aria-label="メインナビゲーション"
+        >
+          <div className="floating-bottom-nav-inner mx-auto grid max-w-lg grid-cols-5">
+            {navItems
+              .filter(item => !(isPersonalUse && item.key === "admin"))
+              .map(item => {
+                const Icon = item.icon;
+                const active = page === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    onClick={() => move(item.key)}
+                    className={`relative flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[10px] font-semibold transition ${active ? "floating-nav-active" : "text-slate-500 hover:text-slate-300"}`}
+                    aria-label={item.label}
+                    title={item.label}
+                  >
+                    {active && <i className="floating-nav-dot" />}
+                    <Icon className="h-[18px] w-[18px]" />
+                    {active && <span>{item.label}</span>}
+                  </button>
+                );
+              })}
+          </div>
+        </nav>
+        {profile && (
+          <ProfileSheet
+            currentDisplayName={
+              profileDisplayName ||
+              pinSession.data?.profile.displayName ||
+              undefined
+            }
+            currentAvatarUrl={
+              profileAvatarUrl ||
+              pinSession.data?.profile.avatarUrl ||
+              undefined
+            }
+            onDisplayNameSaved={setProfileDisplayName}
+            onAvatarSaved={setProfileAvatarUrl}
+            onClose={() => setProfile(false)}
+            onLogout={() => {
+              void authLogout
+                .mutateAsync()
+                .then(async () => {
+                  sessionStorage.removeItem(OAUTH_ENTRY_INTENT_KEY);
+                  setTeacherView(null);
+                  setEntered(false);
+                  setProfile(false);
+                  setProfileDisplayName("");
+                  setProfileAvatarUrl("");
+                  setPage("home");
+                  utils.auth.me.setData(undefined, null);
+                  utils.auth.pinMe.setData(undefined, null);
+                  utils.siteAdmin.me.setData(undefined, null);
+                  utils.teacherAdmin.me.setData(undefined, null);
+                  await Promise.all([
+                    utils.auth.me.invalidate(),
+                    utils.auth.pinMe.invalidate(),
+                    utils.siteAdmin.me.invalidate(),
+                    utils.teacherAdmin.me.invalidate(),
+                  ]);
+                  toast.info("ログアウトしました。");
+                })
+                .catch(error =>
+                  toast.error(
+                    error instanceof Error
+                      ? error.message
+                      : "ログアウトできませんでした。"
+                  )
+                );
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
 }
