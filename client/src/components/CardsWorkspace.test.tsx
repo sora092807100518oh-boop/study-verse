@@ -341,13 +341,16 @@ describe("保存学習セット方式の単語カード", () => {
     expect(screen.getByText(/テスト 1 \/ 20/)).toBeTruthy();
     vi.useRealTimers();
   });
-  it("結果画面に誤答一覧を表示し、誤答だけを再テストできる", () => {
+  it("結果画面に誤答一覧を表示し、誤答だけを再テストできる", async () => {
+    window.localStorage.setItem("studyverse-auto-review", "on");
     render(<CardsWorkspace books={books} />);
     fireEvent.click(screen.getByText(/配信教材/));
     fireEvent.click(screen.getByRole("button", { name: /この設定でテストを始める/ }));
     fireEvent.change(screen.getByPlaceholderText("答えを入力"), { target: { value: "wrong" } });
     fireEvent.click(screen.getByRole("button", { name: "答えを確認する" }));
     fireEvent.click(screen.getByRole("button", { name: "復習に入れる" }));
+    await waitFor(() => expect(hooks.recordAnswer).toHaveBeenCalledWith(expect.objectContaining({ mode: "test", isCorrect: false, practiceRating: "review" })));
+    expect(JSON.parse(window.localStorage.getItem("studyverse-auto-review-schedule") ?? "{}")).toEqual({ "202": "after-session" });
     expect(screen.getByText("復習対象一覧（1問）")).toBeTruthy();
     expect(screen.getByText("答え：gamma")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "復習対象だけをもう一度テストする" }));

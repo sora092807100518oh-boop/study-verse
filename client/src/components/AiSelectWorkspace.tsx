@@ -3,6 +3,7 @@ import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { ArrowLeft, BrainCircuit, Sparkles, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { scheduleAutoReview } from "@/lib/auto-review";
 
 type Subject = "英単語" | "漢字";
 type SelectWord = { id: number; front: string; back: string; reading: string | null };
@@ -53,12 +54,7 @@ export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
       await recordAnswer.mutateAsync({ wordId: word.id, mode: "ai_select", isCorrect });
       setResult(current => ({ known: current.known + (isCorrect ? 1 : 0), review: current.review + (isCorrect ? 0 : 1) }));
       if (autoReviewMode) {
-        const days = rating === "up" ? 7 : rating === "right" ? 3 : rating === "down" ? 1 : 0;
-        try {
-          const raw = JSON.parse(window.localStorage.getItem("studyverse-auto-review-schedule") ?? "{}");
-          raw[String(word.id)] = days ? new Date(Date.now() + days * 86400000).toISOString() : "after-session";
-          window.localStorage.setItem("studyverse-auto-review-schedule", JSON.stringify(raw));
-        } catch {}
+        scheduleAutoReview(word.id, rating === "up" ? "instant" : rating === "right" ? "known" : rating === "down" ? "slow" : "review");
       }
       if (index + 1 >= words.length) {
         const session = learningSessionRef.current; learningSessionRef.current = null; if (session) { const completedAt = new Date(); await saveLearningSession.mutateAsync({ clientSessionId: session.id, startedAt: session.startedAt, completedAt, focusSeconds: Math.max(1, Math.round((completedAt.getTime() - session.startedAt.getTime()) / 1000)), source: "ai_select" }); }
