@@ -1,6 +1,9 @@
 import type { Express } from "express";
 import { ENV } from "./env";
 
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+const SIGNED_URL_CACHE_MS = 4 * 60 * 1000;
+
 export function registerStorageProxy(app: Express) {
   app.get("/manus-storage/*", async (req, res) => {
     const key = (req.params as Record<string, string>)[0];
@@ -15,6 +18,13 @@ export function registerStorageProxy(app: Express) {
     }
 
     try {
+      const cached = signedUrlCache.get(key);
+      if (cached && cached.expiresAt > Date.now()) {
+        res.set("Cache-Control", "public, max-age=300, stale-while-revalidate=60");
+        res.redirect(307, cached.url);
+        return;
+      }
+
       const forgeUrl = new URL(
         "v1/storage/presign/get",
         ENV.forgeApiUrl.replace(/\/+$/, "") + "/",
@@ -38,7 +48,8 @@ export function registerStorageProxy(app: Express) {
         return;
       }
 
-      res.set("Cache-Control", "no-store");
+      signedUrlCache.set(key, { url, expiresAt: Date.now() + SIGNED_URL_CACHE_MS });
+      res.set("Cache-Control", "public, max-age=300, stale-while-revalidate=60");
       res.redirect(307, url);
     } catch (err) {
       console.error("[StorageProxy] failed:", err);
