@@ -6286,3 +6286,16 @@ input:focus-visible {
 .home-grid-item--timer {
   display: none !important;
 }
+
+/* Home board: remove the empty legacy timer row and let the visible cards fill the board. */
+.home-reorder-grid { grid-template-rows: repeat(4, minmax(0, 1fr)); }
+.home-reorder-grid.is-personal { grid-template-rows: repeat(4, minmax(0, 1fr)); }
+.home-grid-item--timer { display: none !important; grid-column: auto; }
+.home-feature { min-height: 132px; }
+.home-monster-feature { min-height: 168px; }
+.home-monster-feature .home-monster-egg { width: 88px; height: 88px; flex-basis: 88px; }
+@media (max-width: 520px) {
+  .home-feature { min-height: 116px; padding: 15px; }
+  .home-monster-feature { min-height: 154px; padding: 14px !important; }
+  .home-monster-feature .home-monster-egg { width: 82px; height: 82px; flex-basis: 82px; }
+}

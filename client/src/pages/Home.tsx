@@ -2853,45 +2853,84 @@ function StreakPage({
     )?.imageUrl ??
     monsterDashboard.data?.images?.find(item => item.slotKey === "evolution-1")
       ?.imageUrl;
-  const participants = [
-    {
-      name: "あなた",
-      minutes: Math.floor(totalSeconds / 60),
-      color: "#6658e8",
-      avatarUrl: currentAvatarUrl,
-      monsterUrl: ownMonsterUrl,
-      streak,
-      totalSeconds,
-      fallback: "あなた",
-    },
-    {
-      name: "メンバーA",
-      minutes: 15,
-      color: "#18a999",
-      monsterUrl: sharedFirstMonsterUrl,
-      streak: 4,
-      totalSeconds: 15 * 60,
-      fallback: "A",
-    },
-    {
-      name: "メンバーB",
-      minutes: 15,
-      color: "#ed9b28",
-      monsterUrl: sharedFirstMonsterUrl,
-      streak: 2,
-      totalSeconds: 15 * 60,
-      fallback: "B",
-    },
-    {
-      name: "メンバーC",
-      minutes: 15,
-      color: "#d85b92",
-      monsterUrl: sharedFirstMonsterUrl,
-      streak: 1,
-      totalSeconds: 15 * 60,
-      fallback: "C",
-    },
-  ];
+  const participants = isLateJoin
+    ? [
+        {
+          name: "メンバーA",
+          minutes: 15,
+          color: "#6658e8",
+          monsterUrl: sharedFirstMonsterUrl,
+          streak: 0,
+          totalSeconds: 15 * 60,
+          fallback: "A",
+        },
+        {
+          name: "メンバーB",
+          minutes: 30,
+          color: "#18a999",
+          monsterUrl: sharedFirstMonsterUrl,
+          streak: 0,
+          totalSeconds: 30 * 60,
+          fallback: "B",
+        },
+        {
+          name: "メンバーC",
+          minutes: 45,
+          color: "#ed9b28",
+          monsterUrl: sharedFirstMonsterUrl,
+          streak: 0,
+          totalSeconds: 45 * 60,
+          fallback: "C",
+        },
+        {
+          name: "メンバーD",
+          minutes: 60,
+          color: "#d85b92",
+          monsterUrl: sharedFirstMonsterUrl,
+          streak: 0,
+          totalSeconds: 60 * 60,
+          fallback: "D",
+        },
+      ]
+    : [
+        {
+          name: "あなた",
+          minutes: Math.floor(totalSeconds / 60),
+          color: "#6658e8",
+          avatarUrl: currentAvatarUrl,
+          monsterUrl: ownMonsterUrl,
+          streak,
+          totalSeconds,
+          fallback: "あなた",
+        },
+        {
+          name: "メンバーA",
+          minutes: 15,
+          color: "#18a999",
+          monsterUrl: sharedFirstMonsterUrl,
+          streak: 4,
+          totalSeconds: 15 * 60,
+          fallback: "A",
+        },
+        {
+          name: "メンバーB",
+          minutes: 15,
+          color: "#ed9b28",
+          monsterUrl: sharedFirstMonsterUrl,
+          streak: 2,
+          totalSeconds: 15 * 60,
+          fallback: "B",
+        },
+        {
+          name: "メンバーC",
+          minutes: 15,
+          color: "#d85b92",
+          monsterUrl: sharedFirstMonsterUrl,
+          streak: 1,
+          totalSeconds: 15 * 60,
+          fallback: "C",
+        },
+      ];
   const totalMinutes = Math.max(
     1,
     participants.reduce((sum, member) => sum + Math.max(0, member.minutes), 0)
@@ -3052,18 +3091,18 @@ function StreakPage({
               <div className="group-status-orb" aria-hidden="true" />
               <div className="group-study-status">
                 <span>
-                  {joined
-                    ? isGroupWaitingWindow
+                  {!joined
+                    ? "グループ参加なし"
+                    : isGroupWaitingWindow
                       ? "待機中"
-                      : "参加中"
-                    : "待機中"}
+                      : "参加中"}
                 </span>
                 <small>
-                  {joined
-                    ? isGroupWaitingWindow
+                  {!joined
+                    ? "参加ボタンを押すと参加できます"
+                    : isGroupWaitingWindow
                       ? "月曜18:00から開始"
-                      : "今週の途中参加"
-                    : "参加ボタンでマッチング待機"}
+                      : "今週のグループに参加中"}
                 </small>
               </div>
               <h2>StudyQuest</h2>
