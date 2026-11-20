@@ -317,6 +317,15 @@ function dateChip(offset: number) {
   date.setDate(date.getDate() + offset);
   return { day: date.toLocaleDateString("ja-JP", { weekday: "short" }), date: `${date.getMonth() + 1}/${date.getDate()}` };
 }
+
+function daysUntilCalendarEvent(startsAt: Date | string) {
+  const today = new Date();
+  const target = new Date(startsAt);
+  today.setHours(0, 0, 0, 0);
+  target.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.ceil((target.getTime() - today.getTime()) / 86_400_000));
+}
+
 function StreakPage({ streak = 0, highestStreak = 0, totalSeconds = 0, currentAvatarUrl }: { streak?: number; highestStreak?: number; totalSeconds?: number; currentAvatarUrl?: string }) {
   const today = new Date();
   const days = Array.from({ length: 14 }, (_, index) => { const date = new Date(today); date.setDate(today.getDate() - (13 - index)); return date; });
@@ -327,6 +336,8 @@ function StreakPage({ streak = 0, highestStreak = 0, totalSeconds = 0, currentAv
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const isResultsTime = today.getDay() === 0 && today.getHours() >= 18;
   const isAfterMondayDeadline = today.getDay() > 1 || (today.getDay() === 1 && today.getHours() >= 18);
+  const isGroupWaitingWindow = today.getDay() === 0 && today.getHours() >= 18 || today.getDay() === 1 && today.getHours() < 18;
+  const isWaitingForGroupStart = joined && isGroupWaitingWindow;
   const joinGroup = () => { setJoined(true); try { window.localStorage.setItem("studyverse-four-group-joined", "true"); } catch {} };
   const monsterDashboard = trpc.monster.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000 });
   const activeEgg = monsterDashboard.data?.active?.eggNumber ?? "1";
@@ -345,11 +356,11 @@ function StreakPage({ streak = 0, highestStreak = 0, totalSeconds = 0, currentAv
   const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => { if (!touchStart.current) return; const dx = (event.changedTouches[0]?.clientX ?? 0) - touchStart.current.x; touchStart.current = null; if (Math.abs(dx) > 55) setGroupPage(dx < 0); };
   const avatar = (member: typeof participants[number], compact = false) => <div className={`group-avatar-wrap ${compact ? "is-compact" : ""}`}><div className="group-member-avatar" style={{ borderColor: member.color }}>{member.avatarUrl ? <img loading="lazy" decoding="async" src={member.avatarUrl} alt={`${member.name}のプロフィール画像`} /> : <UserRound aria-hidden="true" />}</div>{member.monsterUrl ? <img className="group-member-monster-image" src={member.monsterUrl} alt="育成中のモンスター" /> : <span className="group-member-monster-fallback">✦</span>}</div>;
   if (groupPage) return <div className="streak-page group-study-page" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-    {isResultsTime && joined ? <section className="group-result-screen"><div className="result-sparkles" aria-hidden="true">✦　✧　✦</div><p className="eyebrow">weekly challenge complete</p><h2>今週の結果発表</h2><p className="group-result-date">日曜日 18:00 · 4人の学習記録</p><div className="result-podium">{ranking.map((member, index) => <div key={member.name} className={`result-rank rank-${index + 1}`}>{index === 0 && <span className="result-crown">♛</span>}{avatar(member, true)}<strong>{index + 1}<small>位</small></strong><b>{member.name}</b><span>{member.minutes}分</span></div>)}</div><p className="result-message">今週もおつかれさまでした。次のグループ学習に参加できます。</p><button type="button" className="result-next-button" onClick={() => setGroupPage(false)}>連続日数へ戻る</button></section> : <>
+    {isResultsTime && joined && !isWaitingForGroupStart ? <section className="group-result-screen"><div className="result-sparkles" aria-hidden="true">✦　✧　✦</div><p className="eyebrow">weekly challenge complete</p><h2>今週の結果発表</h2><p className="group-result-date">日曜日 18:00 · 4人の学習記録</p><div className="result-podium">{ranking.map((member, index) => <div key={member.name} className={`result-rank rank-${index + 1}`}>{index === 0 && <span className="result-crown">♛</span>}{avatar(member, true)}<strong>{index + 1}<small>位</small></strong><b>{member.name}</b><span>{member.minutes}分</span></div>)}</div><p className="result-message">今週もおつかれさまでした。次のグループ学習に参加できます。</p><button type="button" className="result-next-button" onClick={() => setGroupPage(false)}>連続日数へ戻る</button></section> : <>
       <div className="group-study-header"><button type="button" onClick={() => setGroupPage(false)} aria-label="連続日数へ戻る">‹</button><div><p className="eyebrow">shared progress</p><span>今週の学習状況</span></div><span className="group-week-badge">4人</span></div>
       <section className="group-study-card group-status-hero"><div className="group-status-orb" aria-hidden="true"/><div className="group-study-status"><span>{joined ? "参加中" : "参加受付中"}</span><small>{isAfterMondayDeadline ? "今週の途中参加" : "月曜18:00まで参加受付"}</small></div><h2>StudyQuest</h2><p className="group-study-period">メンバーの学習時間がリアルタイムで反映されます。</p>{!joined && <button type="button" onClick={joinGroup} className="group-join-button">グループに参加する <ArrowRight className="h-4 w-4" /></button>}{joined && <p className="group-joined-note">この週のグループに参加しています。</p>}</section>
-      <section className="group-meter-card group-status-panel"><div className="group-meter-title"><div><p className="eyebrow">live overview</p><h3>学習状況</h3></div><span>今週</span></div><div className="group-meter-track">{participants.map(member => <div key={member.name} className="group-meter-segment" style={{ width: `${Math.max(5, member.minutes / totalMinutes * 100)}%`, background: member.color }} title={`${member.name} ${member.minutes}分`} />)}</div><div className="group-meter-members">{participants.map(member => <button type="button" key={member.name} className="group-meter-member" style={{ width: `${Math.max(5, member.minutes / totalMinutes * 100)}%` }} onClick={() => setSelectedMember(member)}>{avatar(member, true)}<b>{member.name}</b><small>{member.minutes}分</small></button>)}</div></section>
-      <section className="group-ranking-card group-ranking-panel"><div className="group-ranking-heading"><div><p className="eyebrow">member ranking</p><h3>今週の順位</h3></div><span>タップで詳細</span></div><div className="group-ranking-list">{ranking.map((member, index) => <button type="button" key={member.name} onClick={() => setSelectedMember(member)}><strong className={`ranking-number ranking-number-${index + 1}`}>{index + 1}</strong>{avatar(member, true)}<span><b>{member.name}</b><small>連続 {member.streak}日</small></span><em>{member.minutes}分</em><ArrowRight className="ranking-arrow" /></button>)}</div></section>
+      {isWaitingForGroupStart ? <section className="group-waiting-card" role="status"><div className="group-waiting-orbit" aria-hidden="true"><Clock3 className="h-7 w-7" /></div><p className="eyebrow">group starts soon</p><h3>待機中</h3><p>月曜日の18:00から学習メーターが表示されます。</p><small>参加メンバーを確認しています</small></section> : <><section className="group-meter-card group-status-panel"><div className="group-meter-title"><div><p className="eyebrow">live overview</p><h3>学習状況</h3></div><span>今週</span></div><div className="group-meter-track">{participants.map(member => <div key={member.name} className="group-meter-segment" style={{ width: `${Math.max(5, member.minutes / totalMinutes * 100)}%`, background: member.color }} title={`${member.name} ${member.minutes}分`} />)}</div><div className="group-meter-members">{participants.map(member => <button type="button" key={member.name} className="group-meter-member" style={{ width: `${Math.max(5, member.minutes / totalMinutes * 100)}%` }} onClick={() => setSelectedMember(member)}>{avatar(member, true)}<b>{member.name}</b><small>{member.minutes}分</small></button>)}</div></section>
+      <section className="group-ranking-card group-ranking-panel"><div className="group-ranking-heading"><div><p className="eyebrow">member ranking</p><h3>今週の順位</h3></div><span>タップで詳細</span></div><div className="group-ranking-list">{ranking.map((member, index) => <button type="button" key={member.name} onClick={() => setSelectedMember(member)}><strong className={`ranking-number ranking-number-${index + 1}`}>{index + 1}</strong>{avatar(member, true)}<span><b>{member.name}</b><small>連続 {member.streak}日</small></span><em>{member.minutes}分</em><ArrowRight className="ranking-arrow" /></button>)}</div></section></>}
       {selectedMember && <section className="group-member-detail"><button type="button" onClick={() => setSelectedMember(null)} aria-label="学習者詳細を閉じる">×</button><div className="group-member-detail-head">{avatar(selectedMember)}<div><strong>{selectedMember.name}</strong><span>連続学習 {selectedMember.streak}日</span></div></div><div><small>これまでの勉強時間</small><b>{Math.floor(selectedMember.totalSeconds / 3600)}時間{Math.floor((selectedMember.totalSeconds % 3600) / 60)}分</b></div></section>}
     </>}
   </div>;
@@ -368,6 +379,23 @@ export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, el
   const calendarDashboard = trpc.calendar.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000 });
   const todayCalendarKey = tokyoDayKey();
   const todayEvents = calendarDashboard.data?.days?.find(day => day.dateKey === todayCalendarKey)?.events ?? [];
+  const futureCalendarEvents = calendarDashboard.data?.futureEvents ?? [];
+  const calendarSlides = useMemo(() => {
+    const slides: Array<{ key: string; title: string; detail: string; kind: "date" | "event" | "countdown" }> = [
+      { key: "today", title: dateChip(0).date, detail: "今日", kind: "date" },
+    ];
+    todayEvents.slice(0, 2).forEach(event => slides.push({ key: `event-${event.id}`, title: event.title, detail: "今日の予定", kind: "event" }));
+    futureCalendarEvents.slice(0, 3).forEach(event => slides.push({ key: `countdown-${event.id}`, title: `${event.title}まであと${daysUntilCalendarEvent(event.startsAt)}日`, detail: "カウントダウン", kind: "countdown" }));
+    return slides;
+  }, [todayEvents, futureCalendarEvents]);
+  const [calendarSlideIndex, setCalendarSlideIndex] = useState(0);
+  useEffect(() => {
+    setCalendarSlideIndex(0);
+    if (calendarSlides.length <= 1) return;
+    const timer = window.setInterval(() => setCalendarSlideIndex(current => (current + 1) % calendarSlides.length), 5_000);
+    return () => window.clearInterval(timer);
+  }, [calendarSlides.length]);
+  const calendarSlide = calendarSlides[calendarSlideIndex % calendarSlides.length] ?? calendarSlides[0];
   const monsterDashboard = trpc.monster.dashboard.useQuery(undefined, { retry: false, staleTime: 30_000 });
   const reviewCount = dashboard.data?.reviewWords.length ?? 0;
   const [reviewEdgeTop, setReviewEdgeTop] = useState(() => {
@@ -437,7 +465,7 @@ export function HomeView({ setPage, onOpenReview, onPreloadAiSelect, running, el
     streak: wrapItem("streak", "metric", <button type="button" onClick={action(() => setSheet("streak"))}><small>連続学習</small><strong>{summary?.streak ?? 0}<em>日</em></strong></button>),
     ai: wrapItem("ai", "feature", <button type="button" className="home-feature feature-ai" onPointerEnter={onPreloadAiSelect} onFocus={onPreloadAiSelect} onClick={openAiSelect}><span><BrainCircuit/></span><b>AIセレクト10</b></button>),
     review: null,
-    calendar: wrapItem("calendar", "feature", <button type="button" className="home-feature feature-calendar" aria-label="予定を開く" onClick={action(() => setSheet("calendar"))}><span><CalendarDays/></span><b>カレンダー</b><div className="home-date-preview"><strong>{dateChip(0).date}</strong><small className="home-date-event">{todayEvents.length ? todayEvents.length === 1 ? todayEvents[0].title : `${todayEvents[0].title} ほか${todayEvents.length - 1}件` : "予定なし"}</small></div></button>),
+    calendar: wrapItem("calendar", "feature", <button type="button" className="home-feature feature-calendar" aria-label="予定を開く" onClick={action(() => setSheet("calendar"))}><span><CalendarDays/></span><b>カレンダー</b><AnimatePresence mode="wait" initial={false}><motion.div key={calendarSlide.key} className={`home-date-preview home-date-preview--${calendarSlide.kind}`} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: .24 }} aria-live="polite"><strong>{calendarSlide.title}</strong><small className="home-date-event">{calendarSlide.detail}</small></motion.div></AnimatePresence></button>),
     trend: wrapItem("trend", "feature", <button type="button" className="home-feature feature-trend" aria-label="推移を開く" onClick={action(() => setSheet("trend"))}><span><Target/></span><b>学習の推移</b></button>),
     growth: wrapItem("growth", "feature", <button type="button" className="home-feature feature-growth home-monster-feature" aria-label="育成を開く" onClick={action(() => setSheet("growth"))} style={monsterDashboard.data?.background?.imageUrl ? { backgroundImage: `linear-gradient(90deg, rgba(15,23,42,.68), rgba(15,23,42,.32)), url("${monsterDashboard.data.background.imageUrl}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}><span><Sparkles/></span><b>モンスター</b>{(() => { const eggNumber = monsterDashboard.data?.active?.eggNumber ?? "1"; const stage = monsterDashboard.data?.active?.progression?.stage ?? 1; const evolution = monsterDashboard.data?.images?.find(item => item.slotKey === `monster-${eggNumber}-evolution-${stage}`) ?? monsterDashboard.data?.images?.find(item => item.slotKey === `evolution-${stage}`); return <small className="home-monster-mini"><i className="home-monster-egg">{evolution ? <img loading="lazy" decoding="async" src={evolution.imageUrl} alt={`モンスター進化段階${stage}`} /> : <Sparkles className="h-5 w-5"/>}</i><em><span style={{ width: `${monsterDashboard.data?.active?.progression?.stageProgress ?? 0}%` }}/></em><strong>{stage}/13</strong></small>; })()}</button>),
     mission: wrapItem("mission", "feature", <button type="button" className="home-feature feature-mission" aria-label="ミッションを開く" onClick={action(() => setSheet("mission"))}><span><Trophy/></span><b>ミッション</b></button>),
