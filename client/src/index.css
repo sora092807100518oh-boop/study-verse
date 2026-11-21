@@ -6299,3 +6299,15 @@ input:focus-visible {
   .home-monster-feature { min-height: 154px; padding: 14px !important; }
   .home-monster-feature .home-monster-egg { width: 82px; height: 82px; flex-basis: 82px; }
 }
+
+/* Group participation is available only during the Sunday 18:00–Monday 18:00受付 window. */
+.group-join-button.is-disabled, .group-join-button:disabled { background: #d7dbe5 !important; color: #7c8494 !important; box-shadow: none !important; cursor: not-allowed; opacity: 1; }
+.group-join-button.is-disabled svg, .group-join-button:disabled svg { opacity: .5; }
+/* Keep the selected bottom navigation highlight fully inside the floating bar. */
+.floating-bottom-nav-inner > button { box-sizing: border-box; align-self: stretch; min-height: 46px; margin: 0; border-radius: 17px; overflow: hidden; }
+.floating-bottom-nav-inner > button.floating-nav-active { outline: 0; }
+.feature-ai b { font-size: clamp(15px, 3.9vw, 19px); }
+.home-monster-feature { min-height: 132px !important; }
+.home-monster-feature .home-monster-egg { width: 76px; height: 76px; flex-basis: 76px; }
+.home-monster-mini > strong { color: #fff; text-shadow: 0 1px 5px rgba(0,0,0,.75); font-size: 12px; }
+@media (max-width: 520px) { .home-monster-feature { min-height: 116px !important; } .home-monster-feature .home-monster-egg { width: 64px; height: 64px; flex-basis: 64px; } .feature-ai b { font-size: 16px; } }

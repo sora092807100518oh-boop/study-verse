@@ -2000,9 +2000,37 @@ export function Header({
     )
   );
   const newestAt = Math.max(newestAnnouncementAt, newestTestAt);
-  const hasUnread = newestAt > seenUntil;
+  const groupNoticeDate = new Date();
+  groupNoticeDate.setDate(groupNoticeDate.getDate() - groupNoticeDate.getDay());
+  groupNoticeDate.setHours(18, 0, 0, 0);
+  const groupNoticePeriodKey = `${groupNoticeDate.getFullYear()}-${String(groupNoticeDate.getMonth() + 1).padStart(2, "0")}-${String(groupNoticeDate.getDate()).padStart(2, "0")}`;
+  const groupJoinWindow =
+    (clockNow.getDay() === 0 && clockNow.getHours() >= 18) ||
+    (clockNow.getDay() === 1 && clockNow.getHours() < 18);
+  const [groupNoticeSeen, setGroupNoticeSeen] = useState(() => {
+    try {
+      return (
+        window.localStorage.getItem(
+          `studyverse-group-notice-seen-${groupNoticePeriodKey}`
+        ) === "true"
+      );
+    } catch {
+      return false;
+    }
+  });
+  const groupNoticeUnread = groupJoinWindow && !groupNoticeSeen;
+  const hasUnread = newestAt > seenUntil || groupNoticeUnread;
   const openNotices = () => {
     setNoticeOpen(true);
+    if (groupNoticeUnread) {
+      setGroupNoticeSeen(true);
+      try {
+        window.localStorage.setItem(
+          `studyverse-group-notice-seen-${groupNoticePeriodKey}`,
+          "true"
+        );
+      } catch {}
+    }
     if (newestAt) {
       setSeenUntil(newestAt);
       try {
@@ -2359,6 +2387,16 @@ export function Header({
                 </div>
               ) : (
                 <>
+                  {groupJoinWindow && (
+                    <article className="rounded-2xl border border-cyan-200/20 bg-cyan-300/10 p-4">
+                      <h3 className="text-sm font-bold">
+                        グループに参加できるようになりました
+                      </h3>
+                      <p className="mt-2 text-xs leading-5 text-slate-300">
+                        今週のグループ参加受付が始まりました。月曜日18:00まで参加できます。
+                      </p>
+                    </article>
+                  )}
                   {(announcements.data ?? []).map(item => (
                     <article
                       key={`notice-${item.id}`}
@@ -3109,13 +3147,17 @@ function StreakPage({
               <p className="group-study-period">
                 メンバーの学習時間がリアルタイムで反映されます。
               </p>
-              {!joined && (
+              {!joined && !groupExited && (
                 <button
                   type="button"
                   onClick={joinGroup}
-                  className="group-join-button"
+                  disabled={!isGroupWaitingWindow}
+                  className={`group-join-button ${!isGroupWaitingWindow ? "is-disabled" : ""}`}
                 >
-                  グループに参加する <ArrowRight className="h-4 w-4" />
+                  {isGroupWaitingWindow
+                    ? "グループに参加する"
+                    : "日曜18:00から参加できます"}{" "}
+                  <ArrowRight className="h-4 w-4" />
                 </button>
               )}
               {joined && (
