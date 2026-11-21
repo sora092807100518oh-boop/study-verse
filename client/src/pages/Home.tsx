@@ -3120,10 +3120,8 @@ function StreakPage({
                 ‹
               </button>
               <div>
-                <p className="eyebrow">shared progress</p>
-                <span>今週の学習状況</span>
+                <span>学習状況</span>
               </div>
-              <span className="group-week-badge">4人</span>
             </div>
             <section className="group-study-card group-status-hero">
               <div className="group-status-orb" aria-hidden="true" />
@@ -3143,10 +3141,6 @@ function StreakPage({
                       : "今週のグループに参加中"}
                 </small>
               </div>
-              <h2>StudyQuest</h2>
-              <p className="group-study-period">
-                メンバーの学習時間がリアルタイムで反映されます。
-              </p>
               {!joined && !groupExited && (
                 <button
                   type="button"
@@ -3162,9 +3156,6 @@ function StreakPage({
               )}
               {joined && (
                 <>
-                  <p className="group-joined-note">
-                    この週のグループに参加しています。
-                  </p>
                   <button
                     type="button"
                     className="group-leave-button"
@@ -3175,9 +3166,7 @@ function StreakPage({
                 </>
               )}
               {groupExited && !joined && (
-                <p className="group-exited-note">
-                  この週のグループから退出しました。次回の参加受付で参加できます。
-                </p>
+                <p className="group-exited-note">今週は再参加できません。</p>
               )}
             </section>
             {isWaitingForGroupStart ? (
@@ -3185,20 +3174,16 @@ function StreakPage({
                 <div className="group-waiting-orbit" aria-hidden="true">
                   <Clock3 className="h-7 w-7" />
                 </div>
-                <p className="eyebrow">group starts soon</p>
                 <h3>待機中</h3>
-                <p>月曜日の18:00から学習メーターが表示されます。</p>
-                <small>参加メンバーを確認しています</small>
+                <p>月曜日18:00から学習状況を表示します。</p>
               </section>
             ) : (
               <>
                 <section className="group-meter-card group-status-panel">
                   <div className="group-meter-title">
                     <div>
-                      <p className="eyebrow">live overview</p>
-                      <h3>学習状況</h3>
+                      <h3>メンバー別学習時間</h3>
                     </div>
-                    <span>今週</span>
                   </div>
                   <div className="group-meter-track">
                     {participants.map(member => (
@@ -3233,11 +3218,8 @@ function StreakPage({
                 </section>
                 <section className="group-ranking-card group-ranking-panel">
                   <div className="group-ranking-heading">
-                    <div>
-                      <p className="eyebrow">member ranking</p>
-                      <h3>今週の順位</h3>
-                    </div>
-                    <span>タップで詳細</span>
+                    <h3>順位</h3>
+                    <span>名前をタップで詳細</span>
                   </div>
                   <div className="group-ranking-list">
                     {ranking.map((member, index) => (
@@ -3254,7 +3236,6 @@ function StreakPage({
                         {avatar(member, true)}
                         <span>
                           <b>{member.name}</b>
-                          <small>連続 {member.streak}日</small>
                         </span>
                         <em>{member.minutes}分</em>
                         <ArrowRight className="ranking-arrow" />
