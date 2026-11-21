@@ -1,5 +1,13 @@
 import React, { useMemo, useRef, useState } from "react";
-import { Check, Crown, Gift, History, Package, X } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Crown,
+  Gift,
+  History,
+  Package,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 
@@ -9,93 +17,928 @@ const ACHIEVEMENT_BADGES = [
   "/manus-storage/monster-complete-green_eeb51c49.png",
 ];
 
-export function MonsterArtwork({ images, eggNumber, stage, className = "" }: { images: Array<{ slotKey: string; imageUrl: string }>; eggNumber: string; stage: number; className?: string }) {
-  const eggImage = images.find(item => item.slotKey === `monster-${eggNumber}-egg`) ?? images.find(item => item.slotKey === `egg-${eggNumber}`);
-  const evolutionImage = images.find(item => item.slotKey === `monster-${eggNumber}-evolution-${stage}`) ?? (eggNumber === "1" ? images.find(item => item.slotKey === `evolution-${stage}`) : undefined);
+export function MonsterArtwork({
+  images,
+  eggNumber,
+  stage,
+  className = "",
+}: {
+  images: Array<{ slotKey: string; imageUrl: string }>;
+  eggNumber: string;
+  stage: number;
+  className?: string;
+}) {
+  const eggImage =
+    images.find(item => item.slotKey === `monster-${eggNumber}-egg`) ??
+    images.find(item => item.slotKey === `egg-${eggNumber}`);
+  const evolutionImage =
+    images.find(
+      item => item.slotKey === `monster-${eggNumber}-evolution-${stage}`
+    ) ??
+    (eggNumber === "1"
+      ? images.find(item => item.slotKey === `evolution-${stage}`)
+      : undefined);
   const image = evolutionImage ?? eggImage;
-  if (image) return <img loading="lazy" decoding="async" src={image.imageUrl} alt={`進化 ${stage}`} className={`h-full w-full object-contain ${className}`} />;
-  return <div className={`grid h-full w-full place-items-center rounded-2xl border border-dashed border-amber-100/50 bg-slate-950/25 p-3 text-center text-xs leading-5 text-amber-50 ${className}`}>画像未登録<br />卵{eggNumber}・進化{stage}</div>;
+  if (image)
+    return (
+      <img
+        loading="lazy"
+        decoding="async"
+        src={image.imageUrl}
+        alt={`進化 ${stage}`}
+        className={`h-full w-full object-contain ${className}`}
+      />
+    );
+  return (
+    <div
+      className={`grid h-full w-full place-items-center rounded-2xl border border-dashed border-amber-100/50 bg-slate-950/25 p-3 text-center text-xs leading-5 text-amber-50 ${className}`}
+    >
+      画像未登録
+      <br />卵{eggNumber}・進化{stage}
+    </div>
+  );
 }
 
-export function MonsterGrowthPanel({ liveFocusSeconds = 0 }: { liveFocusSeconds?: number }) {
+export function MonsterGrowthPanel({
+  liveFocusSeconds = 0,
+}: {
+  liveFocusSeconds?: number;
+}) {
   const utils = trpc.useUtils();
-  const dashboard = trpc.monster.dashboard.useQuery(undefined, { retry: false, staleTime: 20_000 });
-  const background = trpc.monster.background.useQuery(undefined, { retry: false, staleTime: 20_000 });
+  const dashboard = trpc.monster.dashboard.useQuery(undefined, {
+    retry: false,
+    staleTime: 20_000,
+  });
+  const background = trpc.monster.background.useQuery(undefined, {
+    retry: false,
+    staleTime: 20_000,
+  });
   const startNew = trpc.monster.startNew.useMutation();
+  const evolve = trpc.monster.evolve.useMutation();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [eggChoice, setEggChoice] = useState("1");
-  if (dashboard.isLoading) return <section className="glass-card min-h-[342px] rounded-[28px] p-4"><p className="text-xs text-slate-400">モンスターの成長を読み込んでいます…</p></section>;
-  if (!dashboard.data) return <section className="rounded-[28px] border border-red-200/20 bg-red-400/5 p-4"><p className="text-sm font-bold text-red-100">モンスターの成長を取得できませんでした</p><button onClick={() => void dashboard.refetch()} className="mt-3 text-xs font-bold text-red-100 underline">再試行</button></section>;
+  if (dashboard.isLoading)
+    return (
+      <section className="glass-card min-h-[342px] rounded-[28px] p-4">
+        <p className="text-xs text-slate-400">
+          モンスターの成長を読み込んでいます…
+        </p>
+      </section>
+    );
+  if (!dashboard.data)
+    return (
+      <section className="rounded-[28px] border border-red-200/20 bg-red-400/5 p-4">
+        <p className="text-sm font-bold text-red-100">
+          モンスターの成長を取得できませんでした
+        </p>
+        <button
+          onClick={() => void dashboard.refetch()}
+          className="mt-3 text-xs font-bold text-red-100 underline"
+        >
+          再試行
+        </button>
+      </section>
+    );
   const data = dashboard.data;
   const active = data.active;
   const progress = active.progression;
+  const currentStage = active.evolutionStage ?? 1;
+  const canEvolve = Boolean(active.canEvolve);
   const availableEggs = data.eggs.filter(egg => !egg.consumedAt);
-  const selectedEgg = data.nextCycleEggNumber ?? (availableEggs.some(egg => egg.eggNumber === eggChoice) ? eggChoice : availableEggs[0]?.eggNumber ?? "1");
-  const isCycleReady = progress.stage === 13 && data.allThreeCompleted && Boolean(data.nextCycleEggNumber);
+  const selectedEgg =
+    data.nextCycleEggNumber ??
+    (availableEggs.some(egg => egg.eggNumber === eggChoice)
+      ? eggChoice
+      : (availableEggs[0]?.eggNumber ?? "1"));
+  const isCycleReady =
+    currentStage === 13 &&
+    data.allThreeCompleted &&
+    Boolean(data.nextCycleEggNumber);
   const visibleFocusSeconds = data.totalFocusSeconds + liveFocusSeconds;
-  const visibleFocusLabel = `${Math.floor(visibleFocusSeconds / 3600)}時間${Math.floor((visibleFocusSeconds % 3600) / 60)}分${visibleFocusSeconds % 60}秒`;
+  const visibleFocusLabel = `${Math.floor(visibleFocusSeconds / 3600)}時間${Math.floor((visibleFocusSeconds % 3600) / 60)}分`;
+  const visualProgress = canEvolve ? 100 : progress.stageProgress;
   const beginNew = async () => {
     try {
       await startNew.mutateAsync({ eggNumber: selectedEgg as "1" | "2" | "3" });
       await utils.monster.dashboard.invalidate();
       toast.success("新しいモンスターの育成を始めました。");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "新しいモンスターを開始できませんでした。");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "新しいモンスターを開始できませんでした。"
+      );
     }
   };
-  return <section className="monster-growth-panel relative min-h-[342px] overflow-hidden rounded-[28px] border border-amber-100/25 bg-[#243b2d] p-4 shadow-[0_20px_55px_rgba(4,10,28,.35)]" style={background.data?.imageUrl ? { backgroundImage: `url("${background.data.imageUrl}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
-    <div className="absolute inset-0 bg-gradient-to-r from-[#132718]/90 via-[#1d3827]/58 to-[#1a2116]/28" />
-    <div className="relative flex min-h-[310px] flex-col">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><p className="eyebrow text-amber-100">monster garden</p><h2 className="mt-1 text-xl font-bold text-white">モンスター育成</h2><p className="mt-1 text-xs text-emerald-50">20時間ごとに1進化。ミッションポイントは1分として成長を後押しします。</p></div>
-        <div className="flex w-full shrink-0 justify-end gap-2 sm:w-auto"><button onClick={() => void dashboard.refetch()} className="rounded-xl border border-white/25 bg-slate-950/35 px-3 py-2 text-xs font-bold text-white backdrop-blur-sm">更新</button><button onClick={() => setHistoryOpen(value => !value)} className="rounded-xl border border-white/25 bg-slate-950/35 px-3 py-2 text-xs font-bold text-white backdrop-blur-sm"><History className="mr-1 inline h-3.5 w-3.5" />育成履歴</button></div>
-      </div>
-      {data.allThreeCompleted && <div aria-label="3種類育成達成記章" className="mt-3 flex items-center gap-2 self-start rounded-xl border border-amber-100/25 bg-slate-950/45 px-2.5 py-1.5 text-[10px] font-bold text-amber-50 backdrop-blur-sm"><Crown className="h-3.5 w-3.5 text-amber-200"/><span>3種育成達成</span><span className="flex -space-x-1.5">{ACHIEVEMENT_BADGES.map((badge, index) => <img loading="lazy" decoding="async" key={badge} src={badge} alt={`達成記章 ${index + 1}`} className="h-6 w-6 rounded-full border border-amber-100/50 bg-white/10 object-contain"/>)}</span></div>}
-      <div className="mt-4 grid flex-1 grid-cols-[1fr_minmax(110px,38%)] gap-4">
-        <div className="self-end rounded-2xl border border-white/18 bg-slate-950/50 p-3 backdrop-blur-md">
-          <p className="text-xs text-amber-100">現在育てている</p><p className="mt-1 text-2xl font-extrabold text-white">進化 {String(progress.stage).padStart(2, "0")} <span className="text-sm font-medium text-emerald-100">/ 13</span></p>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-gradient-to-r from-amber-200 via-emerald-200 to-cyan-200 transition-all" style={{ width: `${progress.stageProgress}%` }} /></div>
-          <p className="mt-2 font-mono text-[10px] text-amber-50">{progress.stage === 13 ? "最終進化を達成しました" : `次の進化まで ${progress.minutesToNext}分`}</p>
-          <p className="mt-1 text-[10px] text-slate-200">学習 {visibleFocusLabel}・ミッション {data.claimedPoints}分</p>
+  const evolveNow = async () => {
+    try {
+      await evolve.mutateAsync();
+      await utils.monster.dashboard.invalidate();
+      toast.success(
+        `進化 ${String(currentStage + 1).padStart(2, "0")} になりました。`
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "まだ進化できません。"
+      );
+    }
+  };
+  return (
+    <section
+      className="monster-lab-panel"
+      style={
+        background.data?.imageUrl
+          ? { backgroundImage: `url("${background.data.imageUrl}")` }
+          : undefined
+      }
+    >
+      <div className="monster-lab-shade" />
+      <div className="monster-lab-content">
+        <header className="monster-lab-header">
+          <div>
+            <p className="monster-lab-kicker">MONSTER LAB</p>
+            <h2>モンスター育成</h2>
+            <p>学習の成果を、次の姿へ。</p>
+          </div>
+          <div className="monster-lab-actions">
+            <button
+              type="button"
+              onClick={() => void dashboard.refetch()}
+              aria-label="モンスター情報を更新"
+            >
+              更新
+            </button>
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(value => !value)}
+              aria-expanded={historyOpen}
+            >
+              <History className="h-4 w-4" />
+              履歴
+            </button>
+          </div>
+        </header>
+        <div className="monster-lab-hero">
+          <div className="monster-lab-summary">
+            <div
+              className={`monster-stage-pill ${canEvolve ? "is-ready" : ""}`}
+            >
+              <span>{canEvolve ? "進化できます" : "育成中"}</span>
+              <b>
+                STAGE {String(currentStage).padStart(2, "0")} <em>/ 13</em>
+              </b>
+            </div>
+            <div className="monster-lab-progress-label">
+              <span>次の進化への進捗</span>
+              <strong>{visualProgress}%</strong>
+            </div>
+            <div className="monster-lab-progress">
+              <span style={{ width: `${visualProgress}%` }} />
+            </div>
+            {canEvolve ? (
+              <button
+                type="button"
+                className="monster-evolve-button"
+                disabled={evolve.isPending}
+                onClick={() => void evolveNow()}
+              >
+                {evolve.isPending ? "進化しています…" : "進化する"}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            ) : (
+              <p className="monster-next-evolution">
+                次の進化まで {progress.minutesToNext}分
+              </p>
+            )}
+            <p className="monster-lab-hint">
+              学習時間とミッション報酬で進化条件が進みます。ボタンを押すまで姿は変わりません。
+            </p>
+          </div>
+          <div className="monster-lab-art-wrap">
+            <div className="monster-lab-art-glow" />
+            <MonsterArtwork
+              images={data.images}
+              eggNumber={active.eggNumber}
+              stage={currentStage}
+              className="monster-lab-art"
+            />
+          </div>
         </div>
-        <div className="flex min-h-44 items-end"><MonsterArtwork images={data.images} eggNumber={active.eggNumber} stage={progress.stage} className="max-h-52 drop-shadow-[0_14px_20px_rgba(0,0,0,.35)]" /></div>
+        <div className="monster-lab-stats">
+          <div>
+            <span>累計学習</span>
+            <strong>{visibleFocusLabel}</strong>
+          </div>
+          <div>
+            <span>ミッション</span>
+            <strong>{data.claimedPoints}分</strong>
+          </div>
+          <div>
+            <span>育成中の卵</span>
+            <strong>卵{active.eggNumber}</strong>
+          </div>
+        </div>
+        {currentStage === 13 && (
+          <div className="monster-complete-card">
+            <div>
+              <strong>
+                <Crown className="h-4 w-4" />
+                最終進化を達成
+              </strong>
+              <p>このモンスターの育成が完了しました。</p>
+            </div>
+            {isCycleReady ? (
+              <button
+                disabled={startNew.isPending}
+                onClick={() => void beginNew()}
+              >
+                {selectedEgg === "1"
+                  ? "もう一度始める"
+                  : `卵${selectedEgg}を育てる`}
+              </button>
+            ) : availableEggs.length ? (
+              <div className="monster-next-egg">
+                <select
+                  value={selectedEgg}
+                  onChange={event => setEggChoice(event.target.value)}
+                  aria-label="次に育てる卵"
+                >
+                  {availableEggs.map(egg => (
+                    <option key={egg.id} value={egg.eggNumber}>
+                      卵 {egg.eggNumber}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  disabled={startNew.isPending}
+                  onClick={() => void beginNew()}
+                >
+                  新しく育てる
+                </button>
+              </div>
+            ) : (
+              <small>新しい卵を獲得すると次の育成を始められます。</small>
+            )}
+          </div>
+        )}
+        {historyOpen && (
+          <div className="monster-history-panel">
+            <div className="monster-history-heading">
+              <strong>育成履歴</strong>
+              <span>持ち物：卵 {availableEggs.length}個</span>
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(false)}
+                aria-label="育成履歴を閉じる"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="monster-history-grid">
+              {data.history.map(profile => (
+                <div key={profile.id}>
+                  <div className="h-16">
+                    <MonsterArtwork
+                      images={data.images}
+                      eggNumber={profile.eggNumber}
+                      stage={
+                        profile.evolutionStage ?? profile.progression.stage
+                      }
+                    />
+                  </div>
+                  <b>
+                    卵{profile.eggNumber}・進化
+                    {profile.evolutionStage ?? profile.progression.stage}
+                  </b>
+                  <small>
+                    {profile.active ? "現在育てている" : "育成済み"}
+                  </small>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
-      {progress.stage === 13 && <div className="mt-3 rounded-2xl border border-amber-100/30 bg-slate-950/55 p-3 backdrop-blur-md">
-        <p className="text-sm font-bold text-amber-50"><Crown className="mr-1 inline h-4 w-4" />最終進化を達成</p>
-        {isCycleReady ? <div className="mt-3"><p className="text-xs leading-5 text-amber-50">3種類の育成を完走しました。周回では卵1、卵2、卵3の順で再育成します。</p><button disabled={startNew.isPending} onClick={() => void beginNew()} className="mt-3 w-full rounded-xl bg-amber-200 px-3 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-60">{selectedEgg === "1" ? "もう一度始める（卵1）" : `次に卵${selectedEgg}を育てる`}</button></div> : availableEggs.length ? <div className="mt-3 flex gap-2"><select value={selectedEgg} onChange={event => setEggChoice(event.target.value)} className="min-w-0 flex-1 rounded-xl border border-white/20 bg-slate-950/70 px-3 py-2 text-xs text-white">{availableEggs.map(egg => <option key={egg.id} value={egg.eggNumber}>卵 {egg.eggNumber}</option>)}</select><button disabled={startNew.isPending} onClick={() => void beginNew()} className="rounded-xl bg-amber-200 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-60">新しいモンスターを育てる</button></div> : <p className="mt-2 text-xs leading-5 text-slate-200">持ち物の卵を獲得すると、新しいモンスターを育てられます。</p>}
-      </div>}
-      {historyOpen && <div className="mt-4 rounded-2xl border border-white/18 bg-slate-950/65 p-3 backdrop-blur-md">
-        <div className="flex items-start justify-between gap-3"><p className="min-w-0 text-sm font-bold text-white">今まで育てたモンスター</p><div className="flex shrink-0 items-center gap-2"><span className="text-xs text-amber-100">持ち物：卵 {availableEggs.length}個</span><button type="button" onClick={() => setHistoryOpen(false)} aria-label="育成履歴を閉じる" className="grid h-7 w-7 place-items-center rounded-lg border border-white/20 bg-white/10 text-white"><X className="h-3.5 w-3.5" /></button></div></div>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{data.history.map(profile => <div key={profile.id} className="rounded-xl bg-white/8 p-2"><div className="h-16"><MonsterArtwork images={data.images} eggNumber={profile.eggNumber} stage={profile.progression.stage} /></div><p className="mt-2 text-xs font-bold text-white">卵{profile.eggNumber}・進化{profile.progression.stage}</p><p className="mt-1 text-[10px] text-slate-300">{profile.active ? "現在育てている" : "育成済み"}</p></div>)}</div>
-      </div>}
-    </div>
-  </section>;
+    </section>
+  );
 }
-
 export function MonsterMissionPanel() {
-  const utils = trpc.useUtils(); const dashboard = trpc.monster.dashboard.useQuery(undefined, { retry: false, staleTime: 20_000 }); const claim = trpc.monster.claim.useMutation(); const claimAll = trpc.monster.claimAll.useMutation(); const [tab, setTab] = useState<"daily" | "monthly" | "normal">("daily");
-  if (dashboard.isLoading) return <section className="glass-card min-h-[342px] rounded-[28px] p-4"><p className="text-xs text-slate-400">ミッションを読み込んでいます…</p></section>;
-  if (!dashboard.data) return <section className="glass-card min-h-[342px] rounded-[28px] p-4"><p className="text-xs text-slate-400">ミッションを取得できませんでした。</p></section>;
-  const data = dashboard.data; const rewards = data.mission.claimable; const claimedKeys = new Set(data.mission.claimedKeys); const pending = claim.isPending || claimAll.isPending;
-  const claimReward = async (missionKey: string, periodKey: string) => { try { const result = await claim.mutateAsync({ missionKey, periodKey }); await Promise.all([utils.monster.dashboard.invalidate(), utils.market.wallet.invalidate()]); toast.success(result.coins ? `${result.coins}マーケットコインを受け取りました。` : `${result.points}ポイントを受け取りました。`); } catch (error) { toast.error(error instanceof Error ? error.message : "報酬を受け取れませんでした。"); } };
-  const claimAllRewards = async () => { try { const result = await claimAll.mutateAsync(); await Promise.all([utils.monster.dashboard.invalidate(), utils.market.wallet.invalidate()]); toast.success(result.totalCoins ? `${result.claims.length}件・${result.totalPoints}ポイント・${result.totalCoins}コインを受け取りました。` : `${result.claims.length}件・${result.totalPoints}ポイントを受け取りました。`); } catch (error) { toast.error(error instanceof Error ? error.message : "まとめて受け取れませんでした。"); } };
-  const rewardFor = (missionKey: string, periodKey: string) => rewards.find(reward => reward.missionKey === missionKey && reward.periodKey === periodKey);
-  const claimed = (missionKey: string, periodKey: string) => claimedKeys.has(`${missionKey}:${periodKey}`);
-  const RewardAction = ({ missionKey, periodKey, complete }: { missionKey: string; periodKey: string; complete: boolean }) => { const reward = rewardFor(missionKey, periodKey); if (!complete) return null; if (reward) return <button disabled={pending} onClick={() => void claimReward(missionKey, periodKey)} className="shrink-0 rounded-lg bg-amber-200 px-2 py-1 text-[10px] font-bold text-slate-950 disabled:opacity-60">受け取る</button>; return <span className={`shrink-0 text-[10px] font-bold ${claimed(missionKey, periodKey) ? "text-cyan-200" : "text-slate-400"}`}>{claimed(missionKey, periodKey) ? "受取済み" : "反映待ち"}</span>; };
-  return <section className="glass-card min-h-[342px] rounded-[28px] p-4"><div className="flex items-start justify-between gap-3"><div><p className="eyebrow">mission garden</p><h2 className="mt-1 text-xl font-bold">ミッション</h2><p className="mt-1 text-xs text-slate-400">1つ達成ごとに1ポイント。ポイントはモンスターの育成時間を1分進めます。</p></div><span className="shrink-0 rounded-full bg-amber-300/15 px-2.5 py-1 text-xs font-bold text-amber-200">報酬 {rewards.length}件</span></div>{rewards.length > 0 && <button disabled={pending} onClick={() => void claimAllRewards()} className="mt-3 w-full rounded-xl bg-amber-200 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-60"><Gift className="mr-1 inline h-3.5 w-3.5" />{pending ? "受け取っています…" : `まとめて受け取る（${rewards.length}件）`}</button>}<div className="mt-4 grid grid-cols-3 rounded-xl bg-slate-950/35 p-1">{(["daily", "monthly", "normal"] as const).map(item => <button key={item} onClick={() => setTab(item)} className={`rounded-lg py-2 text-xs font-bold ${tab === item ? "bg-white text-slate-950" : "text-slate-400"}`}>{item === "daily" ? "デイリー" : item === "monthly" ? "マンスリー" : "ノーマル"}</button>)}</div>
-    {tab === "daily" && <div className="mt-4"><div className="flex items-center justify-between text-xs"><span className="font-bold">今日の進捗</span><span className="text-amber-200">{data.mission.daily.progress} / 4</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-200" style={{ width: `${data.mission.daily.progress * 25}%` }} /></div><p className="mt-2 text-[10px] text-slate-400">全達成すると追加で5ポイント</p><div className="mt-3 space-y-2">{data.mission.daily.missions.map(mission => { const missionKey = `daily.${mission.key}`; return <div key={mission.key} className="flex items-center gap-2 rounded-xl bg-slate-950/30 p-2.5"><span className={`grid h-5 w-5 place-items-center rounded-full ${mission.complete ? "bg-cyan-300 text-slate-950" : "border border-white/25"}`}>{mission.complete && <Check className="h-3.5 w-3.5" />}</span><span className="min-w-0 flex-1 text-xs font-semibold">{mission.label}</span><span className="text-[10px] text-amber-200">+1</span><RewardAction missionKey={missionKey} periodKey={data.mission.daily.periodKey} complete={mission.complete}/></div>; })}</div>{data.mission.daily.complete && <div className="mt-2 flex items-center gap-2 rounded-xl border border-amber-200/20 bg-amber-300/10 p-2.5"><Crown className="h-4 w-4 text-amber-200"/><span className="min-w-0 flex-1 text-xs font-bold">デイリー全達成ボーナス</span><span className="text-[10px] text-amber-200">+5</span><RewardAction missionKey="daily.bonus" periodKey={data.mission.daily.periodKey} complete/></div>}</div>}
-    {tab === "monthly" && <div className="mt-4"><div className="flex items-center justify-between text-xs"><span className="font-bold">今月の進捗</span><span className="text-amber-200">{data.mission.monthly.progress} / {data.mission.monthly.missions.length}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-200" style={{ width: `${Math.round((data.mission.monthly.progress / data.mission.monthly.missions.length) * 100)}%` }} /></div><p className="mt-2 text-[10px] text-slate-400">全達成すると追加で30ポイント</p><div className="mt-3 max-h-56 space-y-2 overflow-y-auto pr-1">{data.mission.monthly.missions.map(mission => { const missionKey = `monthly.${mission.key}`; return <div key={mission.key} className="rounded-xl bg-slate-950/30 p-2.5"><div className="flex items-center gap-2"><span className={`grid h-5 w-5 place-items-center rounded-full ${mission.complete ? "bg-cyan-300 text-slate-950" : "border border-white/25"}`}>{mission.complete && <Check className="h-3.5 w-3.5" />}</span><span className="min-w-0 flex-1 text-xs font-semibold">{mission.label}</span><span className="text-[10px] text-amber-200">+1</span><RewardAction missionKey={missionKey} periodKey={data.mission.monthly.periodKey} complete={mission.complete}/></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-cyan-300" style={{ width: `${Math.min(100, Math.round((mission.value / mission.threshold) * 100))}%` }} /></div><p className="mt-1 text-right text-[10px] text-slate-400">{mission.value} / {mission.threshold}</p></div>; })}</div>{data.mission.monthly.complete && <div className="mt-2 flex items-center gap-2 rounded-xl border border-amber-200/20 bg-amber-300/10 p-2.5"><Crown className="h-4 w-4 text-amber-200"/><span className="min-w-0 flex-1 text-xs font-bold">マンスリー全達成ボーナス</span><span className="text-[10px] text-amber-200">+30</span><RewardAction missionKey="monthly.bonus" periodKey={data.mission.monthly.periodKey} complete/></div>}</div>}
-    {tab === "normal" && <div className="mt-4 space-y-3"><p className="text-xs text-slate-400">初回ログイン報酬と、学習時間の到達で新しい卵を獲得できます。</p>{(data.mission.normal?.missions ?? []).map(mission => <div key={mission.key} className="rounded-2xl border border-amber-200/18 bg-amber-300/[.07] p-3"><div className="flex items-center gap-2"><span className={`grid h-6 w-6 place-items-center rounded-full ${mission.complete ? "bg-cyan-300 text-slate-950" : "border border-white/25"}`}>{mission.complete && <Check className="h-4 w-4" />}</span><div className="min-w-0 flex-1"><p className="text-sm font-bold">{mission.label}</p><p className="mt-1 text-xs text-slate-400">初回ログイン報酬</p></div><span className="rounded-full bg-amber-200 px-2.5 py-1 text-[10px] font-extrabold text-slate-950">+{mission.coins} コイン</span><RewardAction missionKey={`normal.${mission.key}`} periodKey="lifetime" complete={mission.complete}/></div></div>)}{[{ hours: 260, egg: 2 }, { hours: 520, egg: 3 }].map(goal => { const totalHours = Math.floor(data.totalFocusSeconds / 3600); const earned = data.eggs.some(egg => Number(egg.eggNumber) === goal.egg); return <div key={goal.egg} className="rounded-2xl bg-slate-950/30 p-3"><div className="flex items-center justify-between"><div><p className="text-sm font-bold">総学習 {goal.hours}時間</p><p className="mt-1 text-xs text-slate-400">新しい{goal.egg}個目の卵を獲得</p></div><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${earned ? "bg-cyan-300/15 text-cyan-100" : "bg-white/8 text-slate-400"}`}>{earned ? "獲得済み" : `${totalHours} / ${goal.hours}h`}</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-amber-200 to-cyan-200" style={{ width: `${Math.min(100, Math.round((totalHours / goal.hours) * 100))}%` }} /></div></div>; })}<div className="rounded-2xl border border-dashed border-white/16 bg-white/[.025] p-3"><Package className="mr-2 inline h-4 w-4 text-amber-200" /><span className="text-sm font-bold">持ち物の卵：{data.eggs.filter(egg => !egg.consumedAt).length}個</span><p className="mt-2 text-xs leading-5 text-slate-400">最終進化を達成すると、モンスター育成画面で持っている卵を選んで新しいモンスターを育てられます。</p></div></div>}
-  </section>;
+  const utils = trpc.useUtils();
+  const dashboard = trpc.monster.dashboard.useQuery(undefined, {
+    retry: false,
+    staleTime: 20_000,
+  });
+  const claim = trpc.monster.claim.useMutation();
+  const claimAll = trpc.monster.claimAll.useMutation();
+  const [tab, setTab] = useState<"daily" | "monthly" | "normal">("daily");
+  if (dashboard.isLoading)
+    return (
+      <section className="glass-card min-h-[342px] rounded-[28px] p-4">
+        <p className="text-xs text-slate-400">ミッションを読み込んでいます…</p>
+      </section>
+    );
+  if (!dashboard.data)
+    return (
+      <section className="glass-card min-h-[342px] rounded-[28px] p-4">
+        <p className="text-xs text-slate-400">
+          ミッションを取得できませんでした。
+        </p>
+      </section>
+    );
+  const data = dashboard.data;
+  const rewards = data.mission.claimable;
+  const claimedKeys = new Set(data.mission.claimedKeys);
+  const pending = claim.isPending || claimAll.isPending;
+  const claimReward = async (missionKey: string, periodKey: string) => {
+    try {
+      const result = await claim.mutateAsync({ missionKey, periodKey });
+      await Promise.all([
+        utils.monster.dashboard.invalidate(),
+        utils.market.wallet.invalidate(),
+      ]);
+      toast.success(
+        result.coins
+          ? `${result.coins}マーケットコインを受け取りました。`
+          : `${result.points}ポイントを受け取りました。`
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "報酬を受け取れませんでした。"
+      );
+    }
+  };
+  const claimAllRewards = async () => {
+    try {
+      const result = await claimAll.mutateAsync();
+      await Promise.all([
+        utils.monster.dashboard.invalidate(),
+        utils.market.wallet.invalidate(),
+      ]);
+      toast.success(
+        result.totalCoins
+          ? `${result.claims.length}件・${result.totalPoints}ポイント・${result.totalCoins}コインを受け取りました。`
+          : `${result.claims.length}件・${result.totalPoints}ポイントを受け取りました。`
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "まとめて受け取れませんでした。"
+      );
+    }
+  };
+  const rewardFor = (missionKey: string, periodKey: string) =>
+    rewards.find(
+      reward =>
+        reward.missionKey === missionKey && reward.periodKey === periodKey
+    );
+  const claimed = (missionKey: string, periodKey: string) =>
+    claimedKeys.has(`${missionKey}:${periodKey}`);
+  const RewardAction = ({
+    missionKey,
+    periodKey,
+    complete,
+  }: {
+    missionKey: string;
+    periodKey: string;
+    complete: boolean;
+  }) => {
+    const reward = rewardFor(missionKey, periodKey);
+    if (!complete) return null;
+    if (reward)
+      return (
+        <button
+          disabled={pending}
+          onClick={() => void claimReward(missionKey, periodKey)}
+          className="shrink-0 rounded-lg bg-amber-200 px-2 py-1 text-[10px] font-bold text-slate-950 disabled:opacity-60"
+        >
+          受け取る
+        </button>
+      );
+    return (
+      <span
+        className={`shrink-0 text-[10px] font-bold ${claimed(missionKey, periodKey) ? "text-cyan-200" : "text-slate-400"}`}
+      >
+        {claimed(missionKey, periodKey) ? "受取済み" : "反映待ち"}
+      </span>
+    );
+  };
+  return (
+    <section className="glass-card min-h-[342px] rounded-[28px] p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="eyebrow">mission garden</p>
+          <h2 className="mt-1 text-xl font-bold">ミッション</h2>
+          <p className="mt-1 text-xs text-slate-400">
+            1つ達成ごとに1ポイント。ポイントはモンスターの育成時間を1分進めます。
+          </p>
+        </div>
+        <span className="shrink-0 rounded-full bg-amber-300/15 px-2.5 py-1 text-xs font-bold text-amber-200">
+          報酬 {rewards.length}件
+        </span>
+      </div>
+      {rewards.length > 0 && (
+        <button
+          disabled={pending}
+          onClick={() => void claimAllRewards()}
+          className="mt-3 w-full rounded-xl bg-amber-200 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-60"
+        >
+          <Gift className="mr-1 inline h-3.5 w-3.5" />
+          {pending
+            ? "受け取っています…"
+            : `まとめて受け取る（${rewards.length}件）`}
+        </button>
+      )}
+      <div className="mt-4 grid grid-cols-3 rounded-xl bg-slate-950/35 p-1">
+        {(["daily", "monthly", "normal"] as const).map(item => (
+          <button
+            key={item}
+            onClick={() => setTab(item)}
+            className={`rounded-lg py-2 text-xs font-bold ${tab === item ? "bg-white text-slate-950" : "text-slate-400"}`}
+          >
+            {item === "daily"
+              ? "デイリー"
+              : item === "monthly"
+                ? "マンスリー"
+                : "ノーマル"}
+          </button>
+        ))}
+      </div>
+      {tab === "daily" && (
+        <div className="mt-4">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold">今日の進捗</span>
+            <span className="text-amber-200">
+              {data.mission.daily.progress} / 4
+            </span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-amber-200"
+              style={{ width: `${data.mission.daily.progress * 25}%` }}
+            />
+          </div>
+          <p className="mt-2 text-[10px] text-slate-400">
+            全達成すると追加で5ポイント
+          </p>
+          <div className="mt-3 space-y-2">
+            {data.mission.daily.missions.map(mission => {
+              const missionKey = `daily.${mission.key}`;
+              return (
+                <div
+                  key={mission.key}
+                  className="flex items-center gap-2 rounded-xl bg-slate-950/30 p-2.5"
+                >
+                  <span
+                    className={`grid h-5 w-5 place-items-center rounded-full ${mission.complete ? "bg-cyan-300 text-slate-950" : "border border-white/25"}`}
+                  >
+                    {mission.complete && <Check className="h-3.5 w-3.5" />}
+                  </span>
+                  <span className="min-w-0 flex-1 text-xs font-semibold">
+                    {mission.label}
+                  </span>
+                  <span className="text-[10px] text-amber-200">+1</span>
+                  <RewardAction
+                    missionKey={missionKey}
+                    periodKey={data.mission.daily.periodKey}
+                    complete={mission.complete}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          {data.mission.daily.complete && (
+            <div className="mt-2 flex items-center gap-2 rounded-xl border border-amber-200/20 bg-amber-300/10 p-2.5">
+              <Crown className="h-4 w-4 text-amber-200" />
+              <span className="min-w-0 flex-1 text-xs font-bold">
+                デイリー全達成ボーナス
+              </span>
+              <span className="text-[10px] text-amber-200">+5</span>
+              <RewardAction
+                missionKey="daily.bonus"
+                periodKey={data.mission.daily.periodKey}
+                complete
+              />
+            </div>
+          )}
+        </div>
+      )}
+      {tab === "monthly" && (
+        <div className="mt-4">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold">今月の進捗</span>
+            <span className="text-amber-200">
+              {data.mission.monthly.progress} /{" "}
+              {data.mission.monthly.missions.length}
+            </span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-amber-200"
+              style={{
+                width: `${Math.round((data.mission.monthly.progress / data.mission.monthly.missions.length) * 100)}%`,
+              }}
+            />
+          </div>
+          <p className="mt-2 text-[10px] text-slate-400">
+            全達成すると追加で30ポイント
+          </p>
+          <div className="mt-3 max-h-56 space-y-2 overflow-y-auto pr-1">
+            {data.mission.monthly.missions.map(mission => {
+              const missionKey = `monthly.${mission.key}`;
+              return (
+                <div
+                  key={mission.key}
+                  className="rounded-xl bg-slate-950/30 p-2.5"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`grid h-5 w-5 place-items-center rounded-full ${mission.complete ? "bg-cyan-300 text-slate-950" : "border border-white/25"}`}
+                    >
+                      {mission.complete && <Check className="h-3.5 w-3.5" />}
+                    </span>
+                    <span className="min-w-0 flex-1 text-xs font-semibold">
+                      {mission.label}
+                    </span>
+                    <span className="text-[10px] text-amber-200">+1</span>
+                    <RewardAction
+                      missionKey={missionKey}
+                      periodKey={data.mission.monthly.periodKey}
+                      complete={mission.complete}
+                    />
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-cyan-300"
+                      style={{
+                        width: `${Math.min(100, Math.round((mission.value / mission.threshold) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="mt-1 text-right text-[10px] text-slate-400">
+                    {mission.value} / {mission.threshold}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+          {data.mission.monthly.complete && (
+            <div className="mt-2 flex items-center gap-2 rounded-xl border border-amber-200/20 bg-amber-300/10 p-2.5">
+              <Crown className="h-4 w-4 text-amber-200" />
+              <span className="min-w-0 flex-1 text-xs font-bold">
+                マンスリー全達成ボーナス
+              </span>
+              <span className="text-[10px] text-amber-200">+30</span>
+              <RewardAction
+                missionKey="monthly.bonus"
+                periodKey={data.mission.monthly.periodKey}
+                complete
+              />
+            </div>
+          )}
+        </div>
+      )}
+      {tab === "normal" && (
+        <div className="mt-4 space-y-3">
+          <p className="text-xs text-slate-400">
+            初回ログイン報酬と、学習時間の到達で新しい卵を獲得できます。
+          </p>
+          {(data.mission.normal?.missions ?? []).map(mission => (
+            <div
+              key={mission.key}
+              className="rounded-2xl border border-amber-200/18 bg-amber-300/[.07] p-3"
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className={`grid h-6 w-6 place-items-center rounded-full ${mission.complete ? "bg-cyan-300 text-slate-950" : "border border-white/25"}`}
+                >
+                  {mission.complete && <Check className="h-4 w-4" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold">{mission.label}</p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    初回ログイン報酬
+                  </p>
+                </div>
+                <span className="rounded-full bg-amber-200 px-2.5 py-1 text-[10px] font-extrabold text-slate-950">
+                  +{mission.coins} コイン
+                </span>
+                <RewardAction
+                  missionKey={`normal.${mission.key}`}
+                  periodKey="lifetime"
+                  complete={mission.complete}
+                />
+              </div>
+            </div>
+          ))}
+          {[
+            { hours: 260, egg: 2 },
+            { hours: 520, egg: 3 },
+          ].map(goal => {
+            const totalHours = Math.floor(data.totalFocusSeconds / 3600);
+            const earned = data.eggs.some(
+              egg => Number(egg.eggNumber) === goal.egg
+            );
+            return (
+              <div key={goal.egg} className="rounded-2xl bg-slate-950/30 p-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-bold">総学習 {goal.hours}時間</p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      新しい{goal.egg}個目の卵を獲得
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-bold ${earned ? "bg-cyan-300/15 text-cyan-100" : "bg-white/8 text-slate-400"}`}
+                  >
+                    {earned ? "獲得済み" : `${totalHours} / ${goal.hours}h`}
+                  </span>
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-200 to-cyan-200"
+                    style={{
+                      width: `${Math.min(100, Math.round((totalHours / goal.hours) * 100))}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+          <div className="rounded-2xl border border-dashed border-white/16 bg-white/[.025] p-3">
+            <Package className="mr-2 inline h-4 w-4 text-amber-200" />
+            <span className="text-sm font-bold">
+              持ち物の卵：{data.eggs.filter(egg => !egg.consumedAt).length}個
+            </span>
+            <p className="mt-2 text-xs leading-5 text-slate-400">
+              最終進化を達成すると、モンスター育成画面で持っている卵を選んで新しいモンスターを育てられます。
+            </p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
 }
 
 export function MonsterSettingsManager() {
-  const utils = trpc.useUtils(); const images = trpc.monster.images.useQuery(undefined, { retry: false }); const background = trpc.monster.background.useQuery(undefined, { retry: false }); const upload = trpc.monster.uploadImage.useMutation(); const saveBackground = trpc.monster.saveBackground.useMutation(); const clearBackground = trpc.monster.clearBackground.useMutation(); const fileRef = useRef<HTMLInputElement>(null); const backgroundFileRef = useRef<HTMLInputElement>(null); const [monsterNumber, setMonsterNumber] = useState<"1" | "2" | "3">("1"); const [imageType, setImageType] = useState<"egg" | "evolution">("egg"); const [evolutionStage, setEvolutionStage] = useState(1);
-  const slots = useMemo(() => (["1", "2", "3"] as const).flatMap(eggNumber => [{ key: `monster-${eggNumber}-egg`, label: `モンスター${eggNumber}・卵`, imageType: "egg" as const, eggNumber: Number(eggNumber) }, ...Array.from({ length: 13 }, (_, index) => ({ key: `monster-${eggNumber}-evolution-${index + 1}`, label: `モンスター${eggNumber}・進化 ${String(index + 1).padStart(2, "0")}`, imageType: "evolution" as const, eggNumber: Number(eggNumber), evolutionStage: index + 1 }))]), []);
-  const selected = imageType === "egg" ? { key: `monster-${monsterNumber}-egg`, label: `モンスター${monsterNumber}・卵`, imageType, eggNumber: Number(monsterNumber) } : { key: `monster-${monsterNumber}-evolution-${evolutionStage}`, label: `モンスター${monsterNumber}・進化 ${String(evolutionStage).padStart(2, "0")}`, imageType, eggNumber: Number(monsterNumber), evolutionStage };
-  const onFile = (event: React.ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; if (!file) return; if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5_000_000) { toast.error("5MB以下のPNG・JPEG・WebPを選択してください。"); return; } const reader = new FileReader(); reader.onload = async () => { try { await upload.mutateAsync({ slotKey: selected.key, imageType: selected.imageType, eggNumber: selected.eggNumber, evolutionStage: selected.evolutionStage, dataUrl: String(reader.result) }); await utils.monster.images.invalidate(); toast.success(`${selected.label}の画像を保存しました。`); } catch (error) { toast.error(error instanceof Error ? error.message : "画像を保存できませんでした。"); } }; reader.readAsDataURL(file); };
-  const imageMap = new Map((images.data ?? []).map(item => [item.slotKey, item.imageUrl]));
-  const onBackgroundFile = (event: React.ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; if (!file) return; if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5_000_000) { toast.error("5MB以下のPNG・JPEG・WebPを選択してください。"); return; } const reader = new FileReader(); reader.onload = async () => { try { await saveBackground.mutateAsync({ dataUrl: String(reader.result) }); await background.refetch(); toast.success("モンスター育成画面の背景を保存しました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "背景を保存できませんでした。"); } }; reader.readAsDataURL(file); event.target.value = ""; };
-  const resetBackground = async () => { try { await clearBackground.mutateAsync(); await background.refetch(); toast.success("モンスター背景をドット柄に戻しました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "背景を戻せませんでした。"); } };
-  return <section className="glass-card rounded-[26px] p-4"><p className="eyebrow">monster studio</p><h2 className="mt-1 text-lg font-bold">モンスター設定</h2><div className="mt-4 rounded-2xl border border-emerald-200/20 bg-emerald-50/5 p-3"><p className="text-sm font-bold">育成画面の背景</p><p className="mt-1 text-xs leading-5 text-slate-400">モンスター育成画面の背景写真を設定できます。未設定時はドット柄になります。</p>{background.data?.imageUrl ? <img loading="lazy" decoding="async" src={background.data.imageUrl} alt="モンスター背景プレビュー" className="mt-3 h-28 w-full rounded-xl object-cover" /> : <div className="monster-background-dots mt-3 grid h-28 place-items-center rounded-xl text-xs text-slate-500">現在はドット柄</div>}<input ref={backgroundFileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={onBackgroundFile} className="sr-only" /><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" disabled={saveBackground.isPending} onClick={() => backgroundFileRef.current?.click()} className="rounded-xl bg-emerald-200 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-60">{saveBackground.isPending ? "保存中…" : "背景をアップロード"}</button><button type="button" disabled={clearBackground.isPending} onClick={() => void resetBackground()} className="rounded-xl border border-white/12 py-2.5 text-xs font-bold text-slate-200 disabled:opacity-60">ドット柄に戻す</button></div></div><p className="mt-1 text-xs leading-5 text-slate-400">モンスター1・2・3ごとに、卵と13段階の進化画像を分けて登録します。未登録の枠は学習者画面で「画像未登録」と表示されます。</p><div className="mt-4 grid gap-3 sm:grid-cols-3"><label className="block text-xs font-bold text-slate-200">モンスター<select aria-label="モンスターの種類" value={monsterNumber} onChange={event => setMonsterNumber(event.target.value as "1" | "2" | "3")} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"><option value="1">1個目のモンスター</option><option value="2">2個目のモンスター</option><option value="3">3個目のモンスター</option></select></label><label className="block text-xs font-bold text-slate-200">画像の種類<select aria-label="画像の種類" value={imageType} onChange={event => setImageType(event.target.value as "egg" | "evolution")} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"><option value="egg">卵</option><option value="evolution">進化段階</option></select></label><label className={`block text-xs font-bold text-slate-200 ${imageType === "egg" ? "opacity-45" : ""}`}>進化段階<select aria-label="進化段階" disabled={imageType === "egg"} value={evolutionStage} onChange={event => setEvolutionStage(Number(event.target.value))} className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm disabled:cursor-not-allowed">{Array.from({ length: 13 }, (_, index) => <option key={index + 1} value={index + 1}>進化 {String(index + 1).padStart(2, "0")}</option>)}</select></label></div><p className="mt-3 rounded-xl bg-white/[.04] px-3 py-2 text-xs font-bold text-amber-100">登録先：{selected.label}</p><input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={onFile} className="sr-only" /><button disabled={upload.isPending} onClick={() => fileRef.current?.click()} className="mt-3 w-full rounded-xl bg-amber-200 py-3 text-xs font-bold text-slate-950 disabled:opacity-60">{upload.isPending ? "画像を保存しています…" : `${selected.label}の画像をアップロード`}</button><div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4">{slots.map(item => <div key={item.key} className="overflow-hidden rounded-xl border border-white/10 bg-slate-950/30"><div className="aspect-square bg-white/5">{imageMap.get(item.key) ? <img src={imageMap.get(item.key)} alt={item.label} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center p-2 text-center text-[10px] text-slate-500">未登録</div>}</div><p className="truncate px-2 py-1.5 text-[10px] text-slate-300">{item.label}</p></div>)}</div></section>;
+  const utils = trpc.useUtils();
+  const images = trpc.monster.images.useQuery(undefined, { retry: false });
+  const background = trpc.monster.background.useQuery(undefined, {
+    retry: false,
+  });
+  const upload = trpc.monster.uploadImage.useMutation();
+  const saveBackground = trpc.monster.saveBackground.useMutation();
+  const clearBackground = trpc.monster.clearBackground.useMutation();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const backgroundFileRef = useRef<HTMLInputElement>(null);
+  const [monsterNumber, setMonsterNumber] = useState<"1" | "2" | "3">("1");
+  const [imageType, setImageType] = useState<"egg" | "evolution">("egg");
+  const [evolutionStage, setEvolutionStage] = useState(1);
+  const slots = useMemo(
+    () =>
+      (["1", "2", "3"] as const).flatMap(eggNumber => [
+        {
+          key: `monster-${eggNumber}-egg`,
+          label: `モンスター${eggNumber}・卵`,
+          imageType: "egg" as const,
+          eggNumber: Number(eggNumber),
+        },
+        ...Array.from({ length: 13 }, (_, index) => ({
+          key: `monster-${eggNumber}-evolution-${index + 1}`,
+          label: `モンスター${eggNumber}・進化 ${String(index + 1).padStart(2, "0")}`,
+          imageType: "evolution" as const,
+          eggNumber: Number(eggNumber),
+          evolutionStage: index + 1,
+        })),
+      ]),
+    []
+  );
+  const selected =
+    imageType === "egg"
+      ? {
+          key: `monster-${monsterNumber}-egg`,
+          label: `モンスター${monsterNumber}・卵`,
+          imageType,
+          eggNumber: Number(monsterNumber),
+        }
+      : {
+          key: `monster-${monsterNumber}-evolution-${evolutionStage}`,
+          label: `モンスター${monsterNumber}・進化 ${String(evolutionStage).padStart(2, "0")}`,
+          imageType,
+          eggNumber: Number(monsterNumber),
+          evolutionStage,
+        };
+  const onFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5_000_000) {
+      toast.error("5MB以下のPNG・JPEG・WebPを選択してください。");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        await upload.mutateAsync({
+          slotKey: selected.key,
+          imageType: selected.imageType,
+          eggNumber: selected.eggNumber,
+          evolutionStage: selected.evolutionStage,
+          dataUrl: String(reader.result),
+        });
+        await utils.monster.images.invalidate();
+        toast.success(`${selected.label}の画像を保存しました。`);
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "画像を保存できませんでした。"
+        );
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+  const imageMap = new Map(
+    (images.data ?? []).map(item => [item.slotKey, item.imageUrl])
+  );
+  const onBackgroundFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5_000_000) {
+      toast.error("5MB以下のPNG・JPEG・WebPを選択してください。");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        await saveBackground.mutateAsync({ dataUrl: String(reader.result) });
+        await background.refetch();
+        toast.success("モンスター育成画面の背景を保存しました。");
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "背景を保存できませんでした。"
+        );
+      }
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
+  const resetBackground = async () => {
+    try {
+      await clearBackground.mutateAsync();
+      await background.refetch();
+      toast.success("モンスター背景をドット柄に戻しました。");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "背景を戻せませんでした。"
+      );
+    }
+  };
+  return (
+    <section className="glass-card rounded-[26px] p-4">
+      <p className="eyebrow">monster studio</p>
+      <h2 className="mt-1 text-lg font-bold">モンスター設定</h2>
+      <div className="mt-4 rounded-2xl border border-emerald-200/20 bg-emerald-50/5 p-3">
+        <p className="text-sm font-bold">育成画面の背景</p>
+        <p className="mt-1 text-xs leading-5 text-slate-400">
+          モンスター育成画面の背景写真を設定できます。未設定時はドット柄になります。
+        </p>
+        {background.data?.imageUrl ? (
+          <img
+            loading="lazy"
+            decoding="async"
+            src={background.data.imageUrl}
+            alt="モンスター背景プレビュー"
+            className="mt-3 h-28 w-full rounded-xl object-cover"
+          />
+        ) : (
+          <div className="monster-background-dots mt-3 grid h-28 place-items-center rounded-xl text-xs text-slate-500">
+            現在はドット柄
+          </div>
+        )}
+        <input
+          ref={backgroundFileRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onChange={onBackgroundFile}
+          className="sr-only"
+        />
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={saveBackground.isPending}
+            onClick={() => backgroundFileRef.current?.click()}
+            className="rounded-xl bg-emerald-200 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-60"
+          >
+            {saveBackground.isPending ? "保存中…" : "背景をアップロード"}
+          </button>
+          <button
+            type="button"
+            disabled={clearBackground.isPending}
+            onClick={() => void resetBackground()}
+            className="rounded-xl border border-white/12 py-2.5 text-xs font-bold text-slate-200 disabled:opacity-60"
+          >
+            ドット柄に戻す
+          </button>
+        </div>
+      </div>
+      <p className="mt-1 text-xs leading-5 text-slate-400">
+        モンスター1・2・3ごとに、卵と13段階の進化画像を分けて登録します。未登録の枠は学習者画面で「画像未登録」と表示されます。
+      </p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <label className="block text-xs font-bold text-slate-200">
+          モンスター
+          <select
+            aria-label="モンスターの種類"
+            value={monsterNumber}
+            onChange={event =>
+              setMonsterNumber(event.target.value as "1" | "2" | "3")
+            }
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+          >
+            <option value="1">1個目のモンスター</option>
+            <option value="2">2個目のモンスター</option>
+            <option value="3">3個目のモンスター</option>
+          </select>
+        </label>
+        <label className="block text-xs font-bold text-slate-200">
+          画像の種類
+          <select
+            aria-label="画像の種類"
+            value={imageType}
+            onChange={event =>
+              setImageType(event.target.value as "egg" | "evolution")
+            }
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+          >
+            <option value="egg">卵</option>
+            <option value="evolution">進化段階</option>
+          </select>
+        </label>
+        <label
+          className={`block text-xs font-bold text-slate-200 ${imageType === "egg" ? "opacity-45" : ""}`}
+        >
+          進化段階
+          <select
+            aria-label="進化段階"
+            disabled={imageType === "egg"}
+            value={evolutionStage}
+            onChange={event => setEvolutionStage(Number(event.target.value))}
+            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm disabled:cursor-not-allowed"
+          >
+            {Array.from({ length: 13 }, (_, index) => (
+              <option key={index + 1} value={index + 1}>
+                進化 {String(index + 1).padStart(2, "0")}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="mt-3 rounded-xl bg-white/[.04] px-3 py-2 text-xs font-bold text-amber-100">
+        登録先：{selected.label}
+      </p>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={onFile}
+        className="sr-only"
+      />
+      <button
+        disabled={upload.isPending}
+        onClick={() => fileRef.current?.click()}
+        className="mt-3 w-full rounded-xl bg-amber-200 py-3 text-xs font-bold text-slate-950 disabled:opacity-60"
+      >
+        {upload.isPending
+          ? "画像を保存しています…"
+          : `${selected.label}の画像をアップロード`}
+      </button>
+      <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {slots.map(item => (
+          <div
+            key={item.key}
+            className="overflow-hidden rounded-xl border border-white/10 bg-slate-950/30"
+          >
+            <div className="aspect-square bg-white/5">
+              {imageMap.get(item.key) ? (
+                <img
+                  src={imageMap.get(item.key)}
+                  alt={item.label}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="grid h-full place-items-center p-2 text-center text-[10px] text-slate-500">
+                  未登録
+                </div>
+              )}
+            </div>
+            <p className="truncate px-2 py-1.5 text-[10px] text-slate-300">
+              {item.label}
+            </p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }

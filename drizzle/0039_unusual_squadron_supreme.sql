@@ -1,0 +1,1 @@
+ALTER TABLE `monsterProfiles` ADD `evolutionStage` int;

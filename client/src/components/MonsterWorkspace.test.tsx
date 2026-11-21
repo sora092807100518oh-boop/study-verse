@@ -2,7 +2,7 @@ import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-const hooks = vi.hoisted(() => ({ invalidate: vi.fn(), claim: vi.fn(), claimAll: vi.fn(), startNew: vi.fn(), upload: vi.fn(), saveBackground: vi.fn(), clearBackground: vi.fn() }));
+const hooks = vi.hoisted(() => ({ invalidate: vi.fn(), claim: vi.fn(), claimAll: vi.fn(), startNew: vi.fn(), evolve: vi.fn(), upload: vi.fn(), saveBackground: vi.fn(), clearBackground: vi.fn() }));
 const dashboard: any = {
   active: { id: 1, eggNumber: "1", active: true, progression: { stage: 1, stageProgress: 0, minutesToNext: 1200 } },
   totalFocusSeconds: 0,
@@ -30,6 +30,7 @@ vi.mock("@/lib/trpc", () => ({
       clearBackground: { useMutation: () => ({ mutateAsync: hooks.clearBackground, isPending: false }) },
       dashboard: { useQuery: () => ({ data: dashboard, isLoading: false, refetch: vi.fn() }) },
       startNew: { useMutation: () => ({ mutateAsync: hooks.startNew, isPending: false }) },
+      evolve: { useMutation: () => ({ mutateAsync: hooks.evolve, isPending: false }) },
       claim: { useMutation: () => ({ mutateAsync: hooks.claim, isPending: false }) },
       claimAll: { useMutation: () => ({ mutateAsync: hooks.claimAll, isPending: false }) },
       images: { useQuery: () => ({ data: [], isLoading: false }) },
@@ -58,8 +59,8 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); resetDashboard(); });
 describe("モンスター育成UI", () => {
   it("初期進化、ドット柄の既定背景、左側のモンスター枠を表示する", () => {
     const { container } = render(<MonsterGrowthPanel />);
-    expect(container.querySelector(".monster-growth-panel")).toBeTruthy();
-    expect(screen.getByText(/進化 01/)).toBeTruthy();
+    expect(container.querySelector(".monster-lab-panel")).toBeTruthy();
+    expect(screen.getByText(/STAGE 01/)).toBeTruthy();
     expect(screen.getByText(/次の進化まで 1200分/)).toBeTruthy();
     expect(screen.getByText(/画像未登録/)).toBeTruthy();
   });
@@ -70,6 +71,17 @@ describe("モンスター育成UI", () => {
     expect(screen.getByAltText("進化 1").getAttribute("src")).toBe("/egg-two.png");
     rerender(<MonsterArtwork images={images} eggNumber="2" stage={2} />);
     expect(screen.getByAltText("進化 2").getAttribute("src")).toBe("/evolution-two.png");
+  });
+
+  it("条件達成後も自動では進化せず、進化するボタン押下時だけAPIを呼ぶ", async () => {
+    dashboard.active = { id: 1, eggNumber: "1", active: true, evolutionStage: 1, canEvolve: true, progression: { stage: 2, stageProgress: 100, minutesToNext: 0 } };
+    hooks.evolve.mockResolvedValue({ evolutionStage: 2 });
+    render(<MonsterGrowthPanel />);
+    expect(screen.getByText("STAGE 01")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /進化する/ })).toBeTruthy();
+    expect(hooks.evolve).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /進化する/ }));
+    await waitFor(() => expect(hooks.evolve).toHaveBeenCalledTimes(1));
   });
 
   it("個別とまとめての報酬受取を表示し、対応するAPIを呼び出す", async () => {
@@ -107,15 +119,15 @@ describe("モンスター育成UI", () => {
   });
 
   it("3種完走後には達成記章と卵1から始める周回導線を表示する", async () => {
-    dashboard.active = { id: 3, eggNumber: "3", active: true, progression: { stage: 13, stageProgress: 100, minutesToNext: 0 } };
+    dashboard.active = { id: 3, eggNumber: "3", active: true, evolutionStage: 13, canEvolve: false, progression: { stage: 13, stageProgress: 100, minutesToNext: 0 } };
     dashboard.history = ["1", "2", "3"].map((eggNumber, id) => ({ id: id + 1, eggNumber, active: eggNumber === "3", progression: { stage: 13, stageProgress: 100, minutesToNext: 0 } }));
     dashboard.eggs = [];
     dashboard.allThreeCompleted = true;
     dashboard.nextCycleEggNumber = "1";
     hooks.startNew.mockResolvedValue({ profileId: 4 });
     render(<MonsterGrowthPanel />);
-    expect(screen.getByLabelText("3種類育成達成記章")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "もう一度始める（卵1）" }));
+    expect(screen.getByText("最終進化を達成")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "もう一度始める" }));
     await waitFor(() => expect(hooks.startNew).toHaveBeenCalledWith({ eggNumber: "1" }));
   });
 });

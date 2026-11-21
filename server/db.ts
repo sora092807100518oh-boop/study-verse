@@ -173,13 +173,11 @@ export async function createSiteAdminSession() {
   const user = await getOrCreateSiteAdmin();
   const token = createSiteAdminSessionToken();
   const expiresAt = new Date(Date.now() + SITE_ADMIN_SESSION_TTL_MS);
-  await db
-    .insert(siteAdminSessions)
-    .values({
-      tokenHash: getSiteAdminSessionTokenHash(token),
-      userId: user.id,
-      expiresAt,
-    });
+  await db.insert(siteAdminSessions).values({
+    tokenHash: getSiteAdminSessionTokenHash(token),
+    userId: user.id,
+    expiresAt,
+  });
   return { token, expiresAt, user };
 }
 
@@ -255,28 +253,24 @@ export async function createTeacherAdminSession(teacherId: number) {
   )[0];
   if (!profile) {
     const internalPin = `teacher:${teacherId}:${randomUUID()}`;
-    await db
-      .insert(studentProfiles)
-      .values({
-        userId: user.id,
-        classroomId: classroom.id,
-        pinHash: await hashPin(internalPin),
-        pinLookupHash: `teacher-session:${teacherId}`,
-        displayName: "先生",
-        classroomRole: "teacher",
-      });
+    await db.insert(studentProfiles).values({
+      userId: user.id,
+      classroomId: classroom.id,
+      pinHash: await hashPin(internalPin),
+      pinLookupHash: `teacher-session:${teacherId}`,
+      displayName: "先生",
+      classroomRole: "teacher",
+    });
   }
   const token = createTeacherAdminSessionToken();
   const expiresAt = new Date(Date.now() + TEACHER_ADMIN_SESSION_TTL_MS);
-  await db
-    .insert(teacherAdminSessions)
-    .values({
-      tokenHash: getTeacherAdminSessionTokenHash(token),
-      userId: user.id,
-      classroomId: classroom.id,
-      teacherId,
-      expiresAt,
-    });
+  await db.insert(teacherAdminSessions).values({
+    tokenHash: getTeacherAdminSessionTokenHash(token),
+    userId: user.id,
+    classroomId: classroom.id,
+    teacherId,
+    expiresAt,
+  });
   return { token, expiresAt, user, classroom };
 }
 
@@ -373,15 +367,13 @@ async function writeActivity(input: {
 }) {
   const db = await getDb();
   if (!db) return;
-  await db
-    .insert(activityLogs)
-    .values({
-      actorUserId: input.actorUserId,
-      classroomId: input.classroomId ?? null,
-      category: input.category,
-      action: input.action,
-      details: input.details ?? null,
-    });
+  await db.insert(activityLogs).values({
+    actorUserId: input.actorUserId,
+    classroomId: input.classroomId ?? null,
+    category: input.category,
+    action: input.action,
+    details: input.details ?? null,
+  });
 }
 
 export async function createPinAccount(
@@ -645,15 +637,13 @@ export async function authenticateWithPin(input: {
   const token = createSessionToken();
   const tokenHash = getSessionTokenHash(token, getPinPepper());
   const expiresAt = new Date(Date.now() + PIN_SESSION_TTL_MS);
-  await db
-    .insert(pinSessions)
-    .values({
-      tokenHash,
-      profileId: profile[0].id,
-      userId: profile[0].userId,
-      classroomId: classroom[0].id,
-      expiresAt,
-    });
+  await db.insert(pinSessions).values({
+    tokenHash,
+    profileId: profile[0].id,
+    userId: profile[0].userId,
+    classroomId: classroom[0].id,
+    expiresAt,
+  });
   await writeActivity({
     actorUserId: profile[0].userId,
     classroomId: classroom[0].id,
@@ -977,12 +967,10 @@ export async function addPersonalClassroomCode(userId: number, code: string) {
       .set({ value: JSON.stringify(nextCodes) })
       .where(eq(siteSettings.key, PERSONAL_CLASSROOM_CODES_SETTING_KEY));
   else
-    await db
-      .insert(siteSettings)
-      .values({
-        key: PERSONAL_CLASSROOM_CODES_SETTING_KEY,
-        value: JSON.stringify(nextCodes),
-      });
+    await db.insert(siteSettings).values({
+      key: PERSONAL_CLASSROOM_CODES_SETTING_KEY,
+      value: JSON.stringify(nextCodes),
+    });
   return { code: normalized, codes: nextCodes };
 }
 
@@ -1039,12 +1027,10 @@ export async function setWordbookCreationDisabled(
       .set({ value: disabled ? "true" : "false" })
       .where(eq(siteSettings.key, WORD_BOOK_CREATION_SETTING_KEY));
   else
-    await db
-      .insert(siteSettings)
-      .values({
-        key: WORD_BOOK_CREATION_SETTING_KEY,
-        value: disabled ? "true" : "false",
-      });
+    await db.insert(siteSettings).values({
+      key: WORD_BOOK_CREATION_SETTING_KEY,
+      value: disabled ? "true" : "false",
+    });
   return { disabled };
 }
 
@@ -1513,16 +1499,14 @@ export async function claimAnnouncementCoins(
       .update(users)
       .set({ marketCoins: sql`${users.marketCoins} + ${item.grantCoins}` })
       .where(eq(users.id, userId));
-    await tx
-      .insert(marketCoinTransactions)
-      .values({
-        userId,
-        counterpartyUserId: item.authorUserId,
-        marketItemId: null,
-        amount: item.grantCoins,
-        type: "announcement_grant",
-        referenceKey: `announcement:${announcementId}:${userId}`,
-      });
+    await tx.insert(marketCoinTransactions).values({
+      userId,
+      counterpartyUserId: item.authorUserId,
+      marketItemId: null,
+      amount: item.grantCoins,
+      type: "announcement_grant",
+      referenceKey: `announcement:${announcementId}:${userId}`,
+    });
   });
   return {
     alreadyClaimed: false,
@@ -1564,16 +1548,14 @@ export async function grantCoinsToMember(
       .update(users)
       .set({ marketCoins: sql`${users.marketCoins} + ${value}` })
       .where(eq(users.id, target.profile.userId));
-    await tx
-      .insert(marketCoinTransactions)
-      .values({
-        userId: target.profile.userId,
-        counterpartyUserId: actorUserId,
-        marketItemId: null,
-        amount: value,
-        type: "admin_grant",
-        referenceKey: `admin-grant:${actorUserId}:${target.profile.userId}:${randomUUID()}`,
-      });
+    await tx.insert(marketCoinTransactions).values({
+      userId: target.profile.userId,
+      counterpartyUserId: actorUserId,
+      marketItemId: null,
+      amount: value,
+      type: "admin_grant",
+      referenceKey: `admin-grant:${actorUserId}:${target.profile.userId}:${randomUUID()}`,
+    });
   });
   return {
     success: true,
@@ -2134,20 +2116,18 @@ export async function claimAnnouncementRecommendedTest(
     })
     .$returningId();
   const receivedWordbookId = insertedBook[0]!.id;
-  await db
-    .insert(vocabularyWords)
-    .values(
-      selectedWords.map(word => ({
-        wordbookId: receivedWordbookId,
-        front: word.front,
-        back: word.back,
-        reading: word.reading,
-        imageUrl: word.imageUrl,
-        exampleSentence: word.exampleSentence,
-        exampleTranslation: word.exampleTranslation,
-        source: "admin" as const,
-      }))
-    );
+  await db.insert(vocabularyWords).values(
+    selectedWords.map(word => ({
+      wordbookId: receivedWordbookId,
+      front: word.front,
+      back: word.back,
+      reading: word.reading,
+      imageUrl: word.imageUrl,
+      exampleSentence: word.exampleSentence,
+      exampleTranslation: word.exampleTranslation,
+      source: "admin" as const,
+    }))
+  );
   await db
     .insert(recommendedTestClaims)
     .values({ recommendedTestId, userId, receivedWordbookId });
@@ -2232,20 +2212,18 @@ export async function claimRecommendedWordbook(
     })
     .$returningId();
   const receivedWordbookId = insertedBook[0]!.id;
-  await db
-    .insert(vocabularyWords)
-    .values(
-      selectedWords.map(word => ({
-        wordbookId: receivedWordbookId,
-        front: word.front,
-        back: word.back,
-        reading: word.reading,
-        imageUrl: word.imageUrl,
-        exampleSentence: word.exampleSentence,
-        exampleTranslation: word.exampleTranslation,
-        source: "admin" as const,
-      }))
-    );
+  await db.insert(vocabularyWords).values(
+    selectedWords.map(word => ({
+      wordbookId: receivedWordbookId,
+      front: word.front,
+      back: word.back,
+      reading: word.reading,
+      imageUrl: word.imageUrl,
+      exampleSentence: word.exampleSentence,
+      exampleTranslation: word.exampleTranslation,
+      source: "admin" as const,
+    }))
+  );
   await db
     .insert(recommendedTestClaims)
     .values({ recommendedTestId, userId, receivedWordbookId });
@@ -2823,17 +2801,15 @@ export async function recordLearningResult(
   if (!profile) throw new Error("CLASSROOM_REQUIRED");
   const practiceRating =
     input.practiceRating ?? (input.isCorrect ? "known" : "review");
-  await db
-    .insert(studyRecords)
-    .values({
-      userId,
-      classroomId: profile.profile.classroomId,
-      wordId: input.wordId ?? null,
-      mode: input.mode,
-      isCorrect: input.isCorrect,
-      practiceRating,
-      recommendedTestId: input.recommendedTestId ?? null,
-    });
+  await db.insert(studyRecords).values({
+    userId,
+    classroomId: profile.profile.classroomId,
+    wordId: input.wordId ?? null,
+    mode: input.mode,
+    isCorrect: input.isCorrect,
+    practiceRating,
+    recommendedTestId: input.recommendedTestId ?? null,
+  });
   await writeActivity({
     actorUserId: userId,
     classroomId: profile.profile.classroomId,
@@ -3086,14 +3062,12 @@ export async function recordFocusSession(
       throw new Error("FOCUS_SESSION_CONFLICT");
     return { saved: false } as const;
   }
-  await db
-    .insert(focusSessions)
-    .values({
-      userId,
-      classroomId: profile.profile.classroomId,
-      source: "timer",
-      ...input,
-    });
+  await db.insert(focusSessions).values({
+    userId,
+    classroomId: profile.profile.classroomId,
+    source: "timer",
+    ...input,
+  });
   await writeActivity({
     actorUserId: userId,
     classroomId: profile.profile.classroomId,
@@ -3324,6 +3298,8 @@ export async function getMonsterDashboard(userId: number) {
     focusSecondsSinceStart,
     claimedPointsSinceStart
   );
+  const activeEvolutionStage = active.evolutionStage ?? 1;
+  const canEvolve = activeProgress.stage > activeEvolutionStage;
   let activeCompletedAt = active.completedAt;
   if (activeProgress.stage === 13 && !active.completedAt) {
     const now = new Date();
@@ -3401,6 +3377,8 @@ export async function getMonsterDashboard(userId: number) {
     active: {
       ...active,
       completedAt: activeCompletedAt,
+      evolutionStage: activeEvolutionStage,
+      canEvolve,
       progression: activeProgress,
     },
     totalFocusSeconds,
@@ -3446,30 +3424,26 @@ export async function claimMonsterMission(
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   try {
     await db.transaction(async tx => {
-      await tx
-        .insert(monsterMissionClaims)
-        .values({
-          userId,
-          missionKey,
-          periodKey,
-          points: reward.points,
-          coins: reward.coins ?? 0,
-        });
+      await tx.insert(monsterMissionClaims).values({
+        userId,
+        missionKey,
+        periodKey,
+        points: reward.points,
+        coins: reward.coins ?? 0,
+      });
       if (reward.coins) {
         await tx
           .update(users)
           .set({ marketCoins: sql`${users.marketCoins} + ${reward.coins}` })
           .where(eq(users.id, userId));
-        await tx
-          .insert(marketCoinTransactions)
-          .values({
-            userId,
-            counterpartyUserId: null,
-            marketItemId: null,
-            amount: reward.coins,
-            type: "welcome",
-            referenceKey: `mission:${userId}:${missionKey}:${periodKey}`,
-          });
+        await tx.insert(marketCoinTransactions).values({
+          userId,
+          counterpartyUserId: null,
+          marketItemId: null,
+          amount: reward.coins,
+          type: "welcome",
+          referenceKey: `mission:${userId}:${missionKey}:${periodKey}`,
+        });
       }
     });
   } catch (error) {
@@ -3506,30 +3480,26 @@ export async function claimAvailableMonsterMissions(userId: number) {
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   await db.transaction(async tx => {
     for (const reward of rewards) {
-      await tx
-        .insert(monsterMissionClaims)
-        .values({
-          userId,
-          missionKey: reward.missionKey,
-          periodKey: reward.periodKey,
-          points: reward.points,
-          coins: reward.coins ?? 0,
-        });
+      await tx.insert(monsterMissionClaims).values({
+        userId,
+        missionKey: reward.missionKey,
+        periodKey: reward.periodKey,
+        points: reward.points,
+        coins: reward.coins ?? 0,
+      });
       if (reward.coins) {
         await tx
           .update(users)
           .set({ marketCoins: sql`${users.marketCoins} + ${reward.coins}` })
           .where(eq(users.id, userId));
-        await tx
-          .insert(marketCoinTransactions)
-          .values({
-            userId,
-            counterpartyUserId: null,
-            marketItemId: null,
-            amount: reward.coins,
-            type: "welcome",
-            referenceKey: `mission:${userId}:${reward.missionKey}:${reward.periodKey}`,
-          });
+        await tx.insert(marketCoinTransactions).values({
+          userId,
+          counterpartyUserId: null,
+          marketItemId: null,
+          amount: reward.coins,
+          type: "welcome",
+          referenceKey: `mission:${userId}:${reward.missionKey}:${reward.periodKey}`,
+        });
       }
     }
   });
@@ -3561,6 +3531,21 @@ export async function recordAiSelectCompletion(
     action: "ai_select.completed",
     details: subject,
   });
+}
+
+export async function evolveMonster(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const dashboard = await getMonsterDashboard(userId);
+  const currentStage = dashboard.active.evolutionStage ?? 1;
+  if (!dashboard.active.canEvolve || currentStage >= 13)
+    throw new Error("MONSTER_EVOLUTION_NOT_READY");
+  const nextStage = currentStage + 1;
+  await db
+    .update(monsterProfiles)
+    .set({ evolutionStage: nextStage })
+    .where(eq(monsterProfiles.id, dashboard.active.id));
+  return { stage: nextStage };
 }
 
 export async function startNewMonster(
@@ -4624,16 +4609,14 @@ export async function claimGroupReward(
       .update(users)
       .set({ marketCoins: sql`${users.marketCoins} + ${amount}` })
       .where(eq(users.id, userId));
-    await tx
-      .insert(marketCoinTransactions)
-      .values({
-        userId,
-        counterpartyUserId: null,
-        marketItemId: null,
-        amount,
-        type: "welcome",
-        referenceKey,
-      });
+    await tx.insert(marketCoinTransactions).values({
+      userId,
+      counterpartyUserId: null,
+      marketItemId: null,
+      amount,
+      type: "welcome",
+      referenceKey,
+    });
   });
   return {
     alreadyClaimed: false,
@@ -5315,14 +5298,12 @@ export async function submitMarketReport(
   const message = input.message.trim();
   if (!message) throw new Error("MARKET_REPORT_MESSAGE_REQUIRED");
   await db.transaction(async tx => {
-    await tx
-      .insert(marketReports)
-      .values({
-        marketItemId: input.marketItemId,
-        reporterUserId: userId,
-        ownerUserId: item.item.ownerUserId,
-        message,
-      });
+    await tx.insert(marketReports).values({
+      marketItemId: input.marketItemId,
+      reporterUserId: userId,
+      ownerUserId: item.item.ownerUserId,
+      message,
+    });
     const ownerProfile = (
       await tx
         .select({ classroomId: studentProfiles.classroomId })
@@ -5331,16 +5312,14 @@ export async function submitMarketReport(
         .limit(1)
     )[0];
     if (ownerProfile) {
-      await tx
-        .insert(announcements)
-        .values({
-          classroomId: ownerProfile.classroomId,
-          authorUserId: userId,
-          visibility: "classroom",
-          title: `誤字報告：${item.item.name}`,
-          body: `購入者から誤字報告が届きました。\n\n${message}`,
-          grantCoins: 0,
-        });
+      await tx.insert(announcements).values({
+        classroomId: ownerProfile.classroomId,
+        authorUserId: userId,
+        visibility: "classroom",
+        title: `誤字報告：${item.item.name}`,
+        body: `購入者から誤字報告が届きました。\n\n${message}`,
+        grantCoins: 0,
+      });
     }
   });
   return { success: true } as const;
@@ -5544,30 +5523,28 @@ export async function downloadMarketItem(userId: number, marketItemId: number) {
         .update(users)
         .set({ marketCoins: sql`${users.marketCoins} + ${item.price}` })
         .where(eq(users.id, item.ownerUserId));
-      await tx
-        .insert(marketCoinTransactions)
-        .values([
-          ...(buyerPrice > 0
-            ? [
-                {
-                  userId,
-                  counterpartyUserId: item.ownerUserId,
-                  marketItemId: item.id,
-                  amount: -buyerPrice,
-                  type: "market_purchase" as const,
-                  referenceKey: `market:${item.id}:${userId}:purchase`,
-                },
-              ]
-            : []),
-          {
-            userId: item.ownerUserId,
-            counterpartyUserId: userId,
-            marketItemId: item.id,
-            amount: item.price,
-            type: "market_sale",
-            referenceKey: `market:${item.id}:${userId}:sale`,
-          },
-        ]);
+      await tx.insert(marketCoinTransactions).values([
+        ...(buyerPrice > 0
+          ? [
+              {
+                userId,
+                counterpartyUserId: item.ownerUserId,
+                marketItemId: item.id,
+                amount: -buyerPrice,
+                type: "market_purchase" as const,
+                referenceKey: `market:${item.id}:${userId}:purchase`,
+              },
+            ]
+          : []),
+        {
+          userId: item.ownerUserId,
+          counterpartyUserId: userId,
+          marketItemId: item.id,
+          amount: item.price,
+          type: "market_sale",
+          referenceKey: `market:${item.id}:${userId}:sale`,
+        },
+      ]);
     }
     const cloned = await tx
       .insert(wordbooks)
@@ -5594,24 +5571,20 @@ export async function downloadMarketItem(userId: number, marketItemId: number) {
       .where(eq(vocabularyWords.wordbookId, source.id))
       .orderBy(vocabularyWords.id);
     if (words.length)
-      await tx
-        .insert(vocabularyWords)
-        .values(
-          words.map(word => ({
-            ...word,
-            wordbookId: clonedWordbookId,
-            source: "admin" as const,
-          }))
-        );
-    await tx
-      .insert(marketDownloads)
-      .values({
-        marketItemId,
-        userId,
-        sellerUserId: item.ownerUserId,
-        pricePaid: buyerPrice,
-        downloadedWordbookId: clonedWordbookId,
-      });
+      await tx.insert(vocabularyWords).values(
+        words.map(word => ({
+          ...word,
+          wordbookId: clonedWordbookId,
+          source: "admin" as const,
+        }))
+      );
+    await tx.insert(marketDownloads).values({
+      marketItemId,
+      userId,
+      sellerUserId: item.ownerUserId,
+      pricePaid: buyerPrice,
+      downloadedWordbookId: clonedWordbookId,
+    });
     return {
       downloadedWordbookId: clonedWordbookId,
       alreadyDownloaded: false,
@@ -5968,12 +5941,10 @@ export async function setOAuthApplicationBypass(
       .set({ value: enabled ? "true" : "false" })
       .where(eq(siteSettings.key, OAUTH_APPLICATION_BYPASS_SETTING_KEY));
   else
-    await db
-      .insert(siteSettings)
-      .values({
-        key: OAUTH_APPLICATION_BYPASS_SETTING_KEY,
-        value: enabled ? "true" : "false",
-      });
+    await db.insert(siteSettings).values({
+      key: OAUTH_APPLICATION_BYPASS_SETTING_KEY,
+      value: enabled ? "true" : "false",
+    });
   return { enabled };
 }
 export async function requestOAuthClassroomApplication(
@@ -6242,20 +6213,18 @@ export async function reviewOAuthClassroomApplication(
           .limit(1)
       )[0];
       const internalSecret = `oauth-${randomUUID()}`;
-      await db
-        .insert(studentProfiles)
-        .values({
-          userId: application.userId,
-          classroomId: application.classroomId,
-          pinHash: await hashPin(internalSecret),
-          pinLookupHash: getPinLookupHash(
-            application.classroomId,
-            internalSecret,
-            getPinPepper()
-          ),
-          displayName: accountInfo?.name ?? "学習者",
-          classroomRole: "student",
-        });
+      await db.insert(studentProfiles).values({
+        userId: application.userId,
+        classroomId: application.classroomId,
+        pinHash: await hashPin(internalSecret),
+        pinLookupHash: getPinLookupHash(
+          application.classroomId,
+          internalSecret,
+          getPinPepper()
+        ),
+        displayName: accountInfo?.name ?? "学習者",
+        classroomRole: "student",
+      });
     }
   }
   await db
@@ -6398,15 +6367,13 @@ export async function authenticateWithOAuth(
   if (!profile) throw new Error("ACCOUNT_CREATE_FAILED");
   const token = createSessionToken();
   const expiresAt = new Date(Date.now() + PIN_SESSION_TTL_MS);
-  await db
-    .insert(pinSessions)
-    .values({
-      tokenHash: getSessionTokenHash(token, getPinPepper()),
-      profileId: profile.id,
-      userId,
-      classroomId: classroom.id,
-      expiresAt,
-    });
+  await db.insert(pinSessions).values({
+    tokenHash: getSessionTokenHash(token, getPinPepper()),
+    profileId: profile.id,
+    userId,
+    classroomId: classroom.id,
+    expiresAt,
+  });
   await writeActivity({
     actorUserId: userId,
     classroomId: classroom.id,

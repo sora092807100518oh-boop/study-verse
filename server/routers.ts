@@ -98,6 +98,7 @@ import {
   updateMarketItemSettings,
   downloadMarketItem,
   setWordbookCreationDisabled,
+  evolveMonster,
   startNewMonster,
   updateAnnouncement,
   updateClassroom,
@@ -1227,6 +1228,13 @@ export const appRouter = router({
     claimAll: protectedProcedure.mutation(async ({ ctx }) => {
       try {
         return await claimAvailableMonsterMissions(ctx.user.id);
+      } catch (error) {
+        return toUserMessage(error);
+      }
+    }),
+    evolve: protectedProcedure.mutation(async ({ ctx }) => {
+      try {
+        return await evolveMonster(ctx.user.id);
       } catch (error) {
         return toUserMessage(error);
       }

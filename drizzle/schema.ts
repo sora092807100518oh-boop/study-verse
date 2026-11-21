@@ -503,6 +503,8 @@ export const marketCoinTransfers = mysqlTable("marketCoinTransfers", {
     .notNull(),
   expiresAt: timestamp("expiresAt").notNull(),
   completedAt: timestamp("completedAt"),
+  // The stage unlocked by the learner; null keeps legacy profiles compatible.
+  evolutionStage: int("evolutionStage"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
@@ -561,6 +563,7 @@ export const monsterProfiles = mysqlTable("monsterProfiles", {
   active: boolean("active").default(true).notNull(),
   startedAt: timestamp("startedAt").defaultNow().notNull(),
   completedAt: timestamp("completedAt"),
+  evolutionStage: int("evolutionStage"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

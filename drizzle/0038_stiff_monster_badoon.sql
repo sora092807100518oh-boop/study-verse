@@ -1,0 +1,1 @@
+ALTER TABLE `marketCoinTransfers` ADD `evolutionStage` int;
