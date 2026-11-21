@@ -1,20 +1,69 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
-import { ArrowRight, BookOpen, Check, ChevronDown, Clock3, Heart, MessageSquareText, Plus, RotateCcw, Search, Settings2, Shuffle, Target, Trophy, Volume2, X, List, Grid2X2 } from "lucide-react";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionValue,
+  useTransform,
+} from "framer-motion";
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  ChevronDown,
+  Clock3,
+  Heart,
+  MessageSquareText,
+  Plus,
+  RotateCcw,
+  Search,
+  Settings2,
+  Star,
+  Shuffle,
+  Target,
+  Trophy,
+  Volume2,
+  X,
+  List,
+  Grid2X2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { FloatingAddButton } from "@/components/FloatingAddButton";
-import { CoverStylePicker, COVER_STYLE_EVENT, readCoverStyles, type CoverStyle } from "@/components/CoverStylePicker";
+import {
+  CoverStylePicker,
+  COVER_STYLE_EVENT,
+  readCoverStyles,
+  type CoverStyle,
+} from "@/components/CoverStylePicker";
 import { scheduleAutoReview } from "@/lib/auto-review";
 
 type Subject = "英単語" | "漢字";
-type Word = { id?: number; front: string; back: string; reading?: string | null; imageUrl?: string | null; exampleSentence?: string | null; exampleTranslation?: string | null };
-type BookMap = Record<Subject, Array<{ id: string; name: string; words: Word[] }>>;
+type Word = {
+  id?: number;
+  front: string;
+  back: string;
+  reading?: string | null;
+  imageUrl?: string | null;
+  exampleSentence?: string | null;
+  exampleTranslation?: string | null;
+};
+type BookMap = Record<
+  Subject,
+  Array<{ id: string; name: string; words: Word[] }>
+>;
 type SessionKind = "practice" | "test";
-type Mode = "choose" | "settings" | "reviewChoose" | "list" | SessionKind | "timedOut" | "result";
+type Mode =
+  | "choose"
+  | "settings"
+  | "reviewChoose"
+  | "list"
+  | SessionKind
+  | "timedOut"
+  | "result";
 type Order = "normal" | "reverse" | "random";
 type Direction = "question" | "answer";
-type Pool = "normal" | "mistakes";
+type Pool = "normal" | "mistakes" | "sticky";
 type PracticeRating = "known" | "review" | "instant" | "slow";
 type SwipeAxis = "right" | "left" | "up" | "down";
 
@@ -32,18 +81,58 @@ function readOfflineBooks(subject: "english" | "kanji") {
   }
 }
 
-const ratingMeta: Record<PracticeRating, { label: string; shortLabel: string; symbol: string; description: string; tone: string }> = {
-  known: { label: "GREAT / PERFECT", shortLabel: "右・GREAT / PERFECT", symbol: "○", description: "普通にわかった単語", tone: "text-cyan-600" },
-  review: { label: "MISS / BAD", shortLabel: "左・MISS / BAD", symbol: "×", description: "わからなかった単語", tone: "text-violet-600" },
-  instant: { label: "THINK / DELAY", shortLabel: "上・THINK / DELAY", symbol: "◎", description: "見た瞬間にわかった単語", tone: "text-amber-600" },
-  slow: { label: "ESCAPE / AVOID", shortLabel: "下・ESCAPE / AVOID", symbol: "△", description: "わかっていたが答えるのに時間がかかった単語", tone: "text-orange-600" },
+const ratingMeta: Record<
+  PracticeRating,
+  {
+    label: string;
+    shortLabel: string;
+    symbol: string;
+    description: string;
+    tone: string;
+  }
+> = {
+  known: {
+    label: "GREAT / PERFECT",
+    shortLabel: "右・GREAT / PERFECT",
+    symbol: "○",
+    description: "普通にわかった単語",
+    tone: "text-cyan-600",
+  },
+  review: {
+    label: "MISS / BAD",
+    shortLabel: "左・MISS / BAD",
+    symbol: "×",
+    description: "わからなかった単語",
+    tone: "text-violet-600",
+  },
+  instant: {
+    label: "THINK / DELAY",
+    shortLabel: "上・THINK / DELAY",
+    symbol: "◎",
+    description: "見た瞬間にわかった単語",
+    tone: "text-amber-600",
+  },
+  slow: {
+    label: "ESCAPE / AVOID",
+    shortLabel: "下・ESCAPE / AVOID",
+    symbol: "△",
+    description: "わかっていたが答えるのに時間がかかった単語",
+    tone: "text-orange-600",
+  },
 };
 
-const swipeAxisFor = (deltaX: number, deltaY: number): { axis: SwipeAxis; rating: PracticeRating } => {
-  if (Math.abs(deltaX) >= Math.abs(deltaY)) return deltaX >= 0 ? { axis: "right", rating: "known" } : { axis: "left", rating: "review" };
-  return deltaY < 0 ? { axis: "up", rating: "instant" } : { axis: "down", rating: "slow" };
+const swipeAxisFor = (
+  deltaX: number,
+  deltaY: number
+): { axis: SwipeAxis; rating: PracticeRating } => {
+  if (Math.abs(deltaX) >= Math.abs(deltaY))
+    return deltaX >= 0
+      ? { axis: "right", rating: "known" }
+      : { axis: "left", rating: "review" };
+  return deltaY < 0
+    ? { axis: "up", rating: "instant" }
+    : { axis: "down", rating: "slow" };
 };
-
 
 export type PracticeResumeDraft = {
   version: 1;
@@ -61,41 +150,282 @@ export type PracticeResumeDraft = {
 };
 
 const minutesFor = (count: number) => Math.max(5, Math.ceil(count / 10) * 5);
-const formatClock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
-const remainingPeriodLabel = (value: Date | string | null | undefined) => { if (!value) return "期間設定なし"; const diff = new Date(value).getTime() - Date.now(); return diff <= 0 ? "終了" : `あと${Math.ceil(diff / 86_400_000)}日で終了`; };
+const formatClock = (seconds: number) =>
+  `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+const remainingPeriodLabel = (value: Date | string | null | undefined) => {
+  if (!value) return "期間設定なし";
+  const diff = new Date(value).getTime() - Date.now();
+  return diff <= 0 ? "終了" : `あと${Math.ceil(diff / 86_400_000)}日で終了`;
+};
 
-function SettingDropdown({ label, hint, value, onChange, options }: { label: string; hint: string; value: string | number; onChange: (value: string) => void; options: Array<{ value: string | number; label: string }> }) {
-  return <section className="rounded-2xl bg-white/[.045] p-4"><p className="text-sm font-bold">{label}</p><p className="mt-1 text-xs text-slate-400">{hint}</p><select aria-label={label} value={value} onChange={event => onChange(event.target.value)} className="mt-3 w-full rounded-xl border border-white/15 bg-slate-950/35 px-3 py-3 text-sm font-semibold"><>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</></select></section>;
+function SettingDropdown({
+  label,
+  hint,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  hint: string;
+  value: string | number;
+  onChange: (value: string) => void;
+  options: Array<{ value: string | number; label: string }>;
+}) {
+  return (
+    <section className="rounded-2xl bg-white/[.045] p-4">
+      <p className="text-sm font-bold">{label}</p>
+      <p className="mt-1 text-xs text-slate-400">{hint}</p>
+      <select
+        aria-label={label}
+        value={value}
+        onChange={event => onChange(event.target.value)}
+        className="mt-3 w-full rounded-xl border border-white/15 bg-slate-950/35 px-3 py-3 text-sm font-semibold"
+      >
+        <>
+          {options.map(option => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </>
+      </select>
+    </section>
+  );
 }
 
-function PracticeSwipeExit({ word, subject, showAnswer, rating, axis, originX, originY, repeat }: { word: Word; subject: Subject; showAnswer: boolean; rating: PracticeRating; axis: SwipeAxis; originX: number; originY: number; repeat: boolean }) {
-  const destination = axis === "right" ? { x: 760, y: originY, rotate: 12 } : axis === "left" ? { x: -760, y: originY, rotate: -12 } : axis === "up" ? { x: originX, y: -760, rotate: 0 } : { x: originX, y: 760, rotate: 0 };
+function PracticeSwipeExit({
+  word,
+  subject,
+  showAnswer,
+  rating,
+  axis,
+  originX,
+  originY,
+  repeat,
+}: {
+  word: Word;
+  subject: Subject;
+  showAnswer: boolean;
+  rating: PracticeRating;
+  axis: SwipeAxis;
+  originX: number;
+  originY: number;
+  repeat: boolean;
+}) {
+  const destination =
+    axis === "right"
+      ? { x: 760, y: originY, rotate: 12 }
+      : axis === "left"
+        ? { x: -760, y: originY, rotate: -12 }
+        : axis === "up"
+          ? { x: originX, y: -760, rotate: 0 }
+          : { x: originX, y: 760, rotate: 0 };
   const meta = ratingMeta[rating];
-  return <motion.div initial={{ x: originX, y: originY, rotate: originX / 36, opacity: 1 }} animate={{ ...destination, opacity: 0.08 }} transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }} className="pointer-events-none glass-card absolute inset-x-0 top-0 z-10 flex h-full select-none flex-col justify-between rounded-[30px] p-6 text-slate-950 shadow-[0_24px_48px_rgba(0,0,0,.3)]"><div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-slate-400"><span>{subject === "漢字" ? "その他" : subject}</span><span>{showAnswer ? "answer" : "question"}</span></div><p className="my-auto text-center text-4xl font-extrabold tracking-[-.05em]">{showAnswer ? word.front : word.back}</p><p className={`text-center text-sm font-bold ${repeat ? "text-slate-400" : meta.tone}`}>{repeat ? "■" : `${meta.symbol} ${meta.label}`}</p></motion.div>;
+  return (
+    <motion.div
+      initial={{ x: originX, y: originY, rotate: originX / 36, opacity: 1 }}
+      animate={{ ...destination, opacity: 0.08 }}
+      transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
+      className="pointer-events-none glass-card absolute inset-x-0 top-0 z-10 flex h-full select-none flex-col justify-between rounded-[30px] p-6 text-slate-950 shadow-[0_24px_48px_rgba(0,0,0,.3)]"
+    >
+      <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-slate-400">
+        <span>{subject === "漢字" ? "その他" : subject}</span>
+        <span>{showAnswer ? "answer" : "question"}</span>
+      </div>
+      <p className="my-auto text-center text-4xl font-extrabold tracking-[-.05em]">
+        {showAnswer ? word.front : word.back}
+      </p>
+      <p
+        className={`text-center text-sm font-bold ${repeat ? "text-slate-400" : meta.tone}`}
+      >
+        {repeat ? "■" : `${meta.symbol} ${meta.label}`}
+      </p>
+    </motion.div>
+  );
 }
 
-export function CardsWorkspace({ books, initialReview = false, onReviewOpened, resumeStorageKey }: { books: BookMap; initialReview?: boolean; onReviewOpened?: () => void; resumeStorageKey?: string }) {
+export function CardsWorkspace({
+  books,
+  initialReview = false,
+  onReviewOpened,
+  resumeStorageKey,
+}: {
+  books: BookMap;
+  initialReview?: boolean;
+  onReviewOpened?: () => void;
+  resumeStorageKey?: string;
+}) {
   const [subject, setSubject] = useState<Subject>("英単語");
-  const [viewMode, setViewMode] = useState<"list" | "grid">(() => { try { return window.localStorage.getItem("studyverse-card-sets-view") === "grid" ? "grid" : "list"; } catch { return "list"; } });
-  const [bookId, setBookId] = useState(""); const [start, setStart] = useState("1"); const [end, setEnd] = useState("");
-  const [openSetId, setOpenSetId] = useState<number | null>(null); const [cardSetOrder, setCardSetOrder] = useState<number[]>(() => { try { return JSON.parse(window.localStorage.getItem("studyverse-card-sets-order") ?? "[]"); } catch { return []; } }); const [longPressedSet, setLongPressedSet] = useState<number | null>(null); const setPressTimer = useRef<number | null>(null); const [setCreationOpen, setSetCreationOpen] = useState(false); const [setQuery, setSetQuery] = useState(""); const [setFilter, setSetFilter] = useState<"all" | "favorites">("all"); const [favoriteSetIds, setFavoriteSetIds] = useState<Set<number>>(() => { try { return new Set(JSON.parse(window.localStorage.getItem("studyverse-card-set-favorites") ?? "[]")); } catch { return new Set(); } }); const [coverStyles, setCoverStyles] = useState<Record<string, CoverStyle>>(() => readCoverStyles("card-sets")); const [mode, setMode] = useState<Mode>("choose"); const [listTitle, setListTitle] = useState(""); const [listWords, setListWords] = useState<Word[]>([]); const [revealedListWords, setRevealedListWords] = useState<Set<string>>(() => new Set()); const [hiddenListMeanings, setHiddenListMeanings] = useState<Set<string>>(() => new Set());
-  const [settingsKind, setSettingsKind] = useState<SessionKind>("practice"); const [settingsWords, setSettingsWords] = useState<Word[]>([]); const [recommendedTestId, setRecommendedTestId] = useState<number | undefined>(undefined);
-  const [order, setOrder] = useState<Order>("normal"); const [direction, setDirection] = useState<Direction>("question"); const [pool, setPool] = useState<Pool>("normal"); const [questionCount, setQuestionCount] = useState(10);
-  const [words, setWords] = useState<Word[]>([]); const [missedWords, setMissedWords] = useState<Word[]>([]); const [index, setIndex] = useState(0); const [flipped, setFlipped] = useState(false);
-  const [answer, setAnswer] = useState(""); const [checked, setChecked] = useState(false); const [result, setResult] = useState({ known: 0, review: 0 }); const [trainingMode, setTrainingMode] = useState(false); const [repeatMode, setRepeatMode] = useState(false);
-  const [swipeExitCard, setSwipeExitCard] = useState<{ word: Word; showAnswer: boolean; rating: PracticeRating; axis: SwipeAxis; originX: number; originY: number } | null>(null); const [swipePreview, setSwipePreview] = useState<{ rating: PracticeRating; axis: SwipeAxis } | null>(null); const [expandedRating, setExpandedRating] = useState<PracticeRating | null>(null); const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null); const [continueFromPrevious, setContinueFromPrevious] = useState(false); const [hasStoredPractice, setHasStoredPractice] = useState(false); const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [noteEditorOpen, setNoteEditorOpen] = useState(false); const [noteDraft, setNoteDraft] = useState(""); const [detailOpen, setDetailOpen] = useState(false);
-  const advanceLock = useRef(false); const persistenceQueue = useRef(Promise.resolve()); const pointerStart = useRef<{ x: number; y: number } | null>(null); const didDrag = useRef(false); const exitTimer = useRef<number | null>(null); const cardX = useMotionValue(0); const cardY = useMotionValue(0); const cardRotate = useTransform(cardX, [-420, 0, 420], [-12, 0, 12]);
-  const utils = trpc.useUtils(); const remoteSubject = subject === "英単語" ? "english" : "kanji"; const remoteBooks = trpc.wordbooks.list.useQuery({ subject: remoteSubject }, { retry: false, initialData: readOfflineBooks(remoteSubject) }); const sets = trpc.studySets.list.useQuery(undefined, { retry: false }); const createSet = trpc.studySets.create.useMutation(); const removeSet = trpc.studySets.delete.useMutation(); const assignments = trpc.classroom.recommendedTests.list.useQuery(undefined, { retry: false }); const claimWordbook = trpc.classroom.recommendedTests.claimWordbook.useMutation(); const review = trpc.learning.review.useQuery(undefined, { retry: false }); const dashboard = trpc.learning.dashboard.useQuery(undefined, { retry: false }); const notes = trpc.wordNotes.list.useQuery(undefined, { retry: false }); const saveNote = trpc.wordNotes.save.useMutation(); const record = trpc.learning.recordAnswer.useMutation();
+  const [viewMode, setViewMode] = useState<"list" | "grid">(() => {
+    try {
+      return window.localStorage.getItem("studyverse-card-sets-view") === "grid"
+        ? "grid"
+        : "list";
+    } catch {
+      return "list";
+    }
+  });
+  const [bookId, setBookId] = useState("");
+  const [start, setStart] = useState("1");
+  const [end, setEnd] = useState("");
+  const [openSetId, setOpenSetId] = useState<number | null>(null);
+  const [cardSetOrder, setCardSetOrder] = useState<number[]>(() => {
+    try {
+      return JSON.parse(
+        window.localStorage.getItem("studyverse-card-sets-order") ?? "[]"
+      );
+    } catch {
+      return [];
+    }
+  });
+  const [longPressedSet, setLongPressedSet] = useState<number | null>(null);
+  const setPressTimer = useRef<number | null>(null);
+  const [setCreationOpen, setSetCreationOpen] = useState(false);
+  const [setQuery, setSetQuery] = useState("");
+  const [setFilter, setSetFilter] = useState<"all" | "favorites">("all");
+  const [favoriteSetIds, setFavoriteSetIds] = useState<Set<number>>(() => {
+    try {
+      return new Set(
+        JSON.parse(
+          window.localStorage.getItem("studyverse-card-set-favorites") ?? "[]"
+        )
+      );
+    } catch {
+      return new Set();
+    }
+  });
+  const [coverStyles, setCoverStyles] = useState<Record<string, CoverStyle>>(
+    () => readCoverStyles("card-sets")
+  );
+  const [mode, setMode] = useState<Mode>("choose");
+  const [listTitle, setListTitle] = useState("");
+  const [listWords, setListWords] = useState<Word[]>([]);
+  const [revealedListWords, setRevealedListWords] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [hiddenListMeanings, setHiddenListMeanings] = useState<Set<string>>(
+    () => new Set()
+  );
+  const [settingsKind, setSettingsKind] = useState<SessionKind>("practice");
+  const [settingsWords, setSettingsWords] = useState<Word[]>([]);
+  const [recommendedTestId, setRecommendedTestId] = useState<
+    number | undefined
+  >(undefined);
+  const [order, setOrder] = useState<Order>("normal");
+  const [direction, setDirection] = useState<Direction>("question");
+  const [pool, setPool] = useState<Pool>("normal");
+  const [questionCount, setQuestionCount] = useState(10);
+  const [words, setWords] = useState<Word[]>([]);
+  const [missedWords, setMissedWords] = useState<Word[]>([]);
+  const [index, setIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [answer, setAnswer] = useState("");
+  const [checked, setChecked] = useState(false);
+  const [result, setResult] = useState({ known: 0, review: 0 });
+  const [trainingMode, setTrainingMode] = useState(false);
+  const [repeatMode, setRepeatMode] = useState(false);
+  const [swipeExitCard, setSwipeExitCard] = useState<{
+    word: Word;
+    showAnswer: boolean;
+    rating: PracticeRating;
+    axis: SwipeAxis;
+    originX: number;
+    originY: number;
+  } | null>(null);
+  const [swipePreview, setSwipePreview] = useState<{
+    rating: PracticeRating;
+    axis: SwipeAxis;
+  } | null>(null);
+  const [expandedRating, setExpandedRating] = useState<PracticeRating | null>(
+    null
+  );
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+  const [continueFromPrevious, setContinueFromPrevious] = useState(false);
+  const [hasStoredPractice, setHasStoredPractice] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [stickyWordIds, setStickyWordIds] = useState<Set<number>>(() => {
+    try {
+      return new Set(
+        JSON.parse(
+          window.localStorage.getItem("studyverse-sticky-cards") ?? "[]"
+        )
+      );
+    } catch {
+      return new Set();
+    }
+  });
+  const [resumeButtonY, setResumeButtonY] = useState(() => {
+    try {
+      return Number(
+        window.localStorage.getItem("studyverse-resume-button-y") ?? 52
+      );
+    } catch {
+      return 52;
+    }
+  });
+  const resumeDragStart = useRef<{ y: number; top: number } | null>(null);
+  const [noteEditorOpen, setNoteEditorOpen] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [detailOpen, setDetailOpen] = useState(false);
+  const advanceLock = useRef(false);
+  const persistenceQueue = useRef(Promise.resolve());
+  const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  const didDrag = useRef(false);
+  const exitTimer = useRef<number | null>(null);
+  const cardX = useMotionValue(0);
+  const cardY = useMotionValue(0);
+  const cardRotate = useTransform(cardX, [-420, 0, 420], [-12, 0, 12]);
+  const utils = trpc.useUtils();
+  const remoteSubject = subject === "英単語" ? "english" : "kanji";
+  const remoteBooks = trpc.wordbooks.list.useQuery(
+    { subject: remoteSubject },
+    { retry: false, initialData: readOfflineBooks(remoteSubject) }
+  );
+  const sets = trpc.studySets.list.useQuery(undefined, { retry: false });
+  const createSet = trpc.studySets.create.useMutation();
+  const removeSet = trpc.studySets.delete.useMutation();
+  const assignments = trpc.classroom.recommendedTests.list.useQuery(undefined, {
+    retry: false,
+  });
+  const claimWordbook =
+    trpc.classroom.recommendedTests.claimWordbook.useMutation();
+  const review = trpc.learning.review.useQuery(undefined, { retry: false });
+  const dashboard = trpc.learning.dashboard.useQuery(undefined, {
+    retry: false,
+  });
+  const notes = trpc.wordNotes.list.useQuery(undefined, { retry: false });
+  const saveNote = trpc.wordNotes.save.useMutation();
+  const record = trpc.learning.recordAnswer.useMutation();
   const saveLearningSession = trpc.learning.saveLearningSession.useMutation();
-  const learningSessionRef = useRef<{ id: string; startedAt: Date } | null>(null);
-  const availableBooks = useMemo(() => remoteBooks.data ? remoteBooks.data.map(book => ({ id: String(book.id), name: book.title, words: book.words })) : books[subject], [remoteBooks.data, books, subject]);
-  const selectedBook = availableBooks.find(book => book.id === bookId); const rangeWords = selectedBook?.words.slice(Math.max(0, Number(start) - 1), Math.max(0, Number(end || selectedBook.words.length))) ?? [];
+  const learningSessionRef = useRef<{ id: string; startedAt: Date } | null>(
+    null
+  );
+  const availableBooks = useMemo(
+    () =>
+      remoteBooks.data
+        ? remoteBooks.data.map(book => ({
+            id: String(book.id),
+            name: book.title,
+            words: book.words,
+          }))
+        : books[subject],
+    [remoteBooks.data, books, subject]
+  );
+  const selectedBook = availableBooks.find(book => book.id === bookId);
+  const rangeWords =
+    selectedBook?.words.slice(
+      Math.max(0, Number(start) - 1),
+      Math.max(0, Number(end || selectedBook.words.length))
+    ) ?? [];
   const active = words[index];
   const reviewGroups = useMemo(() => {
-    const groups = new Map<string, { wordbookId: number | null; title: string; words: Word[] }>();
+    const groups = new Map<
+      string,
+      { wordbookId: number | null; title: string; words: Word[] }
+    >();
     for (const word of review.data ?? []) {
-      const wordbookId = typeof word.wordbookId === "number" ? word.wordbookId : null;
+      const wordbookId =
+        typeof word.wordbookId === "number" ? word.wordbookId : null;
       const title = word.wordbookTitle || "単語帳未設定";
       const key = wordbookId === null ? title : String(wordbookId);
       const existing = groups.get(key);
@@ -104,73 +434,2043 @@ export function CardsWorkspace({ books, initialReview = false, onReviewOpened, r
     }
     return Array.from(groups.values());
   }, [review.data]);
-  const showAnswer = direction === "question" ? flipped : !flipped; const displayedText = active ? (showAnswer ? active.front : active.back) : ""; const expectedAnswer = active ? (showAnswer ? active.back : active.front) : ""; const mistakeCounts = useMemo(() => new Map((dashboard.data?.mistakeCounts ?? []).map(item => [item.wordId, item.mistakeCount])), [dashboard.data?.mistakeCounts]); const practiceRatings = useMemo(() => new Map((dashboard.data?.practiceRatings ?? []).map(item => [item.wordId, item.rating as PracticeRating])), [dashboard.data?.practiceRatings]); const noteByWordId = useMemo(() => new Map((notes.data ?? []).map(item => [item.wordId, item.note])), [notes.data]); const activeNote = active?.id ? noteByWordId.get(active.id) ?? "" : ""; const ratingWords = useMemo(() => { const groups = {} as Record<PracticeRating, Word[]>; (Object.keys(ratingMeta) as PracticeRating[]).forEach(rating => { groups[rating] = settingsWords.filter(word => word.id !== undefined && practiceRatings.get(word.id) === rating); }); return groups; }, [practiceRatings, settingsWords]);
-  const countOptions = useMemo(() => Array.from({ length: Math.ceil(settingsWords.length / 10) }, (_, index) => Math.min(settingsWords.length, (index + 1) * 10)).filter(Boolean), [settingsWords.length]);
+  const showAnswer = direction === "question" ? flipped : !flipped;
+  const displayedText = active ? (showAnswer ? active.front : active.back) : "";
+  const expectedAnswer = active
+    ? showAnswer
+      ? active.back
+      : active.front
+    : "";
+  const mistakeCounts = useMemo(
+    () =>
+      new Map(
+        (dashboard.data?.mistakeCounts ?? []).map(item => [
+          item.wordId,
+          item.mistakeCount,
+        ])
+      ),
+    [dashboard.data?.mistakeCounts]
+  );
+  const practiceRatings = useMemo(
+    () =>
+      new Map(
+        (dashboard.data?.practiceRatings ?? []).map(item => [
+          item.wordId,
+          item.rating as PracticeRating,
+        ])
+      ),
+    [dashboard.data?.practiceRatings]
+  );
+  const noteByWordId = useMemo(
+    () => new Map((notes.data ?? []).map(item => [item.wordId, item.note])),
+    [notes.data]
+  );
+  const activeNote = active?.id ? (noteByWordId.get(active.id) ?? "") : "";
+  const isSticky = (word: Word) =>
+    word.id !== undefined && stickyWordIds.has(word.id);
+  const toggleSticky = (word: Word) => {
+    if (word.id === undefined) return;
+    setStickyWordIds(current => {
+      const next = new Set(current);
+      if (next.has(word.id!)) next.delete(word.id!);
+      else next.add(word.id!);
+      try {
+        window.localStorage.setItem(
+          "studyverse-sticky-cards",
+          JSON.stringify(Array.from(next))
+        );
+      } catch {
+        /* device storage is optional */
+      }
+      return next;
+    });
+  };
+  const ratingWords = useMemo(() => {
+    const groups = {} as Record<PracticeRating, Word[]>;
+    (Object.keys(ratingMeta) as PracticeRating[]).forEach(rating => {
+      groups[rating] = settingsWords.filter(
+        word => word.id !== undefined && practiceRatings.get(word.id) === rating
+      );
+    });
+    return groups;
+  }, [practiceRatings, settingsWords]);
+  const countOptions = useMemo(
+    () =>
+      Array.from({ length: Math.ceil(settingsWords.length / 10) }, (_, index) =>
+        Math.min(settingsWords.length, (index + 1) * 10)
+      ).filter(Boolean),
+    [settingsWords.length]
+  );
 
   const practiceStorageKey = resumeStorageKey ?? "studyverse-practice-continue";
-  const [recordingEnabled, setRecordingEnabled] = useState(true); const [settingsShouldRecord, setSettingsShouldRecord] = useState(true);
-  useEffect(() => { if (!remoteBooks.data?.length) return; try { window.localStorage.setItem(offlineBooksKey(remoteSubject), JSON.stringify(remoteBooks.data)); } catch { /* device storage is optional */ } }, [remoteBooks.data, remoteSubject]);
+  const [recordingEnabled, setRecordingEnabled] = useState(true);
+  const [settingsShouldRecord, setSettingsShouldRecord] = useState(true);
+  useEffect(() => {
+    if (!remoteBooks.data?.length) return;
+    try {
+      window.localStorage.setItem(
+        offlineBooksKey(remoteSubject),
+        JSON.stringify(remoteBooks.data)
+      );
+    } catch {
+      /* device storage is optional */
+    }
+  }, [remoteBooks.data, remoteSubject]);
   const voiceStorageKey = `${practiceStorageKey}:voice`;
-  const readStoredPractice = (): PracticeResumeDraft | null => { try { const raw = window.localStorage.getItem(practiceStorageKey); if (!raw) return null; const draft = JSON.parse(raw) as PracticeResumeDraft; if (draft.version !== 1 || !Array.isArray(draft.words) || !draft.words.length || !Number.isInteger(draft.index) || draft.index < 0 || draft.index >= draft.words.length) throw new Error("invalid practice draft"); return { ...draft, direction: draft.direction ?? "question", training: draft.training ?? false, repeat: draft.repeat ?? false }; } catch { window.localStorage.removeItem(practiceStorageKey); return null; } };
-  const storePractice = (draft: PracticeResumeDraft) => { try { window.localStorage.setItem(practiceStorageKey, JSON.stringify(draft)); setHasStoredPractice(true); } catch { toast.error("途中の練習を保存できませんでした。"); } };
-  const clearStoredPractice = () => { window.localStorage.removeItem(practiceStorageKey); setHasStoredPractice(false); };
-  useEffect(() => { if (initialReview && mode === "choose") { setMode("reviewChoose"); onReviewOpened?.(); } }, [initialReview, mode, onReviewOpened]);
-  useEffect(() => { try { window.localStorage.setItem("studyverse-card-set-favorites", JSON.stringify(Array.from(favoriteSetIds))); } catch { /* optional device preference */ } }, [favoriteSetIds]); useEffect(() => { if (longPressedSet === null) return; const closeOnOutsidePointer = (event: PointerEvent) => { const target = event.target as Element | null; if (target?.closest(`[data-reorder-item="${longPressedSet}"]`)) return; setLongPressedSet(null); }; document.addEventListener("pointerdown", closeOnOutsidePointer); return () => document.removeEventListener("pointerdown", closeOnOutsidePointer); }, [longPressedSet]); useEffect(() => { try { window.localStorage.setItem("studyverse-card-sets-view", viewMode); } catch { /* optional device preference */ } }, [viewMode]); useEffect(() => { const onCoverChange = (event: Event) => { const detail = (event as CustomEvent<{ namespace?: string; id?: string; style?: CoverStyle }>).detail; if (detail?.namespace === "card-sets" && detail.id && detail.style) setCoverStyles(current => ({ ...current, [detail.id as string]: detail.style as CoverStyle })); }; window.addEventListener(COVER_STYLE_EVENT, onCoverChange); return () => window.removeEventListener(COVER_STYLE_EVENT, onCoverChange); }, []);
-  useEffect(() => () => { if (exitTimer.current) window.clearTimeout(exitTimer.current); }, []);
-  useEffect(() => { setHasStoredPractice(Boolean(readStoredPractice())); }, []);
-  useEffect(() => { try { const stored = window.localStorage.getItem(voiceStorageKey); if (stored === "off") setVoiceEnabled(false); if (stored === "on") setVoiceEnabled(true); } catch { /* localStorage is optional */ } }, [voiceStorageKey]);
-  useEffect(() => { if (mode !== "practice" || !showAnswer || subject !== "英単語" || !active?.front || !voiceEnabled || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return; window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(active.front); utterance.lang = "en-US"; utterance.rate = 0.9; utterance.pitch = 1; window.speechSynthesis.speak(utterance); return () => { window.speechSynthesis.cancel(); }; }, [active?.front, showAnswer, mode, subject, voiceEnabled]);
-  useEffect(() => { if (mode !== "practice" || !recordingEnabled || !words.length || index >= words.length) return; storePractice({ version: 1, subject, words, index, result, missedWords, order, direction, pool, training: trainingMode, repeat: repeatMode, savedAt: new Date().toISOString() }); }, [mode, recordingEnabled, words, index, result, missedWords, subject, order, direction, pool, trainingMode]);
-  useEffect(() => { if (mode !== "test" || remainingSeconds === null) return; if (remainingSeconds <= 0) { commitLearningSession(); setMode("timedOut"); return; } const interval = window.setInterval(() => setRemainingSeconds(value => value === null ? null : Math.max(0, value - 1)), 1000); return () => window.clearInterval(interval); }, [mode, remainingSeconds]);
-  useEffect(() => { cardX.set(0); cardY.set(0); pointerStart.current = null; didDrag.current = false; setSwipePreview(null); setDetailOpen(false); }, [index, cardX, cardY]);
+  const readStoredPractice = (): PracticeResumeDraft | null => {
+    try {
+      const raw = window.localStorage.getItem(practiceStorageKey);
+      if (!raw) return null;
+      const draft = JSON.parse(raw) as PracticeResumeDraft;
+      if (
+        draft.version !== 1 ||
+        !Array.isArray(draft.words) ||
+        !draft.words.length ||
+        !Number.isInteger(draft.index) ||
+        draft.index < 0 ||
+        draft.index >= draft.words.length
+      )
+        throw new Error("invalid practice draft");
+      return {
+        ...draft,
+        direction: draft.direction ?? "question",
+        training: draft.training ?? false,
+        repeat: draft.repeat ?? false,
+      };
+    } catch {
+      window.localStorage.removeItem(practiceStorageKey);
+      return null;
+    }
+  };
+  const storePractice = (draft: PracticeResumeDraft) => {
+    try {
+      window.localStorage.setItem(practiceStorageKey, JSON.stringify(draft));
+      setHasStoredPractice(true);
+    } catch {
+      toast.error("途中の練習を保存できませんでした。");
+    }
+  };
+  const clearStoredPractice = () => {
+    window.localStorage.removeItem(practiceStorageKey);
+    setHasStoredPractice(false);
+  };
+  const moveResumeButton = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (!resumeDragStart.current) {
+      resumeDragStart.current = { y: event.clientY, top: resumeButtonY };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      return;
+    }
+    const delta =
+      ((event.clientY - resumeDragStart.current.y) / window.innerHeight) * 100;
+    const next = Math.max(
+      10,
+      Math.min(90, resumeDragStart.current.top + delta)
+    );
+    setResumeButtonY(next);
+  };
+  const finishResumeButtonMove = (
+    event: React.PointerEvent<HTMLButtonElement>
+  ) => {
+    if (!resumeDragStart.current) return;
+    try {
+      window.localStorage.setItem(
+        "studyverse-resume-button-y",
+        String(resumeButtonY)
+      );
+    } catch {
+      /* device storage is optional */
+    }
+    resumeDragStart.current = null;
+    event.currentTarget.releasePointerCapture?.(event.pointerId);
+  };
+  const resumePracticeShortcut = () => {
+    const draft = readStoredPractice();
+    if (!draft) {
+      setHasStoredPractice(false);
+      return toast.info("続きから再開できる練習はありません。");
+    }
+    setSubject(draft.subject);
+    setSettingsKind("practice");
+    setSettingsWords(draft.words);
+    setSettingsShouldRecord(true);
+    setTrainingMode(draft.training);
+    setRepeatMode(draft.repeat);
+    setContinueFromPrevious(true);
+    setOrder(draft.order);
+    setDirection(draft.direction);
+    setPool(draft.pool);
+    setMode("settings");
+  };
+  useEffect(() => {
+    if (initialReview && mode === "choose") {
+      setMode("reviewChoose");
+      onReviewOpened?.();
+    }
+  }, [initialReview, mode, onReviewOpened]);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "studyverse-card-set-favorites",
+        JSON.stringify(Array.from(favoriteSetIds))
+      );
+    } catch {
+      /* optional device preference */
+    }
+  }, [favoriteSetIds]);
+  useEffect(() => {
+    if (longPressedSet === null) return;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest(`[data-reorder-item="${longPressedSet}"]`)) return;
+      setLongPressedSet(null);
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    return () =>
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+  }, [longPressedSet]);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("studyverse-card-sets-view", viewMode);
+    } catch {
+      /* optional device preference */
+    }
+  }, [viewMode]);
+  useEffect(() => {
+    const onCoverChange = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          namespace?: string;
+          id?: string;
+          style?: CoverStyle;
+        }>
+      ).detail;
+      if (detail?.namespace === "card-sets" && detail.id && detail.style)
+        setCoverStyles(current => ({
+          ...current,
+          [detail.id as string]: detail.style as CoverStyle,
+        }));
+    };
+    window.addEventListener(COVER_STYLE_EVENT, onCoverChange);
+    return () => window.removeEventListener(COVER_STYLE_EVENT, onCoverChange);
+  }, []);
+  useEffect(
+    () => () => {
+      if (exitTimer.current) window.clearTimeout(exitTimer.current);
+    },
+    []
+  );
+  useEffect(() => {
+    setHasStoredPractice(Boolean(readStoredPractice()));
+  }, []);
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(voiceStorageKey);
+      if (stored === "off") setVoiceEnabled(false);
+      if (stored === "on") setVoiceEnabled(true);
+    } catch {
+      /* localStorage is optional */
+    }
+  }, [voiceStorageKey]);
+  useEffect(() => {
+    if (
+      mode !== "practice" ||
+      !showAnswer ||
+      subject !== "英単語" ||
+      !active?.front ||
+      !voiceEnabled ||
+      !("speechSynthesis" in window) ||
+      typeof SpeechSynthesisUtterance === "undefined"
+    )
+      return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(active.front);
+    utterance.lang = "en-US";
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+    window.speechSynthesis.speak(utterance);
+    return () => {
+      window.speechSynthesis.cancel();
+    };
+  }, [active?.front, showAnswer, mode, subject, voiceEnabled]);
+  useEffect(() => {
+    if (
+      mode !== "practice" ||
+      !recordingEnabled ||
+      !words.length ||
+      index >= words.length
+    )
+      return;
+    storePractice({
+      version: 1,
+      subject,
+      words,
+      index,
+      result,
+      missedWords,
+      order,
+      direction,
+      pool,
+      training: trainingMode,
+      repeat: repeatMode,
+      savedAt: new Date().toISOString(),
+    });
+  }, [
+    mode,
+    recordingEnabled,
+    words,
+    index,
+    result,
+    missedWords,
+    subject,
+    order,
+    direction,
+    pool,
+    trainingMode,
+  ]);
+  useEffect(() => {
+    if (mode !== "test" || remainingSeconds === null) return;
+    if (remainingSeconds <= 0) {
+      commitLearningSession();
+      setMode("timedOut");
+      return;
+    }
+    const interval = window.setInterval(
+      () =>
+        setRemainingSeconds(value =>
+          value === null ? null : Math.max(0, value - 1)
+        ),
+      1000
+    );
+    return () => window.clearInterval(interval);
+  }, [mode, remainingSeconds]);
+  useEffect(() => {
+    cardX.set(0);
+    cardY.set(0);
+    pointerStart.current = null;
+    didDrag.current = false;
+    setSwipePreview(null);
+    setDetailOpen(false);
+  }, [index, cardX, cardY]);
 
-  const prepareWords = () => { let selected = [...settingsWords]; if (pool === "mistakes") { const prioritized = selected.filter(word => (word.id ? mistakeCounts.get(word.id) ?? 0 : 0) > 0).sort((left, right) => (right.id ? mistakeCounts.get(right.id) ?? 0 : 0) - (left.id ? mistakeCounts.get(left.id) ?? 0 : 0)); if (prioritized.length) selected = prioritized; else toast.info("このセットには誤答記録がないため、通常の順番で出題します。"); } if (order === "reverse") selected.reverse(); if (order === "random") { for (let i = selected.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [selected[i], selected[j]] = [selected[j], selected[i]]; } } return selected; };
+  const prepareWords = () => {
+    let selected = [...settingsWords];
+    if (pool === "sticky") {
+      selected = selected.filter(isSticky);
+      if (!selected.length) {
+        toast.info(
+          "この設定範囲には付箋カードがありません。カード右上の星から追加できます。"
+        );
+        return [];
+      }
+    } else if (pool === "mistakes") {
+      const prioritized = selected
+        .filter(word => (word.id ? (mistakeCounts.get(word.id) ?? 0) : 0) > 0)
+        .sort(
+          (left, right) =>
+            (right.id ? (mistakeCounts.get(right.id) ?? 0) : 0) -
+            (left.id ? (mistakeCounts.get(left.id) ?? 0) : 0)
+        );
+      if (prioritized.length) selected = prioritized;
+      else
+        toast.info(
+          "このセットには誤答記録がないため、通常の順番で出題します。"
+        );
+    }
+    if (order === "reverse") selected.reverse();
+    if (order === "random") {
+      for (let i = selected.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [selected[i], selected[j]] = [selected[j], selected[i]];
+      }
+    }
+    return selected;
+  };
   const commitLearningSession = () => {
     const session = learningSessionRef.current;
     learningSessionRef.current = null;
     if (!session || !recordingEnabled || repeatMode) return;
     const completedAt = new Date();
-    const focusSeconds = Math.max(1, Math.round((completedAt.getTime() - session.startedAt.getTime()) / 1000));
-    void saveLearningSession.mutateAsync({ clientSessionId: session.id, startedAt: session.startedAt, completedAt, focusSeconds, source: "cards" }).catch(() => undefined);
+    const focusSeconds = Math.max(
+      1,
+      Math.round((completedAt.getTime() - session.startedAt.getTime()) / 1000)
+    );
+    void saveLearningSession
+      .mutateAsync({
+        clientSessionId: session.id,
+        startedAt: session.startedAt,
+        completedAt,
+        focusSeconds,
+        source: "cards",
+      })
+      .catch(() => undefined);
   };
-  const startSession = (kind: SessionKind, selected: Word[], resume = false, shouldRecord = true, assignmentId?: number) => { if (!selected.length) return toast.error("学習する単語がありません。"); if (!resume) { setWords(selected); setIndex(0); setResult({ known: 0, review: 0 }); setMissedWords([]); } setRecordingEnabled(shouldRecord); setRecommendedTestId(assignmentId); setFlipped(false); setAnswer(""); setChecked(false); setSwipeExitCard(null); setRemainingSeconds(kind === "test" ? minutesFor(resume ? Math.max(1, selected.length - index) : selected.length) * 60 : null); setMode(kind); if (kind === "practice" || kind === "test") learningSessionRef.current = shouldRecord ? { id: crypto.randomUUID(), startedAt: new Date() } : null; };
-  const openSettings = (kind: SessionKind, selected: Word[], shouldRecord = true, assignmentId?: number) => { if (!selected.length) return toast.error("学習する単語がありません。"); setSettingsKind(kind); setSettingsWords(selected); setRecommendedTestId(assignmentId); setSettingsShouldRecord(shouldRecord); setTrainingMode(false); setRepeatMode(false); setContinueFromPrevious(false); setExpandedRating(null); setOrder("normal"); setDirection("question"); setPool("normal"); setQuestionCount(Math.min(10, selected.length)); setMode("settings"); };
-  const applySettings = () => { if (settingsKind === "practice" && continueFromPrevious) { const draft = readStoredPractice(); if (draft) { setRecordingEnabled(true); setTrainingMode(draft.training); setRepeatMode(draft.repeat); setSubject(draft.subject); setWords(draft.words); setIndex(draft.index); setResult(draft.result); setMissedWords(draft.missedWords); setOrder(draft.order); setDirection(draft.direction); setPool(draft.pool); setFlipped(false); setAnswer(""); setChecked(false); setSwipeExitCard(null); setRemainingSeconds(null); setMode("practice"); toast.success("前回の練習の続きから再開します。"); return; } toast.info("続きから再開できる練習はありません。新しく開始します。"); } const prepared = prepareWords(); const selected = settingsKind === "test" ? prepared.slice(0, questionCount) : prepared; startSession(settingsKind, selected, false, settingsShouldRecord, recommendedTestId); };
-  const selectBook = (value: string) => { const next = availableBooks.find(item => item.id === value); setBookId(value); setStart("1"); setEnd(next ? String(next.words.length) : ""); };
-  const openNoteEditor = () => { if (!active?.id) return toast.error("保存済みの単語カードで一言メモを利用できます。"); setNoteDraft(activeNote); setNoteEditorOpen(true); };
-  const speakWord = (word: Word) => { if (!word.front || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return toast.error("この端末では発音機能を利用できません。"); window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(word.front); utterance.lang = subject === "英単語" ? "en-US" : "ja-JP"; utterance.rate = 0.9; window.speechSynthesis.speak(utterance); };
-  const speakActiveWord = () => { if (!active) return; speakWord(active); };
-  const receiveAssignedWordbook = async (recommendedTestId: number) => { try { const result = await claimWordbook.mutateAsync({ recommendedTestId }); await Promise.all([utils.classroom.recommendedTests.list.invalidate(), utils.wordbooks.list.invalidate()]); toast.success(result.alreadyClaimed ? "この単語帳はすでに追加されています。" : "配布された単語帳を追加しました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "単語帳を受け取れませんでした。"); } };
-  const persistNote = async () => { if (!active?.id) return; try { const saved = await saveNote.mutateAsync({ wordId: active.id, note: noteDraft }); utils.wordNotes.list.setData(undefined, current => { const rest = (current ?? []).filter(item => item.wordId !== saved.wordId); return saved.note ? [...rest, { ...saved, updatedAt: new Date() }] : rest; }); setNoteEditorOpen(false); toast.success(saved.note ? "一言メモを保存しました。" : "一言メモを削除しました。"); } catch (error) { toast.error(error instanceof Error ? error.message : "一言メモを保存できませんでした。"); } };
-  const saveRange = async () => { if (!selectedBook || !rangeWords.length) return toast.error("単語帳と範囲を選択してください。"); try { await createSet.mutateAsync({ wordbookId: Number(selectedBook.id), rangeStart: Number(start), rangeEnd: Number(end), label: `${selectedBook.name} 第${start}〜${end}語` }); await utils.studySets.list.invalidate(); toast.success("学習セットを保存しました。下のセットをタップして開始できます。"); } catch (error) { toast.error(error instanceof Error ? error.message : "保存できませんでした。"); } };
-  const finish = (known: boolean, rating: PracticeRating = known ? "known" : "review") => { if (!active || advanceLock.current) return; advanceLock.current = true; const answered = active; if (mode === "practice" && repeatMode) { const nextWords = [...words.slice(index + 1), ...words.slice(0, index + 1)]; setWords(nextWords); setIndex(0); setFlipped(false); setAnswer(""); setChecked(false); window.setTimeout(() => { advanceLock.current = false; }, 80); return; } const needsReview = rating === "review" || rating === "slow";
+  const startSession = (
+    kind: SessionKind,
+    selected: Word[],
+    resume = false,
+    shouldRecord = true,
+    assignmentId?: number
+  ) => {
+    if (!selected.length) return toast.error("学習する単語がありません。");
+    if (!resume) {
+      setWords(selected);
+      setIndex(0);
+      setResult({ known: 0, review: 0 });
+      setMissedWords([]);
+    }
+    setRecordingEnabled(shouldRecord);
+    setRecommendedTestId(assignmentId);
+    setFlipped(false);
+    setAnswer("");
+    setChecked(false);
+    setSwipeExitCard(null);
+    setRemainingSeconds(
+      kind === "test"
+        ? minutesFor(
+            resume ? Math.max(1, selected.length - index) : selected.length
+          ) * 60
+        : null
+    );
+    setMode(kind);
+    if (kind === "practice" || kind === "test")
+      learningSessionRef.current = shouldRecord
+        ? { id: crypto.randomUUID(), startedAt: new Date() }
+        : null;
+  };
+  const openSettings = (
+    kind: SessionKind,
+    selected: Word[],
+    shouldRecord = true,
+    assignmentId?: number
+  ) => {
+    if (!selected.length) return toast.error("学習する単語がありません。");
+    setSettingsKind(kind);
+    setSettingsWords(selected);
+    setRecommendedTestId(assignmentId);
+    setSettingsShouldRecord(shouldRecord);
+    setTrainingMode(false);
+    setRepeatMode(false);
+    setContinueFromPrevious(false);
+    setExpandedRating(null);
+    setOrder("normal");
+    setDirection("question");
+    setPool("normal");
+    setQuestionCount(Math.min(10, selected.length));
+    setMode("settings");
+  };
+  const applySettings = () => {
+    if (settingsKind === "practice" && continueFromPrevious) {
+      const draft = readStoredPractice();
+      if (draft) {
+        setRecordingEnabled(true);
+        setTrainingMode(draft.training);
+        setRepeatMode(draft.repeat);
+        setSubject(draft.subject);
+        setWords(draft.words);
+        setIndex(draft.index);
+        setResult(draft.result);
+        setMissedWords(draft.missedWords);
+        setOrder(draft.order);
+        setDirection(draft.direction);
+        setPool(draft.pool);
+        setFlipped(false);
+        setAnswer("");
+        setChecked(false);
+        setSwipeExitCard(null);
+        setRemainingSeconds(null);
+        setMode("practice");
+        toast.success("前回の練習の続きから再開します。");
+        return;
+      }
+      toast.info("続きから再開できる練習はありません。新しく開始します。");
+    }
+    const prepared = prepareWords();
+    const selected =
+      settingsKind === "test" ? prepared.slice(0, questionCount) : prepared;
+    startSession(
+      settingsKind,
+      selected,
+      false,
+      settingsShouldRecord,
+      recommendedTestId
+    );
+  };
+  const selectBook = (value: string) => {
+    const next = availableBooks.find(item => item.id === value);
+    setBookId(value);
+    setStart("1");
+    setEnd(next ? String(next.words.length) : "");
+  };
+  const openNoteEditor = () => {
+    if (!active?.id)
+      return toast.error("保存済みの単語カードで一言メモを利用できます。");
+    setNoteDraft(activeNote);
+    setNoteEditorOpen(true);
+  };
+  const speakWord = (word: Word) => {
+    if (
+      !word.front ||
+      !("speechSynthesis" in window) ||
+      typeof SpeechSynthesisUtterance === "undefined"
+    )
+      return toast.error("この端末では発音機能を利用できません。");
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(word.front);
+    utterance.lang = subject === "英単語" ? "en-US" : "ja-JP";
+    utterance.rate = 0.9;
+    window.speechSynthesis.speak(utterance);
+  };
+  const speakActiveWord = () => {
+    if (!active) return;
+    speakWord(active);
+  };
+  const receiveAssignedWordbook = async (recommendedTestId: number) => {
+    try {
+      const result = await claimWordbook.mutateAsync({ recommendedTestId });
+      await Promise.all([
+        utils.classroom.recommendedTests.list.invalidate(),
+        utils.wordbooks.list.invalidate(),
+      ]);
+      toast.success(
+        result.alreadyClaimed
+          ? "この単語帳はすでに追加されています。"
+          : "配布された単語帳を追加しました。"
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "単語帳を受け取れませんでした。"
+      );
+    }
+  };
+  const persistNote = async () => {
+    if (!active?.id) return;
+    try {
+      const saved = await saveNote.mutateAsync({
+        wordId: active.id,
+        note: noteDraft,
+      });
+      utils.wordNotes.list.setData(undefined, current => {
+        const rest = (current ?? []).filter(
+          item => item.wordId !== saved.wordId
+        );
+        return saved.note
+          ? [...rest, { ...saved, updatedAt: new Date() }]
+          : rest;
+      });
+      setNoteEditorOpen(false);
+      toast.success(
+        saved.note ? "一言メモを保存しました。" : "一言メモを削除しました。"
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "一言メモを保存できませんでした。"
+      );
+    }
+  };
+  const saveRange = async () => {
+    if (!selectedBook || !rangeWords.length)
+      return toast.error("単語帳と範囲を選択してください。");
+    try {
+      await createSet.mutateAsync({
+        wordbookId: Number(selectedBook.id),
+        rangeStart: Number(start),
+        rangeEnd: Number(end),
+        label: `${selectedBook.name} 第${start}〜${end}語`,
+      });
+      await utils.studySets.list.invalidate();
+      toast.success(
+        "学習セットを保存しました。下のセットをタップして開始できます。"
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "保存できませんでした。"
+      );
+    }
+  };
+  const finish = (
+    known: boolean,
+    rating: PracticeRating = known ? "known" : "review"
+  ) => {
+    if (!active || advanceLock.current) return;
+    advanceLock.current = true;
+    const answered = active;
+    if (mode === "practice" && repeatMode) {
+      const nextWords = [
+        ...words.slice(index + 1),
+        ...words.slice(0, index + 1),
+      ];
+      setWords(nextWords);
+      setIndex(0);
+      setFlipped(false);
+      setAnswer("");
+      setChecked(false);
+      window.setTimeout(() => {
+        advanceLock.current = false;
+      }, 80);
+      return;
+    }
+    const needsReview = rating === "review" || rating === "slow";
     // Test mistakes are always treated as × (review), while practice keeps its four-way rating.
     const scheduledRating = mode === "test" && !known ? "review" : rating;
     scheduleAutoReview(answered.id, scheduledRating);
-    const isTraining = mode === "practice" && trainingMode; const nextWords = isTraining ? needsReview ? [...words.slice(index + 1), ...words.slice(0, index + 1)] : words.filter((_, wordIndex) => wordIndex !== index) : words; const last = isTraining ? nextWords.length === 0 : index + 1 >= words.length; setResult(current => ({ known: current.known + (needsReview ? 0 : 1), review: current.review + (needsReview ? 1 : 0) })); if (needsReview) setMissedWords(current => [...current, answered]); if (last) { commitLearningSession(); setMode("result"); setRemainingSeconds(null); if (mode === "practice" && recordingEnabled) clearStoredPractice(); void Promise.all([review.refetch(), dashboard.refetch()]); } else if (isTraining) { setWords(nextWords); setIndex(current => needsReview ? 0 : Math.min(current, nextWords.length - 1)); setFlipped(false); setAnswer(""); setChecked(false); } else { setIndex(current => current + 1); setFlipped(false); setAnswer(""); setChecked(false); } if (recordingEnabled) persistenceQueue.current = persistenceQueue.current.then(() => record.mutateAsync({ wordId: answered.id, mode: mode === "test" ? "test" : "practice", isCorrect: rating !== "review", practiceRating: scheduledRating, recommendedTestId: mode === "test" ? recommendedTestId : undefined }).then(() => undefined)).catch(error => { toast.error(error instanceof Error ? error.message : "回答記録を保存できませんでした。"); }); window.setTimeout(() => { advanceLock.current = false; }, 80); };
-  const interruptPractice = () => { if (!words.length || !active) return setMode("choose"); commitLearningSession(); if (recordingEnabled) { storePractice({ version: 1, subject, words, index, result, missedWords, order, direction, pool, training: trainingMode, repeat: repeatMode, savedAt: new Date().toISOString() }); toast.info("途中の練習を保存しました。次回の練習設定で「続きから」をオンにしてください。"); } setMode("choose"); };
-  const swipe = (rating: PracticeRating, axis: SwipeAxis) => { if (!active || advanceLock.current) return; pointerStart.current = null; setSwipePreview(null); if (exitTimer.current) window.clearTimeout(exitTimer.current); setSwipeExitCard({ word: active, showAnswer, rating, axis, originX: cardX.get(), originY: cardY.get() }); exitTimer.current = window.setTimeout(() => setSwipeExitCard(null), 310); cardX.set(0); cardY.set(0); finish(rating !== "review" && rating !== "slow", rating); };
-  const pointerDown = (event: React.PointerEvent<HTMLDivElement>) => { if (advanceLock.current) return; event.preventDefault(); event.currentTarget.setPointerCapture?.(event.pointerId); pointerStart.current = { x: event.clientX, y: event.clientY }; didDrag.current = false; setSwipePreview(null); cardX.set(0); cardY.set(0); };
-  const pointerMove = (event: React.PointerEvent<HTMLDivElement>) => { if (pointerStart.current === null || advanceLock.current) return; const deltaX = event.clientX - pointerStart.current.x; const deltaY = event.clientY - pointerStart.current.y; const distance = Math.hypot(deltaX, deltaY); if (distance > 8) didDrag.current = true; if (distance >= 24) setSwipePreview(swipeAxisFor(deltaX, deltaY)); else setSwipePreview(null); cardX.set(deltaX); cardY.set(deltaY); };
-  const settlePointerSwipe = (deltaX: number, deltaY: number) => { pointerStart.current = null; setSwipePreview(null); if (Math.hypot(deltaX, deltaY) >= 84) { const { axis, rating } = swipeAxisFor(deltaX, deltaY); swipe(rating, axis); } else { void animate(cardX, 0, { type: "spring", stiffness: 520, damping: 32 }); void animate(cardY, 0, { type: "spring", stiffness: 520, damping: 32 }); } };
-  const pointerUp = (event: React.PointerEvent<HTMLDivElement>) => { if (pointerStart.current === null) return; const deltaX = event.clientX - pointerStart.current.x; const deltaY = event.clientY - pointerStart.current.y; event.currentTarget.releasePointerCapture?.(event.pointerId); settlePointerSwipe(deltaX, deltaY); };
-  const pointerCancel = () => { if (pointerStart.current === null) return; settlePointerSwipe(cardX.get(), cardY.get()); };
+    const isTraining = mode === "practice" && trainingMode;
+    const nextWords = isTraining
+      ? needsReview
+        ? [...words.slice(index + 1), ...words.slice(0, index + 1)]
+        : words.filter((_, wordIndex) => wordIndex !== index)
+      : words;
+    const last = isTraining
+      ? nextWords.length === 0
+      : index + 1 >= words.length;
+    setResult(current => ({
+      known: current.known + (needsReview ? 0 : 1),
+      review: current.review + (needsReview ? 1 : 0),
+    }));
+    if (needsReview) setMissedWords(current => [...current, answered]);
+    if (last) {
+      commitLearningSession();
+      setMode("result");
+      setRemainingSeconds(null);
+      if (mode === "practice" && recordingEnabled) clearStoredPractice();
+      void Promise.all([review.refetch(), dashboard.refetch()]);
+    } else if (isTraining) {
+      setWords(nextWords);
+      setIndex(current =>
+        needsReview ? 0 : Math.min(current, nextWords.length - 1)
+      );
+      setFlipped(false);
+      setAnswer("");
+      setChecked(false);
+    } else {
+      setIndex(current => current + 1);
+      setFlipped(false);
+      setAnswer("");
+      setChecked(false);
+    }
+    if (recordingEnabled)
+      persistenceQueue.current = persistenceQueue.current
+        .then(() =>
+          record
+            .mutateAsync({
+              wordId: answered.id,
+              mode: mode === "test" ? "test" : "practice",
+              isCorrect: rating !== "review",
+              practiceRating: scheduledRating,
+              recommendedTestId:
+                mode === "test" ? recommendedTestId : undefined,
+            })
+            .then(() => undefined)
+        )
+        .catch(error => {
+          toast.error(
+            error instanceof Error
+              ? error.message
+              : "回答記録を保存できませんでした。"
+          );
+        });
+    window.setTimeout(() => {
+      advanceLock.current = false;
+    }, 80);
+  };
+  const interruptPractice = () => {
+    if (!words.length || !active) return setMode("choose");
+    commitLearningSession();
+    if (recordingEnabled) {
+      storePractice({
+        version: 1,
+        subject,
+        words,
+        index,
+        result,
+        missedWords,
+        order,
+        direction,
+        pool,
+        training: trainingMode,
+        repeat: repeatMode,
+        savedAt: new Date().toISOString(),
+      });
+      toast.info(
+        "途中の練習を保存しました。次回の練習設定で「続きから」をオンにしてください。"
+      );
+    }
+    setMode("choose");
+  };
+  const swipe = (rating: PracticeRating, axis: SwipeAxis) => {
+    if (!active || advanceLock.current) return;
+    pointerStart.current = null;
+    setSwipePreview(null);
+    if (exitTimer.current) window.clearTimeout(exitTimer.current);
+    setSwipeExitCard({
+      word: active,
+      showAnswer,
+      rating,
+      axis,
+      originX: cardX.get(),
+      originY: cardY.get(),
+    });
+    exitTimer.current = window.setTimeout(() => setSwipeExitCard(null), 310);
+    cardX.set(0);
+    cardY.set(0);
+    finish(rating !== "review" && rating !== "slow", rating);
+  };
+  const pointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (advanceLock.current) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    pointerStart.current = { x: event.clientX, y: event.clientY };
+    didDrag.current = false;
+    setSwipePreview(null);
+    cardX.set(0);
+    cardY.set(0);
+  };
+  const pointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (pointerStart.current === null || advanceLock.current) return;
+    const deltaX = event.clientX - pointerStart.current.x;
+    const deltaY = event.clientY - pointerStart.current.y;
+    const distance = Math.hypot(deltaX, deltaY);
+    if (distance > 8) didDrag.current = true;
+    if (distance >= 24) setSwipePreview(swipeAxisFor(deltaX, deltaY));
+    else setSwipePreview(null);
+    cardX.set(deltaX);
+    cardY.set(deltaY);
+  };
+  const settlePointerSwipe = (deltaX: number, deltaY: number) => {
+    pointerStart.current = null;
+    setSwipePreview(null);
+    if (Math.hypot(deltaX, deltaY) >= 84) {
+      const { axis, rating } = swipeAxisFor(deltaX, deltaY);
+      swipe(rating, axis);
+    } else {
+      void animate(cardX, 0, { type: "spring", stiffness: 520, damping: 32 });
+      void animate(cardY, 0, { type: "spring", stiffness: 520, damping: 32 });
+    }
+  };
+  const pointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (pointerStart.current === null) return;
+    const deltaX = event.clientX - pointerStart.current.x;
+    const deltaY = event.clientY - pointerStart.current.y;
+    event.currentTarget.releasePointerCapture?.(event.pointerId);
+    settlePointerSwipe(deltaX, deltaY);
+  };
+  const pointerCancel = () => {
+    if (pointerStart.current === null) return;
+    settlePointerSwipe(cardX.get(), cardY.get());
+  };
 
-  if (mode === "list") { const allListWordsRevealed = listWords.length > 0 && listWords.every((word, itemIndex) => revealedListWords.has(String(word.id ?? `${word.front}-${itemIndex}`))); const allListMeaningsVisible = listWords.length > 0 && listWords.every((word, itemIndex) => !hiddenListMeanings.has(String(word.id ?? `${word.front}-${itemIndex}`))); const toggleAllListWords = () => setRevealedListWords(allListWordsRevealed ? new Set() : new Set(listWords.map((word, itemIndex) => String(word.id ?? `${word.front}-${itemIndex}`)))); const toggleAllListMeanings = () => setHiddenListMeanings(allListMeaningsVisible ? new Set(listWords.map((word, itemIndex) => String(word.id ?? `${word.front}-${itemIndex}`))) : new Set()); return <div className="space-y-4 px-4 pb-28 pt-5"><section className="glass-card rounded-[28px] p-5"><div className="flex items-center justify-between gap-3"><div><p className="eyebrow">word list</p><h1 className="mt-1 text-2xl font-bold">一覧</h1><p className="mt-1 text-xs text-slate-400">英語・意味はタップするたびに表示／非表示を切り替えられます。</p></div><button type="button" onClick={() => setMode("choose")} className="rounded-xl border border-white/15 px-3 py-2 text-xs font-bold">戻る</button></div><div className="mt-4 grid grid-cols-2 gap-2"><button type="button" onClick={toggleAllListWords} className="rounded-xl border border-cyan-200/25 bg-cyan-300/10 px-3 py-2 text-xs font-bold text-cyan-100">{allListWordsRevealed ? "英語を全て隠す" : "英語を全て表示"}</button><button type="button" onClick={toggleAllListMeanings} className="rounded-xl border border-violet-200/25 bg-violet-300/10 px-3 py-2 text-xs font-bold text-violet-100">{allListMeaningsVisible ? "意味を全て隠す" : "意味を全て表示"}</button></div></section><section className="glass-card overflow-hidden rounded-[28px] p-3"><div className="grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] items-center gap-3 border-b border-white/10 px-3 pb-3 text-[10px] font-bold tracking-widest text-slate-400"><span>{subject === "英単語" ? "英語" : "その他"}</span><span className="h-4 bg-white/20"/><span>意味</span></div><div className="divide-y divide-white/10">{listWords.map((word, itemIndex) => { const wordKey = String(word.id ?? `${word.front}-${itemIndex}`); const revealed = revealedListWords.has(wordKey); const meaningVisible = !hiddenListMeanings.has(wordKey); return <div key={wordKey} className="grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] items-center gap-3 px-3 py-4"><div className="relative min-w-0"><div className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 transition ${revealed ? "bg-cyan-300/10" : "bg-slate-400/10"}`}><button type="button" aria-label={`${word.front}を${revealed ? "隠す" : "表示"}`} onClick={() => setRevealedListWords(current => { const next = new Set(current); if (revealed) next.delete(wordKey); else next.add(wordKey); return next; })} className={`min-w-0 flex-1 break-words text-left text-sm font-bold ${revealed ? "text-slate-100" : "text-transparent"}`}><span aria-hidden={!revealed}>{word.front}</span>{!revealed && <span className="absolute inset-0 grid place-items-center rounded-xl bg-slate-400/80 text-xs text-slate-950">タップして英語を表示</span>}</button><button type="button" aria-label={`${word.front}の音声を再生`} onClick={() => speakWord(word)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cyan-300/15 text-cyan-200 transition hover:bg-cyan-300/25"><Volume2 className="h-4 w-4"/></button></div></div><span className="h-12 bg-white/20"/><button type="button" aria-label={`${word.back}を${meaningVisible ? "隠す" : "表示"}`} onClick={() => setHiddenListMeanings(current => { const next = new Set(current); if (meaningVisible) next.add(wordKey); else next.delete(wordKey); return next; })} className={`min-w-0 break-words rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${meaningVisible ? "text-slate-200" : "bg-slate-400/80 text-transparent"}`}><span aria-hidden={!meaningVisible}>{word.back}</span>{!meaningVisible && <span className="block text-center text-xs text-slate-950">タップして意味を表示</span>}</button></div>; })}</div></section></div>; }
-  if (mode === "result") return <div className="px-4 pb-28 pt-8"><section className="glass-card rounded-[30px] p-6 text-center"><Trophy className="mx-auto h-10 w-10 text-amber-200"/><h1 className="mt-4 text-2xl font-bold">学習を記録しました</h1><p className="mt-3 text-sm">覚えた：{result.known}　復習：{result.review}</p>{missedWords.length > 0 && <div className="mt-6 text-left"><p className="text-sm font-bold">復習対象一覧（{missedWords.length}問）</p><div className="mt-3 max-h-48 space-y-2 overflow-y-auto">{missedWords.map((word, itemIndex) => <div key={`${word.id ?? word.front}-${itemIndex}`} className="rounded-xl bg-violet-300/10 px-3 py-2"><p className="text-sm font-bold">{word.back}</p><p className="mt-1 text-xs text-violet-100">答え：{word.front}</p></div>)}</div><button onClick={() => startSession("test", missedWords)} className="mt-4 w-full rounded-xl bg-violet-300 py-3 text-sm font-bold text-slate-950">復習対象だけをもう一度テストする</button></div>}<button onClick={() => setMode("choose")} className="mt-6 w-full rounded-xl border border-white/15 py-3">学習セット一覧へ戻る</button></section></div>;
-  if (mode === "timedOut") return <div className="px-4 pb-28 pt-8"><section className="glass-card rounded-[30px] p-6 text-center"><Clock3 className="mx-auto h-10 w-10 text-violet-200"/><p className="eyebrow mt-4">time limit</p><h1 className="mt-2 text-2xl font-bold">制限時間になりました</h1><p className="mt-3 text-sm leading-6 text-slate-300">{words.length - index}問が残っています。もう一度解くと、未回答の問題から続きを再開します。</p><button onClick={() => startSession("test", words, true)} className="mt-6 w-full rounded-xl bg-cyan-300 py-3 font-bold text-slate-950">続きをもう一度解く</button><button onClick={() => setMode("choose")} className="mt-3 w-full text-xs text-slate-400">学習セット一覧へ戻る</button></section></div>;
-  if (mode === "reviewChoose") return <div className="space-y-4 px-4 pb-28 pt-5"><section className="glass-card rounded-[28px] p-5"><p className="eyebrow">review route</p><h1 className="mt-2 text-2xl font-bold">復習をはじめる</h1><p className="mt-2 text-xs leading-5 text-slate-400">復習対象を単語帳ごとに分けています。各単語帳の「練習」または「テスト」から開始できます。</p></section>{review.isLoading ? <p className="rounded-2xl bg-white/[.045] p-4 text-sm text-slate-400">復習対象を読み込んでいます…</p> : reviewGroups.length ? reviewGroups.map(group => <section key={group.wordbookId ?? group.title} className="glass-card rounded-[26px] p-4"><div className="flex items-start justify-between gap-3"><div><p className="eyebrow">review cards</p><h2 className="mt-1 text-lg font-bold">{group.title}の単語カードの復習</h2></div><span className="shrink-0 rounded-full bg-violet-300/15 px-2.5 py-1 text-[10px] font-bold text-violet-100">{group.words.length}語</span></div><div className="mt-4 grid grid-cols-2 gap-3"><button onClick={() => openSettings("practice", group.words)} className="rounded-2xl bg-cyan-300 py-3.5 text-sm font-bold text-slate-950"><BookOpen className="mr-1 inline h-4 w-4"/>練習</button><button onClick={() => openSettings("test", group.words)} className="rounded-2xl border border-violet-200/30 bg-violet-300/10 py-3.5 text-sm font-bold text-violet-100"><Target className="mr-1 inline h-4 w-4"/>テスト</button></div></section>) : <p className="rounded-2xl bg-white/[.045] p-4 text-sm text-slate-400">現在、復習対象の単語はありません。</p>}<button onClick={() => setMode("choose")} className="w-full text-xs text-slate-400">単語カード一覧へ戻る</button></div>;
-  if (mode === "settings") return <div className="space-y-4 px-4 pb-28 pt-5"><section className="glass-card rounded-[28px] p-5"><p className="eyebrow">{settingsKind} settings</p><h1 className="mt-2 text-2xl font-bold">{settingsKind === "practice" ? "練習の設定" : "テストの設定"}</h1><p className="mt-2 text-xs leading-5 text-slate-400">意味を先に表示し、答えを確認すると英語・漢字を表示します。</p><div className="mt-5 space-y-4"><SettingDropdown label="出題の並び" hint="問題を表示する順番を選びます。" value={order} onChange={value => setOrder(value as Order)} options={[{ value: "normal", label: "通常" }, { value: "reverse", label: "逆" }, { value: "random", label: "ランダム" }]}/><SettingDropdown label="最初に出す方" hint="問題から答えへ進むか、答えから問題へ進むかを選びます。" value={direction} onChange={value => setDirection(value as Direction)} options={[{ value: "question", label: "問→答" }, { value: "answer", label: "答→問" }]}/><SettingDropdown label="出題カード" hint="MISS / BAD・ESCAPE / AVOIDのカードを優先して確認できます。" value={pool} onChange={value => setPool(value as Pool)} options={[{ value: "normal", label: "通常" }, { value: "mistakes", label: "間違いの多いもの" }]}/>{settingsKind === "practice" && <button type="button" role="switch" aria-label="特訓モード" aria-checked={trainingMode} onClick={() => { if (!repeatMode) setTrainingMode(value => !value); }} disabled={repeatMode} className="flex w-full items-center justify-between rounded-2xl border border-amber-200/30 bg-amber-300/10 p-4 text-left text-slate-700 disabled:cursor-not-allowed disabled:opacity-45"><span><span className="text-sm font-bold">特訓モード</span><span className="mt-1 block text-xs text-slate-500">右（GREAT / PERFECT）または上（THINK / DELAY）になるまで、左・下のカードを繰り返します。</span></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${trainingMode ? "bg-amber-200 text-slate-900" : "bg-slate-200 text-slate-500"}`}>{trainingMode ? "ON" : "OFF"}</span></button>}{settingsKind === "practice" && <button type="button" role="switch" aria-label="繰り返しモード" aria-checked={repeatMode} onClick={() => { setRepeatMode(value => !value); setTrainingMode(false); }} className="flex w-full items-center justify-between rounded-2xl border border-slate-300/30 bg-slate-300/10 p-4 text-left text-slate-700"><span><span className="text-sm font-bold">繰り返しモード</span><span className="mt-1 block text-xs text-slate-500">四方向すべてを灰色の■で表示し、記録せずカードを繰り返します。特訓モードとは併用できません。</span></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${repeatMode ? "bg-slate-500 text-white" : "bg-slate-200 text-slate-500"}`}>{repeatMode ? "ON" : "OFF"}</span></button>}{settingsKind === "practice" && <section className="rounded-2xl bg-white/[.045] p-4"><div className="flex items-start justify-between"><div><p className="text-sm font-bold">判定メーター</p><p className="mt-1 text-xs text-slate-400">カードを4方向へ振り分けた数です。タップすると単語を確認できます。</p></div><span className="rounded-full bg-cyan-300/10 px-2 py-1 text-[10px] font-bold text-cyan-700">{settingsWords.length}語</span></div><div className="mt-3 grid grid-cols-2 gap-2">{(Object.keys(ratingMeta) as PracticeRating[]).map(rating => { const meta = ratingMeta[rating]; const count = ratingWords[rating].length; const percent = settingsWords.length ? Math.round((count / settingsWords.length) * 100) : 0; const expanded = expandedRating === rating; return <div key={rating} className="rounded-xl bg-slate-950/25 p-3 text-left"><button type="button" aria-expanded={expanded} onClick={() => setExpandedRating(expanded ? null : rating)} className="w-full text-left"><div className="flex items-center justify-between"><span className={`text-xs font-bold ${meta.tone}`}>{meta.symbol} {meta.label}</span><span className="text-sm font-extrabold">{count}</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/60"><div className={`h-full rounded-full bg-current transition-[width] duration-200 ${meta.tone}`} style={{ width: `${percent}%` }} /></div><p className="mt-1 text-[10px] text-slate-400">{meta.description}</p></button>{expanded && <div className="mt-3 border-t border-slate-400/20 pt-2"><p className="text-xs font-semibold text-slate-600">{count ? ratingWords[rating].map(word => word.front).join("、") : "まだこの判定の単語はありません"}</p><div className="mt-2 grid grid-cols-2 gap-2"><span onClick={event => event.stopPropagation()}><button type="button" disabled={!count} onClick={() => openSettings("practice", ratingWords[rating], false)} className="w-full rounded-lg bg-cyan-300 py-2 text-[10px] font-bold text-slate-950 disabled:opacity-40">練習モード</button></span><span onClick={event => event.stopPropagation()}><button type="button" disabled={!count} onClick={() => openSettings("test", ratingWords[rating], false)} className="w-full rounded-lg border border-violet-300/30 py-2 text-[10px] font-bold text-violet-700 disabled:opacity-40">テストモード</button></span></div><p className="mt-2 text-[10px] text-slate-500">この再練習・再テストは学習記録に保存されません。</p></div>}</div>; })}</div></section>}{settingsKind === "practice" && <button type="button" role="switch" aria-checked={continueFromPrevious} disabled={!hasStoredPractice} onClick={() => setContinueFromPrevious(value => !value)} className="flex w-full items-center justify-between rounded-2xl border border-amber-200/20 bg-amber-300/10 p-4 text-left text-amber-100 disabled:cursor-not-allowed disabled:opacity-45"><span><RotateCcw className="mr-2 inline h-4 w-4"/><span className="text-sm font-bold">続きから</span><span className="mt-1 block text-xs text-slate-300">{hasStoredPractice ? "前回途中で終えた練習から再開します。" : "途中で終えた練習がある時に使えます。"}</span></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${continueFromPrevious ? "bg-amber-200 text-slate-950" : "bg-white/10 text-slate-300"}`}>{continueFromPrevious ? "ON" : "OFF"}</span></button>}{settingsKind === "practice" && subject === "英単語" && <button type="button" role="switch" aria-checked={voiceEnabled} onClick={() => setVoiceEnabled(value => { const next = !value; try { window.localStorage.setItem(voiceStorageKey, next ? "on" : "off"); } catch { /* localStorage is optional */ } return next; })} className="flex w-full items-center justify-between rounded-2xl border border-cyan-200/20 bg-cyan-300/10 p-4 text-left text-cyan-100"><span><BookOpen className="mr-2 inline h-4 w-4"/><span className="text-sm font-bold">英単語の音声</span><span className="mt-1 block text-xs text-slate-300">{voiceEnabled ? "カードを裏返すと英語を読み上げます。" : "カードを裏返しても読み上げません。"}</span></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${voiceEnabled ? "bg-cyan-200 text-slate-950" : "bg-white/10 text-slate-300"}`}>{voiceEnabled ? "ON" : "OFF"}</span></button>}{settingsKind === "test" && <section className="rounded-2xl bg-white/[.045] p-4"><SettingDropdown label="出題数" hint="10問ごとに制限時間が5分増えます。" value={questionCount} onChange={value => setQuestionCount(Number(value))} options={countOptions.map(count => ({ value: count, label: `${count}問` }))}/><div className="mt-3 flex items-center justify-between rounded-xl bg-slate-950/30 px-3 py-2"><span className="text-xs text-slate-400">制限時間</span><span className="font-mono text-sm font-bold text-amber-200">{minutesFor(questionCount)}分</span></div></section>}</div><button onClick={applySettings} className="mt-6 w-full rounded-2xl bg-cyan-300 py-4 text-sm font-bold text-slate-950">{settingsKind === "practice" ? "この設定で練習する" : "この設定でテストを始める"} <ArrowRight className="ml-1 inline h-4 w-4"/></button><button onClick={() => setMode("choose")} className="mt-3 w-full text-xs text-slate-400">戻る</button></section></div>;
-  if (mode === "test" && active) { const correct = answer.trim().normalize("NFKC").toLocaleLowerCase() === expectedAnswer.trim().normalize("NFKC").toLocaleLowerCase(); return <div className="px-4 pb-28 pt-5"><div className="mb-4 flex items-center justify-between text-xs"><span>テスト {index + 1} / {words.length}</span><span className="rounded-full bg-violet-300/15 px-2.5 py-1 font-mono font-bold text-violet-100"><Clock3 className="mr-1 inline h-3.5 w-3.5"/>{formatClock(remainingSeconds ?? 0)}</span><button onClick={() => { commitLearningSession(); setRemainingSeconds(null); setMode("choose"); }}>終了する</button></div><section className="glass-card rounded-[30px] p-5"><p className="text-xs text-slate-400">{direction === "question" ? "問題を見て、答えを入力してください" : "答えを見て、問題を入力してください"}</p><h1 className="mt-8 text-center text-4xl font-bold">{displayedText}</h1>{!checked ? <><input value={answer} onChange={event => setAnswer(event.target.value)} onKeyDown={event => event.key === "Enter" && setChecked(true)} className="mt-10 w-full rounded-2xl border border-white/14 bg-slate-950/35 px-4 py-4 text-center text-lg" placeholder="答えを入力"/><button onClick={() => setChecked(true)} className="mt-3 w-full rounded-xl bg-cyan-300 py-3 font-bold text-slate-950">答えを確認する</button></> : <div className={`mt-8 rounded-2xl p-4 ${correct ? "bg-cyan-300/10" : "bg-violet-300/10"}`}><p className={`text-xs font-bold ${correct ? "text-cyan-100" : "text-violet-100"}`}>{correct ? "正解です" : "復習に入れます"}</p><p className="mt-2 text-center text-3xl font-extrabold">{expectedAnswer}</p><button onClick={() => finish(correct)} className="mt-5 w-full rounded-xl bg-cyan-300 py-3 font-bold text-slate-950">{correct ? "次の問題" : "復習に入れる"}</button></div>}</section></div>; }
-  if (mode === "practice" && active) return <div className="px-4 pb-28 pt-5"><div className="mb-4 flex justify-between text-xs"><span>練習 {index + 1} / {words.length}{trainingMode ? "・特訓" : ""}</span><button onClick={interruptPractice}>終了する</button></div><div className="relative mx-auto h-[calc(100svh-220px)] min-h-[460px] max-h-[760px] max-w-md overflow-visible"><div className="absolute inset-x-8 bottom-2 top-6 rounded-[28px] bg-white/15"/><div className="absolute inset-x-4 bottom-1 top-3 rounded-[28px] bg-white/30"/><motion.div key={`${active.id ?? active.front}-${index}`} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerCancel} onLostPointerCapture={pointerCancel} style={{x:cardX, y:cardY, rotate:cardRotate}} onClick={() => { if (!didDrag.current) setFlipped(value => !value); didDrag.current = false; }} aria-label="単語カードをスワイプ" className="glass-card absolute inset-x-0 top-0 z-0 flex h-full touch-none select-none cursor-grab flex-col justify-between rounded-[30px] p-6 text-slate-950 shadow-[0_24px_48px_rgba(0,0,0,.3)] active:cursor-grabbing"><div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-slate-400"><span>{subject === "漢字" ? "その他" : subject}</span><div className="flex items-center gap-2"><button type="button" aria-label="単語詳細を開く" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); setDetailOpen(value => !value); }} className="grid h-8 w-8 place-items-center rounded-xl bg-slate-950/10 text-slate-600 transition hover:bg-slate-950/15"><Settings2 className="h-4 w-4" /></button><span>{showAnswer ? "answer" : "question"}</span></div></div>{swipePreview && <div className={`pointer-events-none absolute z-20 flex flex-col items-center gap-1 text-5xl font-black opacity-45 ${repeatMode ? "text-slate-400" : ratingMeta[swipePreview.rating].tone} ${swipePreview.axis === "right" ? "right-6 top-1/2 -translate-y-1/2" : swipePreview.axis === "left" ? "left-6 top-1/2 -translate-y-1/2" : swipePreview.axis === "up" ? "left-1/2 top-6 -translate-x-1/2" : "bottom-6 left-1/2 -translate-x-1/2"}`}><span>{repeatMode ? "■" : ratingMeta[swipePreview.rating].symbol}</span><span className="text-xs tracking-normal">{repeatMode ? "REPEAT" : ratingMeta[swipePreview.rating].label}</span></div>}{detailOpen ? <div className="my-auto flex w-full flex-col items-center text-center overflow-y-auto"><p className="text-[10px] font-bold uppercase tracking-widest text-cyan-700">単語の詳細</p>{active.imageUrl ? <img loading="lazy" decoding="async" src={active.imageUrl} alt={`${active.front}のイメージ`} className="mt-3 max-h-28 w-full rounded-2xl object-cover" /> : null}<p className="mt-3 text-2xl font-extrabold">{active.front}</p><p className="mt-1 text-lg font-bold text-slate-600">{active.back}</p>{active.reading && <p className="mt-1 text-sm text-slate-500">読み：{active.reading}</p>}{active.exampleSentence && <p className="mt-3 text-base font-semibold leading-6">{active.exampleSentence}</p>}{active.exampleTranslation && <p className="mt-1 text-sm leading-6 text-slate-500">{active.exampleTranslation}</p>}<button type="button" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); speakActiveWord(); }} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-cyan-200 px-3 py-2 text-xs font-bold text-slate-950"><Volume2 className="h-4 w-4" />発音を聞く</button></div> : <motion.p key={`${index}-${showAnswer ? "front" : "back"}`} initial={{opacity:0,y:4}} animate={{opacity:1,y:0}} transition={{duration:.1}} className="my-auto text-center text-4xl font-extrabold tracking-[-.05em]">{displayedText}</motion.p>}<div className="flex items-end justify-between gap-3"><button type="button" onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); openNoteEditor(); }} className={`flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-2 text-[10px] font-bold transition ${activeNote ? "border-amber-300/70 bg-amber-200/25 text-amber-700 shadow-[0_0_18px_rgba(251,191,36,.28)]" : "border-slate-300 bg-white/50 text-slate-500"}`}><MessageSquareText className="h-3.5 w-3.5"/>{activeNote ? "一言あり" : "一言メモ"}</button><div className="flex flex-col items-end gap-2"><p className="text-right text-[10px] leading-5 text-slate-400">右：GREAT / PERFECT　左：MISS / BAD<br/>上：THINK / DELAY　下：ESCAPE / AVOID</p></div></div></motion.div><AnimatePresence>{swipeExitCard && <PracticeSwipeExit key={`${swipeExitCard.word.id ?? swipeExitCard.word.front}-${swipeExitCard.axis}-${index}`} word={swipeExitCard.word} subject={subject} showAnswer={swipeExitCard.showAnswer} rating={swipeExitCard.rating} axis={swipeExitCard.axis} originX={swipeExitCard.originX} originY={swipeExitCard.originY} repeat={repeatMode}/>}</AnimatePresence></div>{noteEditorOpen && <div className="fixed inset-0 z-50 grid place-items-end bg-slate-950/60 p-4 sm:place-items-center" onClick={() => setNoteEditorOpen(false)}><section className="w-full max-w-md rounded-[26px] border border-white/15 bg-background p-5 text-foreground shadow-2xl" onClick={event => event.stopPropagation()}><div className="flex items-center justify-between"><div><p className="text-xs font-bold text-amber-600">{active.front}</p><h2 className="mt-1 text-lg font-bold">この単語への一言</h2></div><button onClick={() => setNoteEditorOpen(false)} aria-label="一言メモを閉じる" className="grid h-9 w-9 place-items-center rounded-xl bg-muted"><X className="h-4 w-4"/></button></div><textarea autoFocus aria-label="一言メモ" maxLength={500} value={noteDraft} onChange={event => setNoteDraft(event.target.value)} placeholder="覚え方、間違えやすい点、例文など" className="mt-4 min-h-32 w-full resize-none rounded-xl border border-border bg-background p-3 text-sm text-foreground"/><div className="mt-2 flex justify-between text-[10px] text-muted-foreground"><span>空欄で保存するとメモを削除します。</span><span>{noteDraft.length}/500</span></div><button onClick={() => void persistNote()} disabled={saveNote.isPending} className="mt-4 w-full rounded-xl bg-amber-300 py-3 text-sm font-bold text-slate-950 disabled:opacity-60">{saveNote.isPending ? "保存しています…" : "保存する"}</button></section></div>}</div>;
-  const visibleSets = (sets.data ?? []).filter(set => set.subject === (subject === "英単語" ? "english" : "kanji")).filter(set => (!setQuery.trim() || set.label.toLocaleLowerCase().includes(setQuery.trim().toLocaleLowerCase())) && (setFilter === "all" || favoriteSetIds.has(set.id)));
-  const orderedSets=[...visibleSets].sort((a,b)=>{const ai=cardSetOrder.indexOf(a.id),bi=cardSetOrder.indexOf(b.id);return (ai<0?9999:ai)-(bi<0?9999:bi);});
-  const moveSetDown=(id:number)=>{const ids=orderedSets.map(set=>set.id),i=ids.indexOf(id);if(i<0||i===ids.length-1)return;const next=[...ids];[next[i],next[i+1]]=[next[i+1],next[i]];setCardSetOrder(next);try{window.localStorage.setItem("studyverse-card-sets-order",JSON.stringify(next));}catch{}setLongPressedSet(null);};
-  const moveSetUp=(id:number)=>{const ids=orderedSets.map(set=>set.id),i=ids.indexOf(id);if(i<=0)return;const next=[...ids];[next[i-1],next[i]]=[next[i],next[i-1]];setCardSetOrder(next);try{window.localStorage.setItem("studyverse-card-sets-order",JSON.stringify(next));}catch{}setLongPressedSet(null);};
-  const toggleFavoriteSet = (id: number) => setFavoriteSetIds(current => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
-  return <div className="cards-library px-4 pb-32 pt-4"><section className="library-top"><div><p className="eyebrow">saved learning sets</p><h1>単語カード</h1></div><span>{visibleSets.length}件</span><label className="library-search"><Search className="h-4 w-4"/><input value={setQuery} onChange={event => setSetQuery(event.target.value)} placeholder="学習セットを検索" aria-label="学習セットを検索"/></label><div className="library-segments">{(["英単語","漢字"] as Subject[]).map(item => <button key={item} onClick={() => { setSubject(item); setBookId(""); setSetQuery(""); setSetFilter("all"); }} className={subject === item ? "is-active" : ""}>{item === "漢字" ? "その他" : item}</button>)}</div><div className="library-filters" aria-label="単語カードの絞り込み"><button aria-label="すべての学習セット" onClick={() => setSetFilter("all")} className={setFilter === "all" ? "is-active" : ""}>一覧</button><button onClick={() => setSetFilter("favorites")} className={setFilter === "favorites" ? "is-active" : ""}>お気に入り</button></div><div className="library-view-toggle" aria-label="単語カードの表示形式"><button onClick={() => setViewMode("list")} className={viewMode === "list" ? "is-active" : ""} aria-label="学習セットをリスト表示"><List className="h-4 w-4" />リスト</button><button onClick={() => setViewMode("grid")} className={viewMode === "grid" ? "is-active" : ""} aria-label="学習セットを本棚表示"><Grid2X2 className="h-4 w-4" />本棚</button></div></section>
-    {setCreationOpen && <section className="set-create-panel"><div className="flex items-center justify-between"><div><p className="eyebrow">new learning set</p><h2>範囲を保存する</h2></div><button onClick={() => setSetCreationOpen(false)} aria-label="追加を閉じる"><X className="h-4 w-4"/></button></div><div className="mt-4 grid gap-2 sm:grid-cols-3"><select value={bookId} onChange={event => selectBook(event.target.value)}><option value="">単語帳を選択</option>{availableBooks.map(book => <option key={book.id} value={book.id}>{book.name}（{book.words.length}語）</option>)}</select><input aria-label="開始番号" type="number" min="1" max={selectedBook?.words.length} value={start} onChange={event => setStart(event.target.value)}/><input aria-label="終了番号" type="number" min="1" max={selectedBook?.words.length} value={end} onChange={event => setEnd(event.target.value)}/></div><button disabled={createSet.isPending} onClick={() => void saveRange()} className="set-save">保存する（{rangeWords.length}語）</button></section>}
-    <section className={`set-list ${viewMode === "grid" ? "set-grid" : ""}`} aria-label="保存済みの学習セット"><span className="sr-only">保存済みの学習セット</span>{visibleSets.length ? orderedSets.map(set => { const favorite=favoriteSetIds.has(set.id); const cover=coverStyles[String(set.id)]; return <article key={set.id} style={cover?.color ? { background: cover.color } : undefined} onPointerDown={() => { setPressTimer.current = window.setTimeout(() => setLongPressedSet(set.id), 600); }} onPointerUp={() => { if (setPressTimer.current) window.clearTimeout(setPressTimer.current); }} onPointerCancel={() => { if (setPressTimer.current) window.clearTimeout(setPressTimer.current); }} data-reorder-item={String(set.id)} className="set-item"><button onClick={() => setOpenSetId(openSetId === set.id ? null : set.id)} className="set-item-main"><span style={cover?.bookColor ? { background: cover.bookColor } : undefined} className="set-item-icon">{cover?.image ? <img loading="lazy" decoding="async" src={cover.image} alt="" /> : <BookOpen className="h-4 w-4" />}</span><span className="min-w-0 flex-1"><b>{set.label}</b><small>{set.words.length}語 ・ 学習セット</small></span><ChevronDown className={`h-4 w-4 text-slate-400 transition ${openSetId === set.id ? "rotate-180" : ""}`}/></button><div className="cover-actions"><button onClick={() => toggleFavoriteSet(set.id)} aria-label={`${set.label}を${favorite ? "お気に入りから外す" : "お気に入りに追加"}`} className={`favorite-button ${favorite ? "is-active" : ""}`}><Heart className="h-4 w-4" fill={favorite ? "currentColor" : "none"}/></button><CoverStylePicker namespace="card-sets" itemId={String(set.id)} style={cover} /></div>{openSetId === set.id && <div className="set-actions"><button onClick={() => openSettings("practice", set.words)}><BookOpen className="h-3.5 w-3.5"/>練習</button><button onClick={() => openSettings("test", set.words)}><Target className="h-3.5 w-3.5"/>テスト</button><button onClick={() => { setListTitle(set.label); setListWords(set.words); setRevealedListWords(new Set()); setHiddenListMeanings(new Set()); setMode("list"); }}><BookOpen className="h-3.5 w-3.5"/>一覧</button><button className="danger" onClick={() => void removeSet.mutateAsync({ savedStudySetId: set.id }).then(() => utils.studySets.list.invalidate())}>削除</button></div>}{longPressedSet === set.id && <span className="reorder-arrows"><button type="button" className="reorder-arrow-button" aria-label={`${set.label}を上へ移動`} onClick={event => { event.stopPropagation(); moveSetUp(set.id); }}>↑</button><button type="button" className="reorder-arrow-button" aria-label={`${set.label}を下へ移動`} onClick={event => { event.stopPropagation(); moveSetDown(set.id); }}>↓</button></span>}</article>; }) : <div className="library-empty"><BookOpen className="h-5 w-5"/><p>{setFilter === "favorites" ? "お気に入りの学習セットはまだありません。" : "条件に合う学習セットがありません。"}</p><small>右下の＋から単語帳の範囲をセットとして保存できます。</small></div>}</section>
-    {(assignments.data ?? []).length > 0 && <section className="assignment-list"><p className="eyebrow">from your teacher</p><h2>配信された教材</h2>{(assignments.data ?? []).map(item => item.deliveryType === "wordbook" ? <div key={item.id} className="assignment-item"><span><b>{item.wordbookTitle}</b><small>単語帳そのもの・{item.words.length}語</small></span><button type="button" disabled={item.claimed || claimWordbook.isPending} onClick={() => void receiveAssignedWordbook(item.id)}>{item.claimed ? "受取済み" : claimWordbook.isPending ? "受取中…" : "受け取る"}</button></div> : <button key={item.id} onClick={() => openSettings("test", item.words, true, item.id)} className="assignment-item"><span><b>{item.wordbookTitle}</b><small>第{item.rangeStart}〜{item.rangeEnd}語{item.randomized ? "・範囲内からランダム出題" : ""}{item.availableUntil ? `・${remainingPeriodLabel(item.availableUntil)}` : ""}</small></span><ArrowRight className="h-4 w-4"/></button>)}</section>}
-    <AnimatePresence>{(review.data ?? []).length > 0 && <motion.button initial={{opacity:0}} animate={{opacity:1}} onClick={() => setMode("reviewChoose")} className="review-shortcut"><RotateCcw className="h-4 w-4"/>単語カードの復習を開く</motion.button>}</AnimatePresence><FloatingAddButton label="学習セットを追加" onClick={() => { setSetCreationOpen(true); window.scrollTo({ top: 0, behavior: "auto" }); }}/></div>;
+  if (mode === "list") {
+    const allListWordsRevealed =
+      listWords.length > 0 &&
+      listWords.every((word, itemIndex) =>
+        revealedListWords.has(String(word.id ?? `${word.front}-${itemIndex}`))
+      );
+    const allListMeaningsVisible =
+      listWords.length > 0 &&
+      listWords.every(
+        (word, itemIndex) =>
+          !hiddenListMeanings.has(
+            String(word.id ?? `${word.front}-${itemIndex}`)
+          )
+      );
+    const toggleAllListWords = () =>
+      setRevealedListWords(
+        allListWordsRevealed
+          ? new Set()
+          : new Set(
+              listWords.map((word, itemIndex) =>
+                String(word.id ?? `${word.front}-${itemIndex}`)
+              )
+            )
+      );
+    const toggleAllListMeanings = () =>
+      setHiddenListMeanings(
+        allListMeaningsVisible
+          ? new Set(
+              listWords.map((word, itemIndex) =>
+                String(word.id ?? `${word.front}-${itemIndex}`)
+              )
+            )
+          : new Set()
+      );
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        <section className="glass-card rounded-[28px] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="eyebrow">word list</p>
+              <h1 className="mt-1 text-2xl font-bold">一覧</h1>
+              <p className="mt-1 text-xs text-slate-400">
+                英語・意味はタップするたびに表示／非表示を切り替えられます。
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMode("choose")}
+              className="rounded-xl border border-white/15 px-3 py-2 text-xs font-bold"
+            >
+              戻る
+            </button>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={toggleAllListWords}
+              className="rounded-xl border border-cyan-200/25 bg-cyan-300/10 px-3 py-2 text-xs font-bold text-cyan-100"
+            >
+              {allListWordsRevealed ? "英語を全て隠す" : "英語を全て表示"}
+            </button>
+            <button
+              type="button"
+              onClick={toggleAllListMeanings}
+              className="rounded-xl border border-violet-200/25 bg-violet-300/10 px-3 py-2 text-xs font-bold text-violet-100"
+            >
+              {allListMeaningsVisible ? "意味を全て隠す" : "意味を全て表示"}
+            </button>
+          </div>
+        </section>
+        <section className="glass-card overflow-hidden rounded-[28px] p-3">
+          <div className="grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] items-center gap-3 border-b border-white/10 px-3 pb-3 text-[10px] font-bold tracking-widest text-slate-400">
+            <span>{subject === "英単語" ? "英語" : "その他"}</span>
+            <span className="h-4 bg-white/20" />
+            <span>意味</span>
+          </div>
+          <div className="divide-y divide-white/10">
+            {listWords.map((word, itemIndex) => {
+              const wordKey = String(word.id ?? `${word.front}-${itemIndex}`);
+              const revealed = revealedListWords.has(wordKey);
+              const meaningVisible = !hiddenListMeanings.has(wordKey);
+              return (
+                <div
+                  key={wordKey}
+                  className="grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] items-center gap-3 px-3 py-4"
+                >
+                  <div className="relative min-w-0">
+                    <div
+                      className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 transition ${revealed ? "bg-cyan-300/10" : "bg-slate-400/10"}`}
+                    >
+                      <button
+                        type="button"
+                        aria-label={`${word.front}を${revealed ? "隠す" : "表示"}`}
+                        onClick={() =>
+                          setRevealedListWords(current => {
+                            const next = new Set(current);
+                            if (revealed) next.delete(wordKey);
+                            else next.add(wordKey);
+                            return next;
+                          })
+                        }
+                        className={`min-w-0 flex-1 break-words text-left text-sm font-bold ${revealed ? "text-slate-100" : "text-transparent"}`}
+                      >
+                        <span aria-hidden={!revealed}>{word.front}</span>
+                        {!revealed && (
+                          <span className="absolute inset-0 grid place-items-center rounded-xl bg-slate-400/80 text-xs text-slate-950">
+                            タップして英語を表示
+                          </span>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${word.front}の音声を再生`}
+                        onClick={() => speakWord(word)}
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cyan-300/15 text-cyan-200 transition hover:bg-cyan-300/25"
+                      >
+                        <Volume2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <span className="h-12 bg-white/20" />
+                  <button
+                    type="button"
+                    aria-label={`${word.back}を${meaningVisible ? "隠す" : "表示"}`}
+                    onClick={() =>
+                      setHiddenListMeanings(current => {
+                        const next = new Set(current);
+                        if (meaningVisible) next.add(wordKey);
+                        else next.delete(wordKey);
+                        return next;
+                      })
+                    }
+                    className={`min-w-0 break-words rounded-xl px-3 py-3 text-left text-sm font-semibold transition ${meaningVisible ? "text-slate-200" : "bg-slate-400/80 text-transparent"}`}
+                  >
+                    <span aria-hidden={!meaningVisible}>{word.back}</span>
+                    {!meaningVisible && (
+                      <span className="block text-center text-xs text-slate-950">
+                        タップして意味を表示
+                      </span>
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    );
+  }
+  if (mode === "result")
+    return (
+      <div className="px-4 pb-28 pt-8">
+        <section className="glass-card rounded-[30px] p-6 text-center">
+          <Trophy className="mx-auto h-10 w-10 text-amber-200" />
+          <h1 className="mt-4 text-2xl font-bold">学習を記録しました</h1>
+          <p className="mt-3 text-sm">
+            覚えた：{result.known}　復習：{result.review}
+          </p>
+          {missedWords.length > 0 && (
+            <div className="mt-6 text-left">
+              <p className="text-sm font-bold">
+                復習対象一覧（{missedWords.length}問）
+              </p>
+              <div className="mt-3 max-h-48 space-y-2 overflow-y-auto">
+                {missedWords.map((word, itemIndex) => (
+                  <div
+                    key={`${word.id ?? word.front}-${itemIndex}`}
+                    className="rounded-xl bg-violet-300/10 px-3 py-2"
+                  >
+                    <p className="text-sm font-bold">{word.back}</p>
+                    <p className="mt-1 text-xs text-violet-100">
+                      答え：{word.front}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <button
+                onClick={() => startSession("test", missedWords)}
+                className="mt-4 w-full rounded-xl bg-violet-300 py-3 text-sm font-bold text-slate-950"
+              >
+                復習対象だけをもう一度テストする
+              </button>
+            </div>
+          )}
+          <button
+            onClick={() => setMode("choose")}
+            className="mt-6 w-full rounded-xl border border-white/15 py-3"
+          >
+            学習セット一覧へ戻る
+          </button>
+        </section>
+      </div>
+    );
+  if (mode === "timedOut")
+    return (
+      <div className="px-4 pb-28 pt-8">
+        <section className="glass-card rounded-[30px] p-6 text-center">
+          <Clock3 className="mx-auto h-10 w-10 text-violet-200" />
+          <p className="eyebrow mt-4">time limit</p>
+          <h1 className="mt-2 text-2xl font-bold">制限時間になりました</h1>
+          <p className="mt-3 text-sm leading-6 text-slate-300">
+            {words.length - index}
+            問が残っています。もう一度解くと、未回答の問題から続きを再開します。
+          </p>
+          <button
+            onClick={() => startSession("test", words, true)}
+            className="mt-6 w-full rounded-xl bg-cyan-300 py-3 font-bold text-slate-950"
+          >
+            続きをもう一度解く
+          </button>
+          <button
+            onClick={() => setMode("choose")}
+            className="mt-3 w-full text-xs text-slate-400"
+          >
+            学習セット一覧へ戻る
+          </button>
+        </section>
+      </div>
+    );
+  if (mode === "reviewChoose")
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        <section className="glass-card rounded-[28px] p-5">
+          <p className="eyebrow">review route</p>
+          <h1 className="mt-2 text-2xl font-bold">復習をはじめる</h1>
+          <p className="mt-2 text-xs leading-5 text-slate-400">
+            復習対象を単語帳ごとに分けています。各単語帳の「練習」または「テスト」から開始できます。
+          </p>
+        </section>
+        {review.isLoading ? (
+          <p className="rounded-2xl bg-white/[.045] p-4 text-sm text-slate-400">
+            復習対象を読み込んでいます…
+          </p>
+        ) : reviewGroups.length ? (
+          reviewGroups.map(group => (
+            <section
+              key={group.wordbookId ?? group.title}
+              className="glass-card rounded-[26px] p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="eyebrow">review cards</p>
+                  <h2 className="mt-1 text-lg font-bold">
+                    {group.title}の単語カードの復習
+                  </h2>
+                </div>
+                <span className="shrink-0 rounded-full bg-violet-300/15 px-2.5 py-1 text-[10px] font-bold text-violet-100">
+                  {group.words.length}語
+                </span>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => openSettings("practice", group.words)}
+                  className="rounded-2xl bg-cyan-300 py-3.5 text-sm font-bold text-slate-950"
+                >
+                  <BookOpen className="mr-1 inline h-4 w-4" />
+                  練習
+                </button>
+                <button
+                  onClick={() => openSettings("test", group.words)}
+                  className="rounded-2xl border border-violet-200/30 bg-violet-300/10 py-3.5 text-sm font-bold text-violet-100"
+                >
+                  <Target className="mr-1 inline h-4 w-4" />
+                  テスト
+                </button>
+              </div>
+            </section>
+          ))
+        ) : (
+          <p className="rounded-2xl bg-white/[.045] p-4 text-sm text-slate-400">
+            現在、復習対象の単語はありません。
+          </p>
+        )}
+        <button
+          onClick={() => setMode("choose")}
+          className="w-full text-xs text-slate-400"
+        >
+          単語カード一覧へ戻る
+        </button>
+      </div>
+    );
+  if (mode === "settings")
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        <section className="glass-card rounded-[28px] p-5">
+          <p className="eyebrow">{settingsKind} settings</p>
+          <h1 className="mt-2 text-2xl font-bold">
+            {settingsKind === "practice" ? "練習の設定" : "テストの設定"}
+          </h1>
+          <p className="mt-2 text-xs leading-5 text-slate-400">
+            意味を先に表示し、答えを確認すると英語・漢字を表示します。
+          </p>
+          <div className="mt-5 space-y-4">
+            <SettingDropdown
+              label="出題の並び"
+              hint="問題を表示する順番を選びます。"
+              value={order}
+              onChange={value => setOrder(value as Order)}
+              options={[
+                { value: "normal", label: "通常" },
+                { value: "reverse", label: "逆" },
+                { value: "random", label: "ランダム" },
+              ]}
+            />
+            <SettingDropdown
+              label="最初に出す方"
+              hint="問題から答えへ進むか、答えから問題へ進むかを選びます。"
+              value={direction}
+              onChange={value => setDirection(value as Direction)}
+              options={[
+                { value: "question", label: "問→答" },
+                { value: "answer", label: "答→問" },
+              ]}
+            />
+            <SettingDropdown
+              label="出題カード"
+              hint="MISS / BAD・ESCAPE / AVOIDのカードを優先して確認できます。"
+              value={pool}
+              onChange={value => setPool(value as Pool)}
+              options={[
+                { value: "normal", label: "通常" },
+                { value: "mistakes", label: "間違いの多いもの" },
+                { value: "sticky", label: "付箋カードのみ" },
+              ]}
+            />
+            {settingsKind === "practice" && pool === "sticky" && (
+              <p className="-mt-2 rounded-xl bg-amber-300/10 px-3 py-2 text-xs text-amber-100">
+                付箋を付けたカードだけを出題します。カード右上の星から付箋を切り替えられます。
+              </p>
+            )}
+            {settingsKind === "practice" && (
+              <button
+                type="button"
+                role="switch"
+                aria-label="特訓モード"
+                aria-checked={trainingMode}
+                onClick={() => {
+                  if (!repeatMode) setTrainingMode(value => !value);
+                }}
+                disabled={repeatMode}
+                className="flex w-full items-center justify-between rounded-2xl border border-amber-200/30 bg-amber-300/10 p-4 text-left text-slate-700 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <span>
+                  <span className="text-sm font-bold">特訓モード</span>
+                  <span className="mt-1 block text-xs text-slate-500">
+                    右（GREAT / PERFECT）または上（THINK /
+                    DELAY）になるまで、左・下のカードを繰り返します。
+                  </span>
+                </span>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${trainingMode ? "bg-amber-200 text-slate-900" : "bg-slate-200 text-slate-500"}`}
+                >
+                  {trainingMode ? "ON" : "OFF"}
+                </span>
+              </button>
+            )}
+            {settingsKind === "practice" && (
+              <button
+                type="button"
+                role="switch"
+                aria-label="繰り返しモード"
+                aria-checked={repeatMode}
+                onClick={() => {
+                  setRepeatMode(value => !value);
+                  setTrainingMode(false);
+                }}
+                className="flex w-full items-center justify-between rounded-2xl border border-slate-300/30 bg-slate-300/10 p-4 text-left text-slate-700"
+              >
+                <span>
+                  <span className="text-sm font-bold">繰り返しモード</span>
+                  <span className="mt-1 block text-xs text-slate-500">
+                    四方向すべてを灰色の■で表示し、記録せずカードを繰り返します。特訓モードとは併用できません。
+                  </span>
+                </span>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${repeatMode ? "bg-slate-500 text-white" : "bg-slate-200 text-slate-500"}`}
+                >
+                  {repeatMode ? "ON" : "OFF"}
+                </span>
+              </button>
+            )}
+            {settingsKind === "practice" && (
+              <section className="rounded-2xl bg-white/[.045] p-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-sm font-bold">判定メーター</p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      カードを4方向へ振り分けた数です。タップすると単語を確認できます。
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-cyan-300/10 px-2 py-1 text-[10px] font-bold text-cyan-700">
+                    {settingsWords.length}語
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  {(Object.keys(ratingMeta) as PracticeRating[]).map(rating => {
+                    const meta = ratingMeta[rating];
+                    const count = ratingWords[rating].length;
+                    const percent = settingsWords.length
+                      ? Math.round((count / settingsWords.length) * 100)
+                      : 0;
+                    const expanded = expandedRating === rating;
+                    return (
+                      <div
+                        key={rating}
+                        className="rounded-xl bg-slate-950/25 p-3 text-left"
+                      >
+                        <button
+                          type="button"
+                          aria-expanded={expanded}
+                          onClick={() =>
+                            setExpandedRating(expanded ? null : rating)
+                          }
+                          className="w-full text-left"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className={`text-xs font-bold ${meta.tone}`}>
+                              {meta.symbol} {meta.label}
+                            </span>
+                            <span className="text-sm font-extrabold">
+                              {count}
+                            </span>
+                          </div>
+                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/60">
+                            <div
+                              className={`h-full rounded-full bg-current transition-[width] duration-200 ${meta.tone}`}
+                              style={{ width: `${percent}%` }}
+                            />
+                          </div>
+                          <p className="mt-1 text-[10px] text-slate-400">
+                            {meta.description}
+                          </p>
+                        </button>
+                        {expanded && (
+                          <div className="mt-3 border-t border-slate-400/20 pt-2">
+                            <p className="text-xs font-semibold text-slate-600">
+                              {count
+                                ? ratingWords[rating]
+                                    .map(word => word.front)
+                                    .join("、")
+                                : "まだこの判定の単語はありません"}
+                            </p>
+                            <div className="mt-2 grid grid-cols-2 gap-2">
+                              <span onClick={event => event.stopPropagation()}>
+                                <button
+                                  type="button"
+                                  disabled={!count}
+                                  onClick={() =>
+                                    openSettings(
+                                      "practice",
+                                      ratingWords[rating],
+                                      false
+                                    )
+                                  }
+                                  className="w-full rounded-lg bg-cyan-300 py-2 text-[10px] font-bold text-slate-950 disabled:opacity-40"
+                                >
+                                  練習モード
+                                </button>
+                              </span>
+                              <span onClick={event => event.stopPropagation()}>
+                                <button
+                                  type="button"
+                                  disabled={!count}
+                                  onClick={() =>
+                                    openSettings(
+                                      "test",
+                                      ratingWords[rating],
+                                      false
+                                    )
+                                  }
+                                  className="w-full rounded-lg border border-violet-300/30 py-2 text-[10px] font-bold text-violet-700 disabled:opacity-40"
+                                >
+                                  テストモード
+                                </button>
+                              </span>
+                            </div>
+                            <p className="mt-2 text-[10px] text-slate-500">
+                              この再練習・再テストは学習記録に保存されません。
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+            {settingsKind === "practice" && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={continueFromPrevious}
+                disabled={!hasStoredPractice}
+                onClick={() => setContinueFromPrevious(value => !value)}
+                className="flex w-full items-center justify-between rounded-2xl border border-amber-200/20 bg-amber-300/10 p-4 text-left text-amber-100 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <span>
+                  <RotateCcw className="mr-2 inline h-4 w-4" />
+                  <span className="text-sm font-bold">続きから</span>
+                  <span className="mt-1 block text-xs text-slate-300">
+                    {hasStoredPractice
+                      ? "前回途中で終えた練習から再開します。"
+                      : "途中で終えた練習がある時に使えます。"}
+                  </span>
+                </span>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${continueFromPrevious ? "bg-amber-200 text-slate-950" : "bg-white/10 text-slate-300"}`}
+                >
+                  {continueFromPrevious ? "ON" : "OFF"}
+                </span>
+              </button>
+            )}
+            {settingsKind === "practice" && subject === "英単語" && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={voiceEnabled}
+                onClick={() =>
+                  setVoiceEnabled(value => {
+                    const next = !value;
+                    try {
+                      window.localStorage.setItem(
+                        voiceStorageKey,
+                        next ? "on" : "off"
+                      );
+                    } catch {
+                      /* localStorage is optional */
+                    }
+                    return next;
+                  })
+                }
+                className="flex w-full items-center justify-between rounded-2xl border border-cyan-200/20 bg-cyan-300/10 p-4 text-left text-cyan-100"
+              >
+                <span>
+                  <BookOpen className="mr-2 inline h-4 w-4" />
+                  <span className="text-sm font-bold">英単語の音声</span>
+                  <span className="mt-1 block text-xs text-slate-300">
+                    {voiceEnabled
+                      ? "カードを裏返すと英語を読み上げます。"
+                      : "カードを裏返しても読み上げません。"}
+                  </span>
+                </span>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${voiceEnabled ? "bg-cyan-200 text-slate-950" : "bg-white/10 text-slate-300"}`}
+                >
+                  {voiceEnabled ? "ON" : "OFF"}
+                </span>
+              </button>
+            )}
+            {settingsKind === "test" && (
+              <section className="rounded-2xl bg-white/[.045] p-4">
+                <SettingDropdown
+                  label="出題数"
+                  hint="10問ごとに制限時間が5分増えます。"
+                  value={questionCount}
+                  onChange={value => setQuestionCount(Number(value))}
+                  options={countOptions.map(count => ({
+                    value: count,
+                    label: `${count}問`,
+                  }))}
+                />
+                <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-950/30 px-3 py-2">
+                  <span className="text-xs text-slate-400">制限時間</span>
+                  <span className="font-mono text-sm font-bold text-amber-200">
+                    {minutesFor(questionCount)}分
+                  </span>
+                </div>
+              </section>
+            )}
+          </div>
+          <button
+            onClick={applySettings}
+            className="mt-6 w-full rounded-2xl bg-cyan-300 py-4 text-sm font-bold text-slate-950"
+          >
+            {settingsKind === "practice"
+              ? "この設定で練習する"
+              : "この設定でテストを始める"}{" "}
+            <ArrowRight className="ml-1 inline h-4 w-4" />
+          </button>
+          <button
+            onClick={() => setMode("choose")}
+            className="mt-3 w-full text-xs text-slate-400"
+          >
+            戻る
+          </button>
+        </section>
+      </div>
+    );
+  if (mode === "test" && active) {
+    const correct =
+      answer.trim().normalize("NFKC").toLocaleLowerCase() ===
+      expectedAnswer.trim().normalize("NFKC").toLocaleLowerCase();
+    return (
+      <div className="px-4 pb-28 pt-5">
+        <div className="mb-4 flex items-center justify-between text-xs">
+          <span>
+            テスト {index + 1} / {words.length}
+          </span>
+          <button
+            type="button"
+            aria-label={`${active.front}の付箋を${isSticky(active) ? "外す" : "付ける"}`}
+            onClick={() => toggleSticky(active)}
+            className={`grid h-9 w-9 place-items-center rounded-xl ${isSticky(active) ? "bg-amber-300/25 text-amber-500" : "bg-white/10 text-slate-300"}`}
+          >
+            <Star
+              className="h-4 w-4"
+              fill={isSticky(active) ? "currentColor" : "none"}
+            />
+          </button>
+          <span className="rounded-full bg-violet-300/15 px-2.5 py-1 font-mono font-bold text-violet-100">
+            <Clock3 className="mr-1 inline h-3.5 w-3.5" />
+            {formatClock(remainingSeconds ?? 0)}
+          </span>
+          <button
+            onClick={() => {
+              commitLearningSession();
+              setRemainingSeconds(null);
+              setMode("choose");
+            }}
+          >
+            終了する
+          </button>
+        </div>
+        <section className="glass-card rounded-[30px] p-5">
+          <p className="text-xs text-slate-400">
+            {direction === "question"
+              ? "問題を見て、答えを入力してください"
+              : "答えを見て、問題を入力してください"}
+          </p>
+          <h1 className="mt-8 text-center text-4xl font-bold">
+            {displayedText}
+          </h1>
+          {!checked ? (
+            <>
+              <input
+                value={answer}
+                onChange={event => setAnswer(event.target.value)}
+                onKeyDown={event => event.key === "Enter" && setChecked(true)}
+                className="mt-10 w-full rounded-2xl border border-white/14 bg-slate-950/35 px-4 py-4 text-center text-lg"
+                placeholder="答えを入力"
+              />
+              <button
+                onClick={() => setChecked(true)}
+                className="mt-3 w-full rounded-xl bg-cyan-300 py-3 font-bold text-slate-950"
+              >
+                答えを確認する
+              </button>
+            </>
+          ) : (
+            <div
+              className={`mt-8 rounded-2xl p-4 ${correct ? "bg-cyan-300/10" : "bg-violet-300/10"}`}
+            >
+              <p
+                className={`text-xs font-bold ${correct ? "text-cyan-100" : "text-violet-100"}`}
+              >
+                {correct ? "正解です" : "復習に入れます"}
+              </p>
+              <p className="mt-2 text-center text-3xl font-extrabold">
+                {expectedAnswer}
+              </p>
+              <button
+                onClick={() => finish(correct)}
+                className="mt-5 w-full rounded-xl bg-cyan-300 py-3 font-bold text-slate-950"
+              >
+                {correct ? "次の問題" : "復習に入れる"}
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
+    );
+  }
+  if (mode === "practice" && active)
+    return (
+      <div className="px-4 pb-28 pt-5">
+        <div className="mb-4 flex justify-between text-xs">
+          <span>
+            練習 {index + 1} / {words.length}
+            {trainingMode ? "・特訓" : ""}
+          </span>
+          <button onClick={interruptPractice}>終了する</button>
+        </div>
+        <div className="relative mx-auto h-[calc(100svh-220px)] min-h-[460px] max-h-[760px] max-w-md overflow-visible">
+          <div className="absolute inset-x-8 bottom-2 top-6 rounded-[28px] bg-white/15" />
+          <div className="absolute inset-x-4 bottom-1 top-3 rounded-[28px] bg-white/30" />
+          <motion.div
+            key={`${active.id ?? active.front}-${index}`}
+            onPointerDown={pointerDown}
+            onPointerMove={pointerMove}
+            onPointerUp={pointerUp}
+            onPointerCancel={pointerCancel}
+            onLostPointerCapture={pointerCancel}
+            style={{ x: cardX, y: cardY, rotate: cardRotate }}
+            onClick={() => {
+              if (!didDrag.current) setFlipped(value => !value);
+              didDrag.current = false;
+            }}
+            aria-label="単語カードをスワイプ"
+            className="glass-card absolute inset-x-0 top-0 z-0 flex h-full touch-none select-none cursor-grab flex-col justify-between rounded-[30px] p-6 text-slate-950 shadow-[0_24px_48px_rgba(0,0,0,.3)] active:cursor-grabbing"
+          >
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              <span>{subject === "漢字" ? "その他" : subject}</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label={`${active.front}の付箋を${isSticky(active) ? "外す" : "付ける"}`}
+                  onPointerDown={event => event.stopPropagation()}
+                  onClick={event => {
+                    event.stopPropagation();
+                    toggleSticky(active);
+                  }}
+                  className={`grid h-8 w-8 place-items-center rounded-xl ${isSticky(active) ? "bg-amber-300/25 text-amber-500" : "bg-slate-950/10 text-slate-500"}`}
+                >
+                  <Star
+                    className="h-4 w-4"
+                    fill={isSticky(active) ? "currentColor" : "none"}
+                  />
+                </button>
+                <button
+                  type="button"
+                  aria-label="単語詳細を開く"
+                  onPointerDown={event => event.stopPropagation()}
+                  onClick={event => {
+                    event.stopPropagation();
+                    setDetailOpen(value => !value);
+                  }}
+                  className="grid h-8 w-8 place-items-center rounded-xl bg-slate-950/10 text-slate-600 transition hover:bg-slate-950/15"
+                >
+                  <Settings2 className="h-4 w-4" />
+                </button>
+                <span>{showAnswer ? "answer" : "question"}</span>
+              </div>
+            </div>
+            {swipePreview && (
+              <div
+                className={`pointer-events-none absolute z-20 flex flex-col items-center gap-1 text-5xl font-black opacity-45 ${repeatMode ? "text-slate-400" : ratingMeta[swipePreview.rating].tone} ${swipePreview.axis === "right" ? "right-6 top-1/2 -translate-y-1/2" : swipePreview.axis === "left" ? "left-6 top-1/2 -translate-y-1/2" : swipePreview.axis === "up" ? "left-1/2 top-6 -translate-x-1/2" : "bottom-6 left-1/2 -translate-x-1/2"}`}
+              >
+                <span>
+                  {repeatMode ? "■" : ratingMeta[swipePreview.rating].symbol}
+                </span>
+                <span className="text-xs tracking-normal">
+                  {repeatMode
+                    ? "REPEAT"
+                    : ratingMeta[swipePreview.rating].label}
+                </span>
+              </div>
+            )}
+            {detailOpen ? (
+              <div className="my-auto flex w-full flex-col items-center text-center overflow-y-auto">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-700">
+                  単語の詳細
+                </p>
+                {active.imageUrl ? (
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={active.imageUrl}
+                    alt={`${active.front}のイメージ`}
+                    className="mt-3 max-h-28 w-full rounded-2xl object-cover"
+                  />
+                ) : null}
+                <p className="mt-3 text-2xl font-extrabold">{active.front}</p>
+                <p className="mt-1 text-lg font-bold text-slate-600">
+                  {active.back}
+                </p>
+                {active.reading && (
+                  <p className="mt-1 text-sm text-slate-500">
+                    読み：{active.reading}
+                  </p>
+                )}
+                {active.exampleSentence && (
+                  <p className="mt-3 text-base font-semibold leading-6">
+                    {active.exampleSentence}
+                  </p>
+                )}
+                {active.exampleTranslation && (
+                  <p className="mt-1 text-sm leading-6 text-slate-500">
+                    {active.exampleTranslation}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onPointerDown={event => event.stopPropagation()}
+                  onClick={event => {
+                    event.stopPropagation();
+                    speakActiveWord();
+                  }}
+                  className="mt-3 inline-flex items-center gap-2 rounded-xl bg-cyan-200 px-3 py-2 text-xs font-bold text-slate-950"
+                >
+                  <Volume2 className="h-4 w-4" />
+                  発音を聞く
+                </button>
+              </div>
+            ) : (
+              <motion.p
+                key={`${index}-${showAnswer ? "front" : "back"}`}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.1 }}
+                className="my-auto text-center text-4xl font-extrabold tracking-[-.05em]"
+              >
+                {displayedText}
+              </motion.p>
+            )}
+            <div className="flex items-end justify-between gap-3">
+              <button
+                type="button"
+                onPointerDown={event => event.stopPropagation()}
+                onClick={event => {
+                  event.stopPropagation();
+                  openNoteEditor();
+                }}
+                className={`flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-2 text-[10px] font-bold transition ${activeNote ? "border-amber-300/70 bg-amber-200/25 text-amber-700 shadow-[0_0_18px_rgba(251,191,36,.28)]" : "border-slate-300 bg-white/50 text-slate-500"}`}
+              >
+                <MessageSquareText className="h-3.5 w-3.5" />
+                {activeNote ? "一言あり" : "一言メモ"}
+              </button>
+              <div className="flex flex-col items-end gap-2">
+                <p className="text-right text-[10px] leading-5 text-slate-400">
+                  右：GREAT / PERFECT　左：MISS / BAD
+                  <br />
+                  上：THINK / DELAY　下：ESCAPE / AVOID
+                </p>
+              </div>
+            </div>
+          </motion.div>
+          <AnimatePresence>
+            {swipeExitCard && (
+              <PracticeSwipeExit
+                key={`${swipeExitCard.word.id ?? swipeExitCard.word.front}-${swipeExitCard.axis}-${index}`}
+                word={swipeExitCard.word}
+                subject={subject}
+                showAnswer={swipeExitCard.showAnswer}
+                rating={swipeExitCard.rating}
+                axis={swipeExitCard.axis}
+                originX={swipeExitCard.originX}
+                originY={swipeExitCard.originY}
+                repeat={repeatMode}
+              />
+            )}
+          </AnimatePresence>
+        </div>
+        {noteEditorOpen && (
+          <div
+            className="fixed inset-0 z-50 grid place-items-end bg-slate-950/60 p-4 sm:place-items-center"
+            onClick={() => setNoteEditorOpen(false)}
+          >
+            <section
+              className="w-full max-w-md rounded-[26px] border border-white/15 bg-background p-5 text-foreground shadow-2xl"
+              onClick={event => event.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-bold text-amber-600">
+                    {active.front}
+                  </p>
+                  <h2 className="mt-1 text-lg font-bold">この単語への一言</h2>
+                </div>
+                <button
+                  onClick={() => setNoteEditorOpen(false)}
+                  aria-label="一言メモを閉じる"
+                  className="grid h-9 w-9 place-items-center rounded-xl bg-muted"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <textarea
+                autoFocus
+                aria-label="一言メモ"
+                maxLength={500}
+                value={noteDraft}
+                onChange={event => setNoteDraft(event.target.value)}
+                placeholder="覚え方、間違えやすい点、例文など"
+                className="mt-4 min-h-32 w-full resize-none rounded-xl border border-border bg-background p-3 text-sm text-foreground"
+              />
+              <div className="mt-2 flex justify-between text-[10px] text-muted-foreground">
+                <span>空欄で保存するとメモを削除します。</span>
+                <span>{noteDraft.length}/500</span>
+              </div>
+              <button
+                onClick={() => void persistNote()}
+                disabled={saveNote.isPending}
+                className="mt-4 w-full rounded-xl bg-amber-300 py-3 text-sm font-bold text-slate-950 disabled:opacity-60"
+              >
+                {saveNote.isPending ? "保存しています…" : "保存する"}
+              </button>
+            </section>
+          </div>
+        )}
+      </div>
+    );
+  const visibleSets = (sets.data ?? [])
+    .filter(set => set.subject === (subject === "英単語" ? "english" : "kanji"))
+    .filter(
+      set =>
+        (!setQuery.trim() ||
+          set.label
+            .toLocaleLowerCase()
+            .includes(setQuery.trim().toLocaleLowerCase())) &&
+        (setFilter === "all" || favoriteSetIds.has(set.id))
+    );
+  const orderedSets = [...visibleSets].sort((a, b) => {
+    const ai = cardSetOrder.indexOf(a.id),
+      bi = cardSetOrder.indexOf(b.id);
+    return (ai < 0 ? 9999 : ai) - (bi < 0 ? 9999 : bi);
+  });
+  const moveSetDown = (id: number) => {
+    const ids = orderedSets.map(set => set.id),
+      i = ids.indexOf(id);
+    if (i < 0 || i === ids.length - 1) return;
+    const next = [...ids];
+    [next[i], next[i + 1]] = [next[i + 1], next[i]];
+    setCardSetOrder(next);
+    try {
+      window.localStorage.setItem(
+        "studyverse-card-sets-order",
+        JSON.stringify(next)
+      );
+    } catch {}
+    setLongPressedSet(null);
+  };
+  const moveSetUp = (id: number) => {
+    const ids = orderedSets.map(set => set.id),
+      i = ids.indexOf(id);
+    if (i <= 0) return;
+    const next = [...ids];
+    [next[i - 1], next[i]] = [next[i], next[i - 1]];
+    setCardSetOrder(next);
+    try {
+      window.localStorage.setItem(
+        "studyverse-card-sets-order",
+        JSON.stringify(next)
+      );
+    } catch {}
+    setLongPressedSet(null);
+  };
+  const toggleFavoriteSet = (id: number) =>
+    setFavoriteSetIds(current => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  return (
+    <>
+      {hasStoredPractice && (
+        <button
+          type="button"
+          aria-label="途中セッションを再開"
+          onClick={resumePracticeShortcut}
+          onPointerDown={moveResumeButton}
+          onPointerMove={moveResumeButton}
+          onPointerUp={finishResumeButtonMove}
+          onPointerCancel={finishResumeButtonMove}
+          style={{ top: `${resumeButtonY}%` }}
+          className="fixed left-0 z-40 flex -translate-y-1/2 touch-none items-center gap-1 rounded-r-2xl bg-amber-300 px-3 py-3 text-xs font-extrabold text-slate-950 shadow-lg"
+        >
+          <RotateCcw className="h-4 w-4" />
+          続きから
+        </button>
+      )}
+      <div className="cards-library px-4 pb-32 pt-4">
+        <section className="library-top">
+          <div>
+            <p className="eyebrow">saved learning sets</p>
+            <h1>単語カード</h1>
+          </div>
+          <span>{visibleSets.length}件</span>
+          <label className="library-search">
+            <Search className="h-4 w-4" />
+            <input
+              value={setQuery}
+              onChange={event => setSetQuery(event.target.value)}
+              placeholder="学習セットを検索"
+              aria-label="学習セットを検索"
+            />
+          </label>
+          <div className="library-segments">
+            {(["英単語", "漢字"] as Subject[]).map(item => (
+              <button
+                key={item}
+                onClick={() => {
+                  setSubject(item);
+                  setBookId("");
+                  setSetQuery("");
+                  setSetFilter("all");
+                }}
+                className={subject === item ? "is-active" : ""}
+              >
+                {item === "漢字" ? "その他" : item}
+              </button>
+            ))}
+          </div>
+          <div className="library-filters" aria-label="単語カードの絞り込み">
+            <button
+              aria-label="すべての学習セット"
+              onClick={() => setSetFilter("all")}
+              className={setFilter === "all" ? "is-active" : ""}
+            >
+              一覧
+            </button>
+            <button
+              onClick={() => setSetFilter("favorites")}
+              className={setFilter === "favorites" ? "is-active" : ""}
+            >
+              お気に入り
+            </button>
+          </div>
+          <div
+            className="library-view-toggle"
+            aria-label="単語カードの表示形式"
+          >
+            <button
+              onClick={() => setViewMode("list")}
+              className={viewMode === "list" ? "is-active" : ""}
+              aria-label="学習セットをリスト表示"
+            >
+              <List className="h-4 w-4" />
+              リスト
+            </button>
+            <button
+              onClick={() => setViewMode("grid")}
+              className={viewMode === "grid" ? "is-active" : ""}
+              aria-label="学習セットを本棚表示"
+            >
+              <Grid2X2 className="h-4 w-4" />
+              本棚
+            </button>
+          </div>
+        </section>
+        {setCreationOpen && (
+          <section className="set-create-panel">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="eyebrow">new learning set</p>
+                <h2>範囲を保存する</h2>
+              </div>
+              <button
+                onClick={() => setSetCreationOpen(false)}
+                aria-label="追加を閉じる"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-4 grid gap-2 sm:grid-cols-3">
+              <select
+                value={bookId}
+                onChange={event => selectBook(event.target.value)}
+              >
+                <option value="">単語帳を選択</option>
+                {availableBooks.map(book => (
+                  <option key={book.id} value={book.id}>
+                    {book.name}（{book.words.length}語）
+                  </option>
+                ))}
+              </select>
+              <input
+                aria-label="開始番号"
+                type="number"
+                min="1"
+                max={selectedBook?.words.length}
+                value={start}
+                onChange={event => setStart(event.target.value)}
+              />
+              <input
+                aria-label="終了番号"
+                type="number"
+                min="1"
+                max={selectedBook?.words.length}
+                value={end}
+                onChange={event => setEnd(event.target.value)}
+              />
+            </div>
+            <button
+              disabled={createSet.isPending}
+              onClick={() => void saveRange()}
+              className="set-save"
+            >
+              保存する（{rangeWords.length}語）
+            </button>
+          </section>
+        )}
+        <section
+          className={`set-list ${viewMode === "grid" ? "set-grid" : ""}`}
+          aria-label="保存済みの学習セット"
+        >
+          <span className="sr-only">保存済みの学習セット</span>
+          {visibleSets.length ? (
+            orderedSets.map(set => {
+              const favorite = favoriteSetIds.has(set.id);
+              const cover = coverStyles[String(set.id)];
+              return (
+                <article
+                  key={set.id}
+                  style={cover?.color ? { background: cover.color } : undefined}
+                  onPointerDown={() => {
+                    setPressTimer.current = window.setTimeout(
+                      () => setLongPressedSet(set.id),
+                      600
+                    );
+                  }}
+                  onPointerUp={() => {
+                    if (setPressTimer.current)
+                      window.clearTimeout(setPressTimer.current);
+                  }}
+                  onPointerCancel={() => {
+                    if (setPressTimer.current)
+                      window.clearTimeout(setPressTimer.current);
+                  }}
+                  data-reorder-item={String(set.id)}
+                  className="set-item"
+                >
+                  <button
+                    onClick={() =>
+                      setOpenSetId(openSetId === set.id ? null : set.id)
+                    }
+                    className="set-item-main"
+                  >
+                    <span
+                      style={
+                        cover?.bookColor
+                          ? { background: cover.bookColor }
+                          : undefined
+                      }
+                      className="set-item-icon"
+                    >
+                      {cover?.image ? (
+                        <img
+                          loading="lazy"
+                          decoding="async"
+                          src={cover.image}
+                          alt=""
+                        />
+                      ) : (
+                        <BookOpen className="h-4 w-4" />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <b>{set.label}</b>
+                      <small>{set.words.length}語 ・ 学習セット</small>
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 text-slate-400 transition ${openSetId === set.id ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  <div className="cover-actions">
+                    <button
+                      onClick={() => toggleFavoriteSet(set.id)}
+                      aria-label={`${set.label}を${favorite ? "お気に入りから外す" : "お気に入りに追加"}`}
+                      className={`favorite-button ${favorite ? "is-active" : ""}`}
+                    >
+                      <Heart
+                        className="h-4 w-4"
+                        fill={favorite ? "currentColor" : "none"}
+                      />
+                    </button>
+                    <CoverStylePicker
+                      namespace="card-sets"
+                      itemId={String(set.id)}
+                      style={cover}
+                    />
+                  </div>
+                  {openSetId === set.id && (
+                    <div className="set-actions">
+                      <button
+                        onClick={() => openSettings("practice", set.words)}
+                      >
+                        <BookOpen className="h-3.5 w-3.5" />
+                        練習
+                      </button>
+                      <button onClick={() => openSettings("test", set.words)}>
+                        <Target className="h-3.5 w-3.5" />
+                        テスト
+                      </button>
+                      <button
+                        onClick={() => {
+                          setListTitle(set.label);
+                          setListWords(set.words);
+                          setRevealedListWords(new Set());
+                          setHiddenListMeanings(new Set());
+                          setMode("list");
+                        }}
+                      >
+                        <BookOpen className="h-3.5 w-3.5" />
+                        一覧
+                      </button>
+                      <button
+                        className="danger"
+                        onClick={() =>
+                          void removeSet
+                            .mutateAsync({ savedStudySetId: set.id })
+                            .then(() => utils.studySets.list.invalidate())
+                        }
+                      >
+                        削除
+                      </button>
+                    </div>
+                  )}
+                  {longPressedSet === set.id && (
+                    <span className="reorder-arrows">
+                      <button
+                        type="button"
+                        className="reorder-arrow-button"
+                        aria-label={`${set.label}を上へ移動`}
+                        onClick={event => {
+                          event.stopPropagation();
+                          moveSetUp(set.id);
+                        }}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="reorder-arrow-button"
+                        aria-label={`${set.label}を下へ移動`}
+                        onClick={event => {
+                          event.stopPropagation();
+                          moveSetDown(set.id);
+                        }}
+                      >
+                        ↓
+                      </button>
+                    </span>
+                  )}
+                </article>
+              );
+            })
+          ) : (
+            <div className="library-empty">
+              <BookOpen className="h-5 w-5" />
+              <p>
+                {setFilter === "favorites"
+                  ? "お気に入りの学習セットはまだありません。"
+                  : "条件に合う学習セットがありません。"}
+              </p>
+              <small>
+                右下の＋から単語帳の範囲をセットとして保存できます。
+              </small>
+            </div>
+          )}
+        </section>
+        {(assignments.data ?? []).length > 0 && (
+          <section className="assignment-list">
+            <p className="eyebrow">from your teacher</p>
+            <h2>配信された教材</h2>
+            {(assignments.data ?? []).map(item =>
+              item.deliveryType === "wordbook" ? (
+                <div key={item.id} className="assignment-item">
+                  <span>
+                    <b>{item.wordbookTitle}</b>
+                    <small>単語帳そのもの・{item.words.length}語</small>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={item.claimed || claimWordbook.isPending}
+                    onClick={() => void receiveAssignedWordbook(item.id)}
+                  >
+                    {item.claimed
+                      ? "受取済み"
+                      : claimWordbook.isPending
+                        ? "受取中…"
+                        : "受け取る"}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  key={item.id}
+                  onClick={() =>
+                    openSettings("test", item.words, true, item.id)
+                  }
+                  className="assignment-item"
+                >
+                  <span>
+                    <b>{item.wordbookTitle}</b>
+                    <small>
+                      第{item.rangeStart}〜{item.rangeEnd}語
+                      {item.randomized ? "・範囲内からランダム出題" : ""}
+                      {item.availableUntil
+                        ? `・${remainingPeriodLabel(item.availableUntil)}`
+                        : ""}
+                    </small>
+                  </span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              )
+            )}
+          </section>
+        )}
+        <AnimatePresence>
+          {(review.data ?? []).length > 0 && (
+            <motion.button
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              onClick={() => setMode("reviewChoose")}
+              className="review-shortcut"
+            >
+              <RotateCcw className="h-4 w-4" />
+              単語カードの復習を開く
+            </motion.button>
+          )}
+        </AnimatePresence>
+        <FloatingAddButton
+          label="学習セットを追加"
+          onClick={() => {
+            setSetCreationOpen(true);
+            window.scrollTo({ top: 0, behavior: "auto" });
+          }}
+        />
+      </div>
+    </>
+  );
 }
