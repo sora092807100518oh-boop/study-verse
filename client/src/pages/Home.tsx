@@ -4,8 +4,10 @@ import {
   ArrowRight,
   Bell,
   BookOpen,
+  BookOpenCheck,
   BrainCircuit,
-  CalendarDays,
+  CalendarClock,
+  ChartNoAxesCombined,
   Check,
   ChevronDown,
   Egg,
@@ -23,6 +25,7 @@ import {
   LibraryBig,
   LogOut,
   Menu,
+  House,
   MoonStar,
   NotebookPen,
   Pause,
@@ -35,9 +38,11 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
-  Target,
+  Orbit,
+  Medal,
   TimerReset,
   Store,
+  Target,
   Trophy,
   Trash2,
   UserRound,
@@ -211,10 +216,10 @@ const initialBooks: Record<Subject, Book[]> = {
   ],
 };
 
-const navItems: { key: NavKey; label: string; icon: typeof MoonStar }[] = [
-  { key: "home", label: "ホーム", icon: MoonStar },
+const navItems: { key: NavKey; label: string; icon: typeof House }[] = [
+  { key: "home", label: "ホーム", icon: House },
   { key: "books", label: "単語帳", icon: LibraryBig },
-  { key: "cards", label: "単語カード", icon: BookOpen },
+  { key: "cards", label: "単語カード", icon: BookOpenCheck },
   { key: "market", label: "マーケット", icon: Store },
   { key: "admin", label: "管理画面", icon: Settings2 },
 ];
@@ -3736,7 +3741,7 @@ export function HomeView({
         onClick={action(() => setSheet("calendar"))}
       >
         <span>
-          <CalendarDays />
+          <CalendarClock />
         </span>
         <b>カレンダー</b>
         <AnimatePresence mode="wait" initial={false}>
@@ -3765,7 +3770,7 @@ export function HomeView({
         onClick={action(() => setSheet("trend"))}
       >
         <span>
-          <Target />
+          <ChartNoAxesCombined />
         </span>
         <b>学習の推移</b>
       </button>
@@ -3789,7 +3794,7 @@ export function HomeView({
         }
       >
         <span>
-          <Sparkles />
+          <Orbit />
         </span>
         <b>モンスター</b>
         {(() => {
@@ -3839,7 +3844,7 @@ export function HomeView({
         onClick={action(() => setSheet("mission"))}
       >
         <span>
-          <Trophy />
+          <Medal />
         </span>
         <b>ミッション</b>
       </button>
