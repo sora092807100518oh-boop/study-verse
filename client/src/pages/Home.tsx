@@ -3171,7 +3171,7 @@ function StreakPage({
                 </>
               )}
               {groupExited && !joined && (
-                <p className="group-exited-note">今週は再参加できません。</p>
+                <p className="group-exited-note">日曜18時から参加できます。</p>
               )}
             </section>
             {isWaitingForGroupStart ? (
