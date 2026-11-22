@@ -2862,7 +2862,7 @@ function StreakPage({
   const isExistingParticipant =
     joined && joinedAt !== null && joinedAt < sundayStart.getTime();
   const isWaitingForGroupStart =
-    !joined || (isGroupWaitingWindow && !isExistingParticipant);
+    isGroupWaitingWindow && joined && !isExistingParticipant;
   const groupVisible = joined || isGroupWaitingWindow;
   const isLateJoin = joined && !isExistingParticipant && isAfterMondayDeadline;
   const joinGroup = () => {
@@ -3154,7 +3154,7 @@ function StreakPage({
                 <div className="group-study-status">
                   <span>
                     {!joined
-                      ? "グループ参加なし"
+                      ? "未参加"
                       : isGroupWaitingWindow
                         ? "待機中"
                         : "参加中"}
@@ -3168,7 +3168,7 @@ function StreakPage({
                   </small>
                 </div>
               )}
-              {!joined && !groupExited && isGroupWaitingWindow && (
+              {!joined && isGroupWaitingWindow && (
                 <button
                   type="button"
                   onClick={joinGroup}
