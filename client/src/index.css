@@ -1265,13 +1265,9 @@ input:focus-visible {
   --tile-soft: #f5eedc;
   --tile-accent: #ae8a36;
 }
-.mission-panel.has-claimable {
+.feature-mission.has-claimable {
   border-color: rgba(250, 204, 21, 0.75);
   animation: mission-claimable-edge 1.8s ease-in-out infinite;
-}
-.mission-claimable {
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.2), 0 0 18px rgba(250, 204, 21, 0.42);
 }
 @keyframes mission-claimable-edge {
   0%,
@@ -1283,7 +1279,7 @@ input:focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mission-panel.has-claimable {
+  .feature-mission.has-claimable {
     animation: none;
   }
 }

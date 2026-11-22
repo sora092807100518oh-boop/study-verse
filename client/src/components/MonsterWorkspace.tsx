@@ -410,7 +410,7 @@ export function MonsterMissionPanel() {
         <button
           disabled={pending}
           onClick={() => void claimReward(missionKey, periodKey)}
-          className="mission-claimable shrink-0 rounded-lg bg-amber-200 px-2 py-1 text-[10px] font-bold text-slate-950 disabled:opacity-60"
+          className="shrink-0 rounded-lg bg-amber-200 px-2 py-1 text-[10px] font-bold text-slate-950 disabled:opacity-60"
         >
           受け取る
         </button>
@@ -424,9 +424,7 @@ export function MonsterMissionPanel() {
     );
   };
   return (
-    <section
-      className={`glass-card mission-panel min-h-[342px] rounded-[28px] p-4 ${rewards.length > 0 ? "has-claimable" : ""}`}
-    >
+    <section className="glass-card min-h-[342px] rounded-[28px] p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="eyebrow">mission garden</p>
@@ -443,7 +441,7 @@ export function MonsterMissionPanel() {
         <button
           disabled={pending}
           onClick={() => void claimAllRewards()}
-          className="mission-claimable mt-3 w-full rounded-xl bg-amber-200 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-60"
+          className="mt-3 w-full rounded-xl bg-amber-200 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-60"
         >
           <Gift className="mr-1 inline h-3.5 w-3.5" />
           {pending

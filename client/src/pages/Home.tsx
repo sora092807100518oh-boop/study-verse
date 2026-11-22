@@ -1910,6 +1910,7 @@ export function Header({
   page,
   onBack,
   onProfile,
+  onSettings,
   onNavigate,
   timerStripVisible = false,
   timerRunning = false,
@@ -1930,6 +1931,7 @@ export function Header({
   page: string;
   onBack: () => void;
   onProfile: () => void;
+  onSettings?: () => void;
   onNavigate?: (page: "books" | "cards") => void;
   timerStripVisible?: boolean;
   timerRunning?: boolean;
@@ -2176,6 +2178,18 @@ export function Header({
             >
               <UserRound className="h-4 w-4" />
               <span>アカウント</span>
+              <ArrowRight className="ml-auto h-3.5 w-3.5 opacity-50" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                onSettings?.();
+              }}
+              className="header-menu-item"
+            >
+              <Settings2 className="h-4 w-4" />
+              <span>設定</span>
               <ArrowRight className="ml-auto h-3.5 w-3.5 opacity-50" />
             </button>
             <button
@@ -3491,6 +3505,8 @@ export function HomeView({
     retry: false,
     staleTime: 30_000,
   });
+  const claimableMissionCount =
+    monsterDashboard.data?.mission?.claimable?.length ?? 0;
   const reviewCount = dashboard.data?.reviewWords.length ?? 0;
   const [hasPracticeResume, setHasPracticeResume] = useState(false);
   const [practiceResumeTop, setPracticeResumeTop] = useState(() => {
@@ -3919,7 +3935,7 @@ export function HomeView({
       "feature",
       <button
         type="button"
-        className="home-feature feature-mission"
+        className={`home-feature feature-mission ${claimableMissionCount > 0 ? "has-claimable" : ""}`}
         aria-label="ミッションを開く"
         onClick={action(() => setSheet("mission"))}
       >
@@ -6934,12 +6950,16 @@ export function ProfileControls({
   onDisplayNameSaved,
   onAvatarSaved,
   showSmartNotifications = false,
+  showAutoReview = true,
+  showProfileDetails = true,
 }: {
   currentDisplayName?: string;
   currentAvatarUrl?: string;
   onDisplayNameSaved?: (displayName: string) => void;
   onAvatarSaved?: (avatarUrl: string) => void;
   showSmartNotifications?: boolean;
+  showAutoReview?: boolean;
+  showProfileDetails?: boolean;
 } = {}) {
   const utils = trpc.useUtils();
   const me = trpc.auth.pinMe.useQuery(undefined, {
@@ -7048,7 +7068,9 @@ export function ProfileControls({
   const eggImageUrl = "/manus-storage/profile-egg-cracked_1d7289e6.png";
   return (
     <div className="mt-5 space-y-4">
-      <section className="rounded-2xl border border-cyan-300/25 bg-cyan-300/10 p-3 text-card-foreground">
+      {showProfileDetails && (
+        <>
+          <section className="rounded-2xl border border-cyan-300/25 bg-cyan-300/10 p-3 text-card-foreground">
         <div className="flex items-center gap-3">
           <label
             className="group relative grid h-16 w-16 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border-2 border-cyan-300/40 bg-background text-cyan-700 shadow-sm"
@@ -7095,7 +7117,7 @@ export function ProfileControls({
           </div>
         </div>
       </section>
-      <form
+          <form
         onSubmit={save}
         className="rounded-2xl border border-border bg-card p-3 text-card-foreground"
       >
@@ -7114,9 +7136,11 @@ export function ProfileControls({
         >
           名前を保存
         </button>
-      </form>
+          </form>
+        </>
+      )}
       {showSmartNotifications && <SmartNotificationControls />}
-      <section className="mt-4 rounded-2xl border border-violet-200/35 bg-violet-50 p-3 text-slate-800">
+      {showAutoReview && <section className="mt-4 rounded-2xl border border-violet-200/35 bg-violet-50 p-3 text-slate-800">
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-bold">自動復習モード</p>
@@ -7148,7 +7172,7 @@ export function ProfileControls({
         <small className="mt-2 block text-[10px] text-slate-500">
           オンにすると単語カード・テスト・AIセレクト10の判定に応じて次回復習日を保存します。
         </small>
-      </section>
+      </section>}
     </div>
   );
 }
@@ -7456,7 +7480,8 @@ function ProfileSheet({
           currentAvatarUrl={currentAvatarUrl}
           onDisplayNameSaved={onDisplayNameSaved}
           onAvatarSaved={onAvatarSaved}
-          showSmartNotifications
+          showSmartNotifications={false}
+          showAutoReview={false}
         />
         <button
           onClick={onLogout}
@@ -7465,6 +7490,44 @@ function ProfileSheet({
           <LogOut className="h-4 w-4" />
           ログアウト
         </button>
+      </motion.aside>
+    </div>
+  );
+}
+
+function SettingsSheet({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-950/45" onClick={onClose}>
+      <motion.aside
+        initial={{ x: "100%" }}
+        animate={{ x: 0 }}
+        exit={{ x: "100%" }}
+        transition={{ duration: 0.22 }}
+        onClick={event => event.stopPropagation()}
+        className="absolute right-0 top-0 h-full w-[min(380px,92vw)] overflow-y-auto border-l border-border bg-background p-5 text-foreground shadow-2xl"
+      >
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="eyebrow">preferences</p>
+            <h2 className="mt-1 text-xl font-bold">設定</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              スマート通知と自動復習の設定を変更できます。
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid h-9 w-9 place-items-center rounded-xl bg-muted text-foreground"
+            aria-label="設定を閉じる"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <ProfileControls
+          showProfileDetails={false}
+          showSmartNotifications
+          showAutoReview
+        />
       </motion.aside>
     </div>
   );
@@ -7632,6 +7695,7 @@ export default function Home() {
     preview === "admin" ? "admin" : "home"
   );
   const [profile, setProfile] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [profileDisplayName, setProfileDisplayName] = useState("");
   const [profileAvatarUrl, setProfileAvatarUrl] = useState("");
   const [books, setBooks] = useState(initialBooks);
@@ -8405,6 +8469,7 @@ export default function Home() {
             page === "admin" ? void leaveManagement() : setPage(previousPage)
           }
           onProfile={() => setProfile(true)}
+          onSettings={() => setSettingsOpen(true)}
           onNavigate={next => move(next)}
         />
         <AnimatePresence mode="wait">
@@ -8601,6 +8666,7 @@ export default function Home() {
             }}
           />
         )}
+        {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
       </div>
     </div>
   );
