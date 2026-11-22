@@ -3505,13 +3505,12 @@ export function HomeView({
   } | null>(null);
   const suppressPracticeResumeClick = useRef(false);
   useEffect(() => {
-    if (!resumeStorageKey) {
-      setHasPracticeResume(false);
-      return;
-    }
     try {
       setHasPracticeResume(
-        Boolean(window.localStorage.getItem(resumeStorageKey))
+        Boolean(
+          (resumeStorageKey && window.localStorage.getItem(resumeStorageKey)) ||
+            window.localStorage.getItem("studyverse-practice-continue")
+        )
       );
     } catch {
       setHasPracticeResume(false);
@@ -7881,10 +7880,6 @@ export default function Home() {
       oauthUser.isLoading
     )
       return;
-    if (pinSession.data) {
-      setAuthResolved(true);
-      return;
-    }
     const wait = Math.max(0, 4000 - (Date.now() - restoreStartedAt));
     const id = window.setTimeout(() => setAuthResolved(true), wait);
     return () => window.clearTimeout(id);
@@ -8217,6 +8212,13 @@ export default function Home() {
           setResumeFade(true);
           window.setTimeout(() => setResumeFade(false), 650);
         }}
+      />
+    );
+  if (!authResolved)
+    return (
+      <SessionRestoreScreen
+        facts={studyFacts.data ?? []}
+        onComplete={() => setAuthResolved(true)}
       />
     );
   if (!entered && pendingSchoolId && oauthUser.data)

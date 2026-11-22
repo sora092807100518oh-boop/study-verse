@@ -422,19 +422,35 @@ export function CardsWorkspace({
   const reviewGroups = useMemo(() => {
     const groups = new Map<
       string,
-      { wordbookId: number | null; title: string; words: Word[] }
+      {
+        cardId: number | null;
+        wordbookId: number | null;
+        title: string;
+        cardLabel?: string;
+        words: Word[];
+      }
     >();
     for (const word of review.data ?? []) {
       const wordbookId =
         typeof word.wordbookId === "number" ? word.wordbookId : null;
-      const title = word.wordbookTitle || "単語帳未設定";
-      const key = wordbookId === null ? title : String(wordbookId);
+      const card = (sets.data ?? []).find(set =>
+        set.words.some(candidate => candidate.id === word.id)
+      );
+      const title = word.wordbookTitle ?? "単語カード未設定";
+      const key = card ? `card-${card.id}` : `word-${word.id}`;
       const existing = groups.get(key);
       if (existing) existing.words.push(word);
-      else groups.set(key, { wordbookId, title, words: [word] });
+      else
+        groups.set(key, {
+          cardId: card?.id ?? null,
+          wordbookId,
+          title,
+          cardLabel: card?.label,
+          words: [word],
+        });
     }
     return Array.from(groups.values());
-  }, [review.data]);
+  }, [review.data, sets.data]);
   const showAnswer = direction === "question" ? flipped : !flipped;
   const displayedText = active ? (showAnswer ? active.front : active.back) : "";
   const expectedAnswer = active
@@ -503,7 +519,17 @@ export function CardsWorkspace({
     [settingsWords.length]
   );
 
-  const practiceStorageKey = resumeStorageKey ?? "studyverse-practice-continue";
+  const practiceStorageKey = (() => {
+    if (resumeStorageKey) {
+      try {
+        if (window.localStorage.getItem(resumeStorageKey))
+          return resumeStorageKey;
+      } catch {
+        /* device storage is optional */
+      }
+    }
+    return "studyverse-practice-continue";
+  })();
   const [recordingEnabled, setRecordingEnabled] = useState(true);
   const [settingsShouldRecord, setSettingsShouldRecord] = useState(true);
   useEffect(() => {
@@ -1426,7 +1452,7 @@ export function CardsWorkspace({
           <p className="eyebrow">review route</p>
           <h1 className="mt-2 text-2xl font-bold">復習をはじめる</h1>
           <p className="mt-2 text-xs leading-5 text-slate-400">
-            復習対象を単語帳ごとに分けています。各単語帳の「練習」または「テスト」から開始できます。
+            復習対象を単語カードごとに分けています。各カードの「練習」または「テスト」から開始できます。
           </p>
         </section>
         {review.isLoading ? (
@@ -1436,12 +1462,17 @@ export function CardsWorkspace({
         ) : reviewGroups.length ? (
           reviewGroups.map(group => (
             <section
-              key={group.wordbookId ?? group.title}
+              key={group.cardId ?? group.title}
               className="glass-card rounded-[26px] p-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="eyebrow">review cards</p>
+                  {group.cardLabel && (
+                    <p className="mt-1 text-[10px] font-semibold text-slate-400">
+                      {group.cardLabel}
+                    </p>
+                  )}
                   <h2 className="mt-1 text-lg font-bold">
                     {group.title}の単語カードの復習
                   </h2>
