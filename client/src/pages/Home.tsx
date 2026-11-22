@@ -3360,6 +3360,7 @@ function StreakPage({
 export function HomeView({
   setPage,
   onOpenReview,
+  resumeStorageKey,
   onPreloadAiSelect,
   running,
   elapsed,
@@ -3375,6 +3376,7 @@ export function HomeView({
 }: {
   setPage: (page: NavKey) => void;
   onOpenReview: () => void;
+  resumeStorageKey?: string;
   onPreloadAiSelect: () => void;
   running: boolean;
   elapsed: number;
@@ -3488,6 +3490,83 @@ export function HomeView({
     staleTime: 30_000,
   });
   const reviewCount = dashboard.data?.reviewWords.length ?? 0;
+  const [hasPracticeResume, setHasPracticeResume] = useState(false);
+  const [practiceResumeTop, setPracticeResumeTop] = useState(() => {
+    const saved = Number(
+      window.localStorage.getItem("studyverse-practice-resume-top")
+    );
+    return Number.isFinite(saved) ? Math.min(88, Math.max(10, saved)) : 46;
+  });
+  const practiceResumeDrag = useRef<{
+    pointerId: number;
+    startY: number;
+    startTop: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressPracticeResumeClick = useRef(false);
+  useEffect(() => {
+    if (!resumeStorageKey) {
+      setHasPracticeResume(false);
+      return;
+    }
+    try {
+      setHasPracticeResume(
+        Boolean(window.localStorage.getItem(resumeStorageKey))
+      );
+    } catch {
+      setHasPracticeResume(false);
+    }
+  }, [resumeStorageKey]);
+  const startPracticeResumeDrag = (
+    event: React.PointerEvent<HTMLButtonElement>
+  ) => {
+    event.preventDefault();
+    practiceResumeDrag.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startTop: practiceResumeTop,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+  const movePracticeResumeDrag = (
+    event: React.PointerEvent<HTMLButtonElement>
+  ) => {
+    const drag = practiceResumeDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const delta = event.clientY - drag.startY;
+    if (Math.abs(delta) > 4) drag.moved = true;
+    setPracticeResumeTop(
+      Math.min(
+        88,
+        Math.max(
+          10,
+          drag.startTop + (delta / Math.max(window.innerHeight, 1)) * 100
+        )
+      )
+    );
+  };
+  const endPracticeResumeDrag = (
+    event: React.PointerEvent<HTMLButtonElement>
+  ) => {
+    const drag = practiceResumeDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const moved = drag.moved;
+    practiceResumeDrag.current = null;
+    try {
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+    } catch {
+      /* pointer capture may already be released */
+    }
+    if (moved) {
+      suppressPracticeResumeClick.current = true;
+      window.localStorage.setItem(
+        "studyverse-practice-resume-top",
+        String(practiceResumeTop)
+      );
+      event.preventDefault();
+    }
+  };
   const [reviewEdgeTop, setReviewEdgeTop] = useState(() => {
     const saved = Number(
       window.localStorage.getItem("studyverse-review-edge-top")
@@ -3932,6 +4011,29 @@ export function HomeView({
           <RotateCcw className="h-4 w-4" />
           <span>復習必要単語</span>
           <b>{reviewCount}語</b>
+        </button>
+      )}
+      {hasPracticeResume && (
+        <button
+          type="button"
+          className="review-edge-panel practice-resume-edge-panel"
+          style={{ top: `${practiceResumeTop}%` }}
+          aria-label="途中セッションを再開"
+          onPointerDown={startPracticeResumeDrag}
+          onPointerMove={movePracticeResumeDrag}
+          onPointerUp={endPracticeResumeDrag}
+          onPointerCancel={endPracticeResumeDrag}
+          onClick={event => {
+            if (suppressPracticeResumeClick.current) {
+              suppressPracticeResumeClick.current = false;
+              event.preventDefault();
+              return;
+            }
+            setPage("cards");
+          }}
+        >
+          <RotateCcw className="h-4 w-4" />
+          <span>続きから</span>
         </button>
       )}
       <section
@@ -8319,6 +8421,11 @@ export default function Home() {
                   setReviewLaunch(true);
                   move("cards");
                 }}
+                resumeStorageKey={
+                  pinSession.data?.profile.userId
+                    ? `studyverse-practice-continue:${pinSession.data.profile.userId}`
+                    : undefined
+                }
                 onPreloadAiSelect={preloadAiSelect}
                 running={running}
                 elapsed={elapsed}

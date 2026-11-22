@@ -300,6 +300,7 @@ export function CardsWorkspace({
   const [mode, setMode] = useState<Mode>("choose");
   const [listTitle, setListTitle] = useState("");
   const [listWords, setListWords] = useState<Word[]>([]);
+  const [listFilter, setListFilter] = useState<"all" | "sticky">("all");
   const [revealedListWords, setRevealedListWords] = useState<Set<string>>(
     () => new Set()
   );
@@ -1163,14 +1164,16 @@ export function CardsWorkspace({
   };
 
   if (mode === "list") {
+    const displayedListWords =
+      listFilter === "sticky" ? listWords.filter(isSticky) : listWords;
     const allListWordsRevealed =
-      listWords.length > 0 &&
-      listWords.every((word, itemIndex) =>
+      displayedListWords.length > 0 &&
+      displayedListWords.every((word, itemIndex) =>
         revealedListWords.has(String(word.id ?? `${word.front}-${itemIndex}`))
       );
     const allListMeaningsVisible =
-      listWords.length > 0 &&
-      listWords.every(
+      displayedListWords.length > 0 &&
+      displayedListWords.every(
         (word, itemIndex) =>
           !hiddenListMeanings.has(
             String(word.id ?? `${word.front}-${itemIndex}`)
@@ -1181,7 +1184,7 @@ export function CardsWorkspace({
         allListWordsRevealed
           ? new Set()
           : new Set(
-              listWords.map((word, itemIndex) =>
+              displayedListWords.map((word, itemIndex) =>
                 String(word.id ?? `${word.front}-${itemIndex}`)
               )
             )
@@ -1190,7 +1193,7 @@ export function CardsWorkspace({
       setHiddenListMeanings(
         allListMeaningsVisible
           ? new Set(
-              listWords.map((word, itemIndex) =>
+              displayedListWords.map((word, itemIndex) =>
                 String(word.id ?? `${word.front}-${itemIndex}`)
               )
             )
@@ -1204,7 +1207,7 @@ export function CardsWorkspace({
               <p className="eyebrow">word list</p>
               <h1 className="mt-1 text-2xl font-bold">一覧</h1>
               <p className="mt-1 text-xs text-slate-400">
-                英語・意味はタップするたびに表示／非表示を切り替えられます。
+                英語・意味はタップするたびに表示／非表示を切り替えられます。星で付箋も管理できます。
               </p>
             </div>
             <button
@@ -1231,6 +1234,22 @@ export function CardsWorkspace({
               {allListMeaningsVisible ? "意味を全て隠す" : "意味を全て表示"}
             </button>
           </div>
+          <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-slate-950/25 p-1">
+            <button
+              type="button"
+              onClick={() => setListFilter("all")}
+              className={`rounded-lg py-2 text-xs font-bold ${listFilter === "all" ? "bg-white text-slate-950" : "text-slate-400"}`}
+            >
+              すべて（{listWords.length}）
+            </button>
+            <button
+              type="button"
+              onClick={() => setListFilter("sticky")}
+              className={`rounded-lg py-2 text-xs font-bold ${listFilter === "sticky" ? "bg-amber-300 text-slate-950" : "text-slate-400"}`}
+            >
+              付箋のみ（{listWords.filter(isSticky).length}）
+            </button>
+          </div>
         </section>
         <section className="glass-card overflow-hidden rounded-[28px] p-3">
           <div className="grid grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] items-center gap-3 border-b border-white/10 px-3 pb-3 text-[10px] font-bold tracking-widest text-slate-400">
@@ -1239,7 +1258,7 @@ export function CardsWorkspace({
             <span>意味</span>
           </div>
           <div className="divide-y divide-white/10">
-            {listWords.map((word, itemIndex) => {
+            {displayedListWords.map((word, itemIndex) => {
               const wordKey = String(word.id ?? `${word.front}-${itemIndex}`);
               const revealed = revealedListWords.has(wordKey);
               const meaningVisible = !hiddenListMeanings.has(wordKey);
@@ -1280,6 +1299,20 @@ export function CardsWorkspace({
                       >
                         <Volume2 className="h-4 w-4" />
                       </button>
+                      <button
+                        type="button"
+                        aria-label={`${word.front}の付箋を${isSticky(word) ? "外す" : "付ける"}`}
+                        onClick={event => {
+                          event.stopPropagation();
+                          toggleSticky(word);
+                        }}
+                        className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${isSticky(word) ? "bg-amber-300/25 text-amber-500" : "bg-amber-300/10 text-slate-400"}`}
+                      >
+                        <Star
+                          className="h-4 w-4"
+                          fill={isSticky(word) ? "currentColor" : "none"}
+                        />
+                      </button>
                     </div>
                   </div>
                   <span className="h-12 bg-white/20" />
@@ -1306,6 +1339,11 @@ export function CardsWorkspace({
                 </div>
               );
             })}
+            {listFilter === "sticky" && !displayedListWords.length && (
+              <p className="p-6 text-center text-sm text-slate-400">
+                付箋を付けたカードはまだありません。
+              </p>
+            )}
           </div>
         </section>
       </div>
@@ -2340,6 +2378,7 @@ export function CardsWorkspace({
                         onClick={() => {
                           setListTitle(set.label);
                           setListWords(set.words);
+                          setListFilter("all");
                           setRevealedListWords(new Set());
                           setHiddenListMeanings(new Set());
                           setMode("list");
