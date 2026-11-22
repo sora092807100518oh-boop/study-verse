@@ -2801,7 +2801,12 @@ function StreakPage({
   totalSeconds?: number;
   currentAvatarUrl?: string;
 }) {
-  const today = new Date();
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setCurrentTime(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const today = currentTime;
   const days = Array.from({ length: 14 }, (_, index) => {
     const date = new Date(today);
     date.setDate(today.getDate() - (13 - index));
@@ -2858,6 +2863,7 @@ function StreakPage({
     joined && joinedAt !== null && joinedAt < sundayStart.getTime();
   const isWaitingForGroupStart =
     !joined || (isGroupWaitingWindow && !isExistingParticipant);
+  const groupVisible = joined || isGroupWaitingWindow;
   const isLateJoin = joined && !isExistingParticipant && isAfterMondayDeadline;
   const joinGroup = () => {
     const now = Date.now();
@@ -3142,34 +3148,33 @@ function StreakPage({
                 <span>学習状況</span>
               </div>
             </div>
-            <section className="group-study-card group-status-hero">
+            {groupVisible && <section className="group-study-card group-status-hero">
               <div className="group-status-orb" aria-hidden="true" />
-              <div className="group-study-status">
-                <span>
-                  {!joined
-                    ? "グループ参加なし"
-                    : isGroupWaitingWindow
-                      ? "待機中"
-                      : "参加中"}
-                </span>
-                <small>
-                  {!joined
-                    ? "参加ボタンを押すと参加できます"
-                    : isGroupWaitingWindow
-                      ? "月曜18:00から開始"
-                      : "今週のグループに参加中"}
-                </small>
-              </div>
-              {!joined && !groupExited && (
+              {(joined || isGroupWaitingWindow) && (
+                <div className="group-study-status">
+                  <span>
+                    {!joined
+                      ? "グループ参加なし"
+                      : isGroupWaitingWindow
+                        ? "待機中"
+                        : "参加中"}
+                  </span>
+                  <small>
+                    {!joined
+                      ? "参加ボタンを押すと待機中になります"
+                      : isGroupWaitingWindow
+                        ? "月曜18:00から開始"
+                        : "今週のグループに参加中"}
+                  </small>
+                </div>
+              )}
+              {!joined && !groupExited && isGroupWaitingWindow && (
                 <button
                   type="button"
                   onClick={joinGroup}
-                  disabled={!isGroupWaitingWindow}
-                  className={`group-join-button ${!isGroupWaitingWindow ? "is-disabled" : ""}`}
+                  className="group-join-button"
                 >
-                  {isGroupWaitingWindow
-                    ? "グループに参加する"
-                    : "日曜18:00から参加できます"}{" "}
+                  グループに参加する{" "}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               )}
@@ -3184,11 +3189,11 @@ function StreakPage({
                   </button>
                 </>
               )}
-              {groupExited && !joined && (
+              {groupExited && !joined && isGroupWaitingWindow && (
                 <p className="group-exited-note">日曜18時から参加できます。</p>
               )}
-            </section>
-            {isWaitingForGroupStart ? (
+            </section>}
+            {groupVisible && (isWaitingForGroupStart ? (
               <section className="group-waiting-card" role="status">
                 <div className="group-waiting-orbit" aria-hidden="true">
                   <Clock3 className="h-7 w-7" />
@@ -3263,7 +3268,7 @@ function StreakPage({
                   </div>
                 </section>
               </>
-            )}
+            ))}
             {selectedMember && (
               <section className="group-member-detail">
                 <button
