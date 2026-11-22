@@ -247,12 +247,16 @@ function PracticeSwipeExit({
 export function CardsWorkspace({
   books,
   initialReview = false,
+  initialResume = false,
   onReviewOpened,
+  onResumeOpened,
   resumeStorageKey,
 }: {
   books: BookMap;
   initialReview?: boolean;
+  initialResume?: boolean;
   onReviewOpened?: () => void;
+  onResumeOpened?: () => void;
   resumeStorageKey?: string;
 }) {
   const [subject, setSubject] = useState<Subject>("英単語");
@@ -628,6 +632,12 @@ export function CardsWorkspace({
     setPool(draft.pool);
     setMode("settings");
   };
+  useEffect(() => {
+    if (initialResume && mode === "choose") {
+      resumePracticeShortcut();
+      onResumeOpened?.();
+    }
+  }, [initialResume, mode, onResumeOpened]);
   useEffect(() => {
     if (initialReview && mode === "choose") {
       setMode("reviewChoose");

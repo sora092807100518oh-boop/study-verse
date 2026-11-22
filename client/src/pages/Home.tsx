@@ -3360,6 +3360,7 @@ function StreakPage({
 export function HomeView({
   setPage,
   onOpenReview,
+  onOpenContinue = () => setPage("cards"),
   resumeStorageKey,
   onPreloadAiSelect,
   running,
@@ -3376,6 +3377,7 @@ export function HomeView({
 }: {
   setPage: (page: NavKey) => void;
   onOpenReview: () => void;
+  onOpenContinue?: () => void;
   resumeStorageKey?: string;
   onPreloadAiSelect: () => void;
   running: boolean;
@@ -4028,7 +4030,7 @@ export function HomeView({
               event.preventDefault();
               return;
             }
-            setPage("cards");
+            onOpenContinue();
           }}
         >
           <RotateCcw className="h-4 w-4" />
@@ -7699,6 +7701,7 @@ export default function Home() {
     classroomCode: string;
   } | null>(null);
   const [reviewLaunch, setReviewLaunch] = useState(false);
+  const [continueLaunch, setContinueLaunch] = useState(false);
   const [reviewPrompt, setReviewPrompt] = useState(false);
   const [reviewNotificationsMuted, setReviewNotificationsMuted] = useState(
     () =>
@@ -8423,6 +8426,10 @@ export default function Home() {
                   setReviewLaunch(true);
                   move("cards");
                 }}
+                onOpenContinue={() => {
+                  setContinueLaunch(true);
+                  move("cards");
+                }}
                 resumeStorageKey={
                   pinSession.data?.profile.userId
                     ? `studyverse-practice-continue:${pinSession.data.profile.userId}`
@@ -8459,6 +8466,8 @@ export default function Home() {
                 books={books}
                 initialReview={reviewLaunch}
                 onReviewOpened={() => setReviewLaunch(false)}
+                initialResume={continueLaunch}
+                onResumeOpened={() => setContinueLaunch(false)}
                 resumeStorageKey={
                   pinSession.data?.profile.userId
                     ? `studyverse-practice-continue:${pinSession.data.profile.userId}`

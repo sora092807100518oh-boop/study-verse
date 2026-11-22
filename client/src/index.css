@@ -4503,6 +4503,18 @@ input:focus-visible {
 .review-edge-panel:active {
   cursor: grabbing;
 }
+.practice-resume-edge-panel {
+  right: auto;
+  left: 0;
+  border-right: 1px solid rgba(245, 158, 11, 0.45);
+  border-left: 0;
+  border-radius: 0 1rem 1rem 0;
+  background: #fcd34d;
+  color: #020617;
+}
+.practice-resume-edge-panel span {
+  color: #020617;
+}
 @media (max-width: 520px) {
   .home-monster-feature {
     display: flex;
