@@ -2850,7 +2850,6 @@ function StreakPage({
   const claimGroupReward = trpc.market.claimGroupReward.useMutation();
   const utils = trpc.useUtils();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const isResultsTime = today.getDay() === 0 && today.getHours() >= 18;
   const isAfterMondayDeadline =
     today.getDay() > 1 || (today.getDay() === 1 && today.getHours() >= 18);
   const isGroupWaitingWindow =
@@ -2859,11 +2858,26 @@ function StreakPage({
   const sundayStart = new Date(today);
   sundayStart.setDate(today.getDate() - today.getDay());
   sundayStart.setHours(18, 0, 0, 0);
-  const isExistingParticipant =
+  const mondayDeadline = new Date(sundayStart);
+  mondayDeadline.setDate(mondayDeadline.getDate() + 1);
+  const hasPriorGroupParticipation =
     joined && joinedAt !== null && joinedAt < sundayStart.getTime();
-  const isWaitingForGroupStart =
-    isGroupWaitingWindow && joined && !isExistingParticipant;
-  const groupVisible = joined || isGroupWaitingWindow;
+  const joinedDuringCurrentWindow =
+    joined &&
+    joinedAt !== null &&
+    joinedAt >= sundayStart.getTime() &&
+    joinedAt < mondayDeadline.getTime();
+  // A participant who joined during the Sunday 18:00–Monday 18:00 window
+  // must remain in the real group after the window closes. Only a join after
+  // Monday 18:00 is treated as a late all-bot group.
+  const isExistingParticipant =
+    hasPriorGroupParticipation || joinedDuringCurrentWindow;
+  const isResultsTime =
+    today.getDay() === 0 && today.getHours() >= 18 && hasPriorGroupParticipation;
+  const isWaitingForGroupStart = isGroupWaitingWindow && joined;
+  // Keep the sheet informative after the Monday deadline instead of leaving
+  // only the header visible when this browser has no saved membership.
+  const groupVisible = joined || isGroupWaitingWindow || isAfterMondayDeadline;
   const isLateJoin = joined && !isExistingParticipant && isAfterMondayDeadline;
   const joinGroup = () => {
     const now = Date.now();
@@ -3150,18 +3164,22 @@ function StreakPage({
             </div>
             {groupVisible && <section className="group-study-card group-status-hero">
               <div className="group-status-orb" aria-hidden="true" />
-              {(joined || isGroupWaitingWindow) && (
+              {groupVisible && (
                 <div className="group-study-status">
                   <span>
                     {!joined
-                      ? "未参加"
+                      ? isAfterMondayDeadline
+                        ? "グループ参加なし"
+                        : "未参加"
                       : isGroupWaitingWindow
                         ? "待機中"
                         : "参加中"}
                   </span>
                   <small>
                     {!joined
-                      ? "参加ボタンを押すと待機中になります"
+                      ? isAfterMondayDeadline
+                        ? "次回は日曜18:00から参加できます"
+                        : "参加ボタンを押すと待機中になります"
                       : isGroupWaitingWindow
                         ? "月曜18:00から開始"
                         : "今週のグループに参加中"}
