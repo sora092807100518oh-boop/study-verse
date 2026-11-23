@@ -3460,6 +3460,19 @@ export function HomeView({
     retry: false,
     staleTime: 30_000,
   });
+  const weeklyTrend = trpc.learning.trend.useQuery(
+    { period: "week" },
+    { retry: false, staleTime: 30_000 }
+  );
+  const weeklyBars = useMemo(() => {
+    const points = weeklyTrend.data ?? [];
+    const recent = points.slice(-7);
+    const max = Math.max(...recent.map(point => point.focusMinutes), 1);
+    return recent.map(point => ({
+      ...point,
+      height: Math.max(8, Math.round((point.focusMinutes / max) * 100)),
+    }));
+  }, [weeklyTrend.data]);
   const todayCalendarKey = tokyoDayKey();
   const todayEvents =
     calendarDashboard.data?.days?.find(day => day.dateKey === todayCalendarKey)
@@ -3870,6 +3883,19 @@ export function HomeView({
         aria-label="推移を開く"
         onClick={action(() => setSheet("trend"))}
       >
+        <div className="home-week-bars" aria-label="一週間の学習時間">
+          {weeklyBars.length > 0 ? (
+            weeklyBars.map(point => (
+              <i
+                key={point.label}
+                title={`${point.label} ${point.focusMinutes}分`}
+                style={{ height: `${point.height}%` }}
+              />
+            ))
+          ) : (
+            <i className="is-empty" style={{ height: "8%" }} />
+          )}
+        </div>
         <span>
           <ChartNoAxesCombined />
         </span>

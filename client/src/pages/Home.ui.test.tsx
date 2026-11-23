@@ -35,6 +35,19 @@ vi.mock("@/lib/trpc", () => ({
       dashboard: {
         useQuery: () => ({ data: { reviewWords: [], unstartedSets: [] } }),
       },
+      trend: {
+        useQuery: () => ({
+          data: [
+            { label: "月", focusMinutes: 12, accuracy: 90 },
+            { label: "火", focusMinutes: 18, accuracy: 92 },
+            { label: "水", focusMinutes: 8, accuracy: 88 },
+            { label: "木", focusMinutes: 22, accuracy: 95 },
+            { label: "金", focusMinutes: 14, accuracy: 91 },
+            { label: "土", focusMinutes: 10, accuracy: 89 },
+            { label: "日", focusMinutes: 16, accuracy: 93 },
+          ],
+        }),
+      },
     },
     useUtils: () => ({
       wordbooks: {

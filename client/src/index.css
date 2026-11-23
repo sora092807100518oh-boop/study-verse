@@ -1257,6 +1257,28 @@ input:focus-visible {
   --tile-soft: #e7f3ee;
   --tile-accent: #4a9277;
 }
+.home-week-bars {
+  display: flex;
+  width: 100%;
+  height: clamp(28px, 5dvh, 42px);
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--tile-accent) 22%, transparent);
+}
+.home-week-bars i {
+  display: block;
+  width: clamp(7px, 1.5vw, 12px);
+  min-height: 3px;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tile-accent) 72%, white), var(--tile-accent));
+  opacity: 0.9;
+}
+.home-week-bars i.is-empty {
+  width: 42px;
+  opacity: 0.25;
+}
 .feature-growth {
   --tile-soft: #fae9ed;
   --tile-accent: #bf6d87;
@@ -5796,6 +5818,8 @@ input:focus-visible {
 /* Floating navigation inspired by the compact pill bar in the reference image. */
 .floating-bottom-nav {
   pointer-events: none;
+  background: transparent;
+  backdrop-filter: none;
 }
 .floating-bottom-nav-inner {
   pointer-events: auto;
@@ -5806,7 +5830,7 @@ input:focus-visible {
   padding: 5px;
   border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 24px;
-  background: color-mix(in srgb, var(--surface-nav) 88%, transparent);
+  background: color-mix(in srgb, var(--surface-nav) 82%, transparent);
   box-shadow:
     0 14px 34px rgba(35, 45, 75, 0.2),
     inset 0 1px rgba(255, 255, 255, 0.72);
@@ -5879,6 +5903,11 @@ input:focus-visible {
   box-shadow:
     0 14px 34px rgba(0, 0, 0, 0.3),
     inset 0 1px rgba(255, 255, 255, 0.08);
+}
+.floating-bottom-nav::before,
+.floating-bottom-nav::after {
+  display: none;
+  content: none;
 }
 .dark .floating-bottom-nav-inner > button.floating-nav-active {
   background: linear-gradient(
