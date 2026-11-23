@@ -3193,7 +3193,7 @@ function StreakPage({
                 <p className="group-exited-note">日曜18時から参加できます。</p>
               )}
             </section>}
-            {groupVisible && (isWaitingForGroupStart ? (
+            {joined && (isWaitingForGroupStart ? (
               <section className="group-waiting-card" role="status">
                 <div className="group-waiting-orbit" aria-hidden="true">
                   <Clock3 className="h-7 w-7" />
@@ -3269,7 +3269,7 @@ function StreakPage({
                 </section>
               </>
             ))}
-            {selectedMember && (
+            {joined && selectedMember && (
               <section className="group-member-detail">
                 <button
                   type="button"
@@ -7618,12 +7618,19 @@ function MaintenanceScreen({
 
 function SessionRestoreScreen({
   facts,
+  factsReady = true,
   onComplete,
 }: {
   facts: Array<{ title: string; content: string }>;
+  factsReady?: boolean;
   onComplete?: () => void;
 }) {
   const [progress, setProgress] = useState(0);
+  const completed = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
   const fallbackFact = {
     title: "学習のヒント",
     content: "学習を続けることが、いちばんの近道です。",
@@ -7635,16 +7642,17 @@ function SessionRestoreScreen({
   }, [facts]);
   useEffect(() => {
     const started = Date.now();
-    const timer = window.setInterval(
-      () => setProgress(Math.min(100, ((Date.now() - started) / 4000) * 100)),
-      80
-    );
-    const complete = window.setTimeout(() => onComplete?.(), 4000);
-    return () => {
-      window.clearInterval(timer);
-      window.clearTimeout(complete);
-    };
-  }, [onComplete]);
+    const timer = window.setInterval(() => {
+      const elapsed = Date.now() - started;
+      const readyToFinish = elapsed >= 4000 && factsReady;
+      setProgress(readyToFinish ? 100 : Math.min(96, (elapsed / 4000) * 100));
+      if (readyToFinish && !completed.current) {
+        completed.current = true;
+        onCompleteRef.current?.();
+      }
+    }, 80);
+    return () => window.clearInterval(timer);
+  }, [factsReady]);
   return (
     <main className="sky-shell grid min-h-screen place-items-center px-5">
       <section className="session-restore-screen w-full max-w-3xl">
@@ -7796,8 +7804,9 @@ export default function Home() {
   const applicationRequest =
     trpc.auth.classroomApplication.request.useMutation();
   const studyFacts = trpc.siteConfig.studyFacts.useQuery(undefined, {
-    retry: false,
+    retry: 2,
     staleTime: 300_000,
+    refetchOnWindowFocus: false,
   });
   const loginBackground = trpc.siteConfig.loginBackground.useQuery(undefined, {
     retry: false,
@@ -8266,6 +8275,7 @@ export default function Home() {
     return (
       <SessionRestoreScreen
         facts={studyFacts.data ?? []}
+        factsReady={!studyFacts.isLoading}
         onComplete={() => {
           setResumeFacts(false);
           setEntered(true);
@@ -8278,6 +8288,7 @@ export default function Home() {
     return (
       <SessionRestoreScreen
         facts={studyFacts.data ?? []}
+        factsReady={!studyFacts.isLoading}
         onComplete={() => {
           setResumeFacts(false);
           setEntered(true);
@@ -8290,6 +8301,7 @@ export default function Home() {
     return (
       <SessionRestoreScreen
         facts={studyFacts.data ?? []}
+        factsReady={!studyFacts.isLoading}
         onComplete={() => setAuthResolved(true)}
       />
     );
