@@ -3461,17 +3461,21 @@ export function HomeView({
     staleTime: 30_000,
   });
   const weeklyTrend = trpc.learning.trend.useQuery(
-    { period: "week" },
+    { period: "day" },
     { retry: false, staleTime: 30_000 }
   );
   const weeklyBars = useMemo(() => {
     const points = weeklyTrend.data ?? [];
-    const recent = points.slice(-7);
-    const max = Math.max(...recent.map(point => point.focusMinutes), 1);
-    return recent.map(point => ({
+    const max = Math.max(...points.map(point => point.focusMinutes), 1);
+    return points.map(point => {
+      const [month, day] = point.label.split("/").map(Number);
+      const date = new Date(new Date().getFullYear(), month - 1, day);
+      return {
       ...point,
       height: Math.max(8, Math.round((point.focusMinutes / max) * 100)),
-    }));
+        dayLabel: `${point.label} ${date.toLocaleDateString("ja-JP", { weekday: "short" })}`,
+      };
+    });
   }, [weeklyTrend.data]);
   const todayCalendarKey = tokyoDayKey();
   const todayEvents =
@@ -3886,11 +3890,13 @@ export function HomeView({
         <div className="home-week-bars" aria-label="一週間の学習時間">
           {weeklyBars.length > 0 ? (
             weeklyBars.map(point => (
-              <i
-                key={point.label}
+              <div className="home-week-bar-item" key={point.label}>
+                <i
                 title={`${point.label} ${point.focusMinutes}分`}
                 style={{ height: `${point.height}%` }}
-              />
+                />
+                <small>{point.dayLabel}</small>
+              </div>
             ))
           ) : (
             <i className="is-empty" style={{ height: "8%" }} />
