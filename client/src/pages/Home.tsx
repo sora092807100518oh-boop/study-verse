@@ -3489,9 +3489,9 @@ export function HomeView({
       const [month, day] = point.label.split("/").map(Number);
       const date = new Date(new Date().getFullYear(), month - 1, day);
       return {
-      ...point,
-      height: Math.max(8, Math.round((point.focusMinutes / max) * 100)),
-        dayLabel: `${point.label} ${date.toLocaleDateString("ja-JP", { weekday: "short" })}`,
+        ...point,
+        height: Math.max(8, Math.round((point.focusMinutes / max) * 100)),
+        dayLabel: date.toLocaleDateString("ja-JP", { weekday: "short" }),
       };
     });
   }, [weeklyTrend.data]);
@@ -3501,13 +3501,19 @@ export function HomeView({
       ?.events ?? [];
   const futureCalendarEvents = calendarDashboard.data?.futureEvents ?? [];
   const calendarSlides = useMemo(() => {
+    const todayChip = dateChip(0);
     const slides: Array<{
       key: string;
       title: string;
       detail: string;
       kind: "date" | "event" | "countdown";
     }> = [
-      { key: "today", title: dateChip(0).date, detail: "今日", kind: "date" },
+      {
+        key: "today",
+        title: `${todayChip.date}（${todayChip.day}）`,
+        detail: "今日",
+        kind: "date",
+      },
     ];
     todayEvents.slice(0, 2).forEach(event =>
       slides.push({
