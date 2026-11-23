@@ -1276,6 +1276,11 @@ input:focus-visible {
   width: 17px;
   height: 17px;
 }
+.feature-trend > b {
+  flex: 0 0 auto;
+  line-height: 1.2;
+  white-space: nowrap;
+}
 .home-week-bars {
   display: flex;
   width: 100%;
@@ -4299,6 +4304,43 @@ input:focus-visible {
   }
   .focus-duration-control.is-custom {
     gap: 4px;
+  }
+
+  .feature-trend {
+    display: flex;
+    min-height: 0;
+    gap: 3px;
+    padding: 8px 9px;
+    justify-content: flex-start;
+  }
+  .feature-trend > span {
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+  .feature-trend > span svg {
+    width: 15px;
+    height: 15px;
+  }
+  .feature-trend > b {
+    flex: 0 0 15px;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 10px;
+    line-height: 15px;
+    text-overflow: ellipsis;
+  }
+  .feature-trend > .home-week-bars {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 46px;
+    min-height: 46px;
+    padding: 0 2px;
+    gap: 2px;
+  }
+  .feature-trend .home-week-bar-item small {
+    font-size: 6px;
   }
 }
 
