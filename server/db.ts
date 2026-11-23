@@ -4196,7 +4196,7 @@ export async function getCalendarDashboard(userId: number) {
   if (latestTicketMonth !== monthKey) {
     await db
       .update(studentProfiles)
-      .set({ revivalTickets: 5 })
+      .set({ revivalTickets: 3 })
       .where(eq(studentProfiles.id, profile.profile.id));
     profile.profile.revivalTickets = 5;
   }
@@ -4315,7 +4315,7 @@ export async function resetRevivalTickets(
     throw new Error("CLASSROOM_MANAGER_REQUIRED");
   await db
     .update(studentProfiles)
-    .set({ revivalTickets: 5 })
+    .set({ revivalTickets: 3 })
     .where(eq(studentProfiles.id, profileId));
   await writeActivity({
     actorUserId,
@@ -4324,7 +4324,7 @@ export async function resetRevivalTickets(
     action: "revival_tickets.reset",
     details: `profile:${profileId}`,
   });
-  return { revivalTickets: 5 };
+  return { revivalTickets: 3 };
 }
 
 export type SmartNotificationDirection = "question" | "answer";

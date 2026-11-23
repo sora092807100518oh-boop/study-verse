@@ -93,6 +93,7 @@ import {
   ClassroomContentManager,
   ClassroomCsvUploader,
   RecommendedTestManager,
+  TargetClassroomSelect,
 } from "@/components/ClassroomContentManager";
 import { CardsWorkspace } from "@/components/CardsWorkspace";
 import { CoinSharePanel } from "@/components/CoinSharePanel";
@@ -1375,7 +1376,7 @@ function ClassroomMembersPanel({ isSiteAdmin }: { isSiteAdmin: boolean }) {
   const refillTickets = async (profileId: number) => {
     try {
       await resetTickets.mutateAsync({ profileId });
-      toast.success("お休みチケットを2枚に補充しました。");
+      toast.success("お休みチケットを3枚に補充しました。");
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -1473,7 +1474,7 @@ function ClassroomMembersPanel({ isSiteAdmin }: { isSiteAdmin: boolean }) {
                 >
                   {resetTickets.isPending
                     ? "補充しています…"
-                    : "チケットを2枚へ戻す"}
+                    : "チケットを3枚へ戻す"}
                 </button>
                 {isSiteAdmin && (
                   <div className="flex w-full gap-2 sm:w-auto">
@@ -6964,20 +6965,30 @@ function LegacyAdminWorkspace({
         </div>
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
           {active.map(field => (
-            <label key={field} className="text-xs font-bold text-slate-200">
-              {field}
-              <input
-                value={form[field] ?? ""}
-                onChange={event =>
-                  setForm(current => ({
-                    ...current,
-                    [field]: event.target.value,
-                  }))
-                }
-                placeholder={field}
-                className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+            field === "対象教室" && tab === "カレンダー" ? (
+              <TargetClassroomSelect
+                key={field}
+                value={form[field] ?? (teacherSession ? String(teacherSession.classroomId) : "all")}
+                onChange={value => setForm(current => ({ ...current, [field]: value }))}
+                isSiteAdmin={!teacherSession}
+                rooms={rooms.data ?? []}
               />
-            </label>
+            ) : (
+              <label key={field} className="text-xs font-bold text-slate-200">
+                {field}
+                <input
+                  value={form[field] ?? ""}
+                  onChange={event =>
+                    setForm(current => ({
+                      ...current,
+                      [field]: event.target.value,
+                    }))
+                  }
+                  placeholder={field}
+                  className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+                />
+              </label>
+            )
           ))}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">

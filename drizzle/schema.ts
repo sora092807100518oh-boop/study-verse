@@ -57,7 +57,7 @@ export const studentProfiles = mysqlTable(
       .notNull(),
     displayName: varchar("displayName", { length: 80 }),
     avatarUrl: varchar("avatarUrl", { length: 2048 }),
-    revivalTickets: int("revivalTickets").default(5).notNull(),
+    revivalTickets: int("revivalTickets").default(3).notNull(),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   },

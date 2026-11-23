@@ -96,7 +96,7 @@ describe("管理単語帳CSV", () => {
 describe("対象教室の権限制御", () => {
   it("全体管理ではすべての教室と個別教室を選択できる", () => {
     const onChange = vi.fn();
-    render(<TargetClassroomSelect value="all" onChange={onChange} isSiteAdmin rooms={[{ id: 5, name: "検証教室", code: "UI-TEST" }, { id: 6, name: "別教室", code: "UI-OTHER" }]} />);
+    render(<TargetClassroomSelect value="all" onChange={onChange} isSiteAdmin rooms={[{ id: 5, name: "検証教室", code: "UI-TEST" }, { id: 6, name: "別教室", code: "UI-OTHER" }]} allowSavedOnly />);
     expect(screen.getByRole("option", { name: "すべての教室" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "検証教室｜UI-TEST" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "保存のみ（配布しない）" })).toBeTruthy();
@@ -105,12 +105,16 @@ describe("対象教室の権限制御", () => {
   });
 
   it("先生管理では担当教室だけが選択肢となり、すべての教室は表示しない", () => {
-    render(<TargetClassroomSelect value="5" onChange={vi.fn()} isSiteAdmin={false} rooms={[{ id: 5, name: "検証教室", code: "UI-TEST" }]} />);
+    render(<TargetClassroomSelect value="5" onChange={vi.fn()} isSiteAdmin={false} rooms={[{ id: 5, name: "検証教室", code: "UI-TEST" }]} allowSavedOnly />);
     expect(screen.getByRole("option", { name: "検証教室｜UI-TEST" })).toBeTruthy();
     expect(screen.queryByRole("option", { name: "すべての教室" })).toBeNull();
     expect(screen.getByRole("option", { name: "保存のみ（配布しない）" })).toBeTruthy();
     expect(resolveTarget("5", false)).toEqual({ allClassrooms: false, classroomId: 5 });
     expect(resolveTarget("all", true)).toEqual({ allClassrooms: true, classroomId: undefined });
     expect(resolveTarget("saved", true)).toEqual({ allClassrooms: false, classroomId: undefined });
+  });
+  it("通常配信では保存のみを候補に表示しない", () => {
+    render(<TargetClassroomSelect value="all" onChange={vi.fn()} isSiteAdmin rooms={[{ id: 5, name: "検証教室", code: "UI-TEST" }]} />);
+    expect(screen.queryByRole("option", { name: "保存のみ（配布しない）" })).toBeNull();
   });
 });

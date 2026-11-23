@@ -1,2 +1,2 @@
-ALTER TABLE `studentProfiles` MODIFY COLUMN `revivalTickets` int NOT NULL DEFAULT 5;--> statement-breakpoint
+ALTER TABLE `studentProfiles` MODIFY COLUMN `revivalTickets` int NOT NULL DEFAULT 3;--> statement-breakpoint
 ALTER TABLE `focusSessions` ADD `source` enum('timer','cards','ai_select') DEFAULT 'timer' NOT NULL;

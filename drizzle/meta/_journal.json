@@ -281,6 +281,13 @@
       "when": 1795226158463,
       "tag": "0039_unusual_squadron_supreme",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "5",
+      "when": 1795432378579,
+      "tag": "0040_pink_steve_rogers",
+      "breakpoints": true
     }
   ]
 }
