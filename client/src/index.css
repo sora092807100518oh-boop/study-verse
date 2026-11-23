@@ -4902,11 +4902,11 @@ input:focus-visible {
 }
 @media (max-width: 520px) {
   .home-date-preview {
-    right: 9px;
-    width: 76px;
+    right: 14px;
+    width: 86px;
   }
   .home-date-preview strong {
-    font-size: 20px;
+    font-size: 17px;
   }
   .streak-days {
     gap: 4px;
