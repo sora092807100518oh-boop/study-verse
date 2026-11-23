@@ -1287,6 +1287,8 @@ input:focus-visible {
   border-bottom: 1px solid color-mix(in srgb, var(--tile-accent) 22%, transparent);
 }
 .home-week-bars i {
+  position: static;
+  inset: auto;
   display: block;
   width: clamp(5px, 1.2vw, 9px);
   min-height: 3px;
@@ -5847,9 +5849,9 @@ input:focus-visible {
   align-items: center;
   gap: 4px;
   padding: 5px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 24px;
-  background: var(--surface-nav);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
   backdrop-filter: none;
 }
@@ -5915,8 +5917,8 @@ input:focus-visible {
   }
 }
 .dark .floating-bottom-nav-inner {
-  border-color: rgba(205, 224, 255, 0.16);
-  background: #080e21;
+  border-color: transparent;
+  background: transparent;
   box-shadow: none;
 }
 .floating-bottom-nav::before,
