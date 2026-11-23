@@ -3887,13 +3887,17 @@ export function HomeView({
         aria-label="推移を開く"
         onClick={action(() => setSheet("trend"))}
       >
+        <span>
+          <ChartNoAxesCombined />
+        </span>
+        <b>学習の推移</b>
         <div className="home-week-bars" aria-label="一週間の学習時間">
           {weeklyBars.length > 0 ? (
             weeklyBars.map(point => (
               <div className="home-week-bar-item" key={point.label}>
                 <i
-                title={`${point.label} ${point.focusMinutes}分`}
-                style={{ height: `${point.height}%` }}
+                  title={`${point.label} ${point.focusMinutes}分`}
+                  style={{ height: `${point.height}%` }}
                 />
                 <small>{point.dayLabel}</small>
               </div>
@@ -3902,10 +3906,6 @@ export function HomeView({
             <i className="is-empty" style={{ height: "8%" }} />
           )}
         </div>
-        <span>
-          <ChartNoAxesCombined />
-        </span>
-        <b>学習の推移</b>
       </button>
     ),
     growth: wrapItem(
