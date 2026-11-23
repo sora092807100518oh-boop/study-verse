@@ -1256,20 +1256,39 @@ input:focus-visible {
 .feature-trend {
   --tile-soft: #e7f3ee;
   --tile-accent: #4a9277;
+  gap: 4px;
+  overflow: hidden;
+  padding: 10px 12px;
+}
+.feature-trend > .home-week-bars {
+  flex: 0 0 24px;
+  height: 24px;
+  min-height: 0;
+  overflow: hidden;
+}
+.feature-trend > span {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+}
+.feature-trend > span svg {
+  width: 17px;
+  height: 17px;
 }
 .home-week-bars {
   display: flex;
   width: 100%;
-  height: clamp(28px, 5dvh, 42px);
+  height: 24px;
   align-items: flex-end;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   padding: 0 8px;
   border-bottom: 1px solid color-mix(in srgb, var(--tile-accent) 22%, transparent);
 }
 .home-week-bars i {
   display: block;
-  width: clamp(7px, 1.5vw, 12px);
+  width: clamp(5px, 1.2vw, 9px);
   min-height: 3px;
   border-radius: 5px 5px 2px 2px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--tile-accent) 72%, white), var(--tile-accent));
@@ -5830,11 +5849,9 @@ input:focus-visible {
   padding: 5px;
   border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 24px;
-  background: color-mix(in srgb, var(--surface-nav) 82%, transparent);
-  box-shadow:
-    0 14px 34px rgba(35, 45, 75, 0.2),
-    inset 0 1px rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(22px) saturate(135%);
+  background: var(--surface-nav);
+  box-shadow: none;
+  backdrop-filter: none;
 }
 .floating-bottom-nav-inner > button {
   min-width: 0;
@@ -5899,10 +5916,8 @@ input:focus-visible {
 }
 .dark .floating-bottom-nav-inner {
   border-color: rgba(205, 224, 255, 0.16);
-  background: rgba(8, 14, 33, 0.86);
-  box-shadow:
-    0 14px 34px rgba(0, 0, 0, 0.3),
-    inset 0 1px rgba(255, 255, 255, 0.08);
+  background: #080e21;
+  box-shadow: none;
 }
 .floating-bottom-nav::before,
 .floating-bottom-nav::after {
