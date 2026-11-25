@@ -3997,10 +3997,22 @@ export function HomeView({
       "feature",
       <button
         type="button"
-        className={`home-feature feature-mission ${claimableMissionCount > 0 ? "has-claimable" : ""}`}
+        className={`home-feature feature-mission ${monsterDashboard.data?.missionBackground?.imageUrl ? "has-photo" : ""} ${claimableMissionCount > 0 ? "has-claimable" : ""}`}
+        style={
+          monsterDashboard.data?.missionBackground?.imageUrl
+            ? {
+                backgroundImage: `url("${monsterDashboard.data.missionBackground.imageUrl}")`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }
+            : undefined
+        }
         aria-label="ミッションを開く"
         onClick={action(() => setSheet("mission"))}
       >
+        {monsterDashboard.data?.missionBackground?.imageUrl && (
+          <div className="home-mission-photo-shade" aria-hidden="true" />
+        )}
         <span>
           <Medal />
         </span>

@@ -424,15 +424,7 @@ export function MonsterMissionPanel() {
     );
   };
   return (
-    <section
-      className="glass-card relative min-h-[342px] overflow-hidden rounded-[28px] p-4"
-      style={
-        data.missionBackground?.imageUrl
-          ? { backgroundImage: `url("${data.missionBackground.imageUrl}")`, backgroundSize: "cover", backgroundPosition: "center" }
-          : undefined
-      }
-    >
-      {data.missionBackground?.imageUrl && <div className="absolute inset-0 bg-slate-950/65" />}
+    <section className="glass-card relative min-h-[342px] overflow-hidden rounded-[28px] p-4">
       <div className="relative z-10">
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -896,12 +888,12 @@ export function MonsterSettingsManager() {
         </div>
       </div>
       <div className="mt-4 rounded-2xl border border-amber-200/20 bg-amber-50/5 p-3">
-        <p className="text-sm font-bold">ミッション画面の背景</p>
+        <p className="text-sm font-bold">ミッションボタンの背景</p>
         <p className="mt-1 text-xs leading-5 text-slate-400">
-          モンスター背景と同じ比率・表示方法で、ミッション画面の背景写真を設定できます。
+          モンスター背景と同じ比率・表示方法で、ホームのミッションボタン上の写真を設定できます。
         </p>
         {missionBackground.data?.imageUrl ? (
-          <img loading="lazy" decoding="async" src={missionBackground.data.imageUrl} alt="ミッション背景プレビュー" className="mt-3 h-28 w-full rounded-xl object-cover" />
+          <img loading="lazy" decoding="async" src={missionBackground.data.imageUrl} alt="ミッションボタン背景プレビュー" className="mt-3 h-28 w-full rounded-xl object-cover" />
         ) : (
           <div className="monster-background-dots mt-3 grid h-28 place-items-center rounded-xl text-xs text-slate-500">現在は初期表示</div>
         )}
