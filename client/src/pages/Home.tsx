@@ -8350,38 +8350,21 @@ export default function Home() {
         }}
       />
     );
-  if (!entered && pinSession.data?.profile.userId && !resumeFacts)
+  if (
+    resumeFacts ||
+    (!entered && Boolean(pinSession.data?.profile.userId))
+  )
     return (
       <SessionRestoreScreen
         facts={studyFacts.data ?? []}
         factsReady={!studyFacts.isLoading}
         onComplete={() => {
           setResumeFacts(false);
-          setEntered(true);
+          if (pinSession.data?.profile.userId) setEntered(true);
+          setAuthResolved(true);
           setResumeFade(true);
           window.setTimeout(() => setResumeFade(false), 650);
         }}
-      />
-    );
-  if (resumeFacts)
-    return (
-      <SessionRestoreScreen
-        facts={studyFacts.data ?? []}
-        factsReady={!studyFacts.isLoading}
-        onComplete={() => {
-          setResumeFacts(false);
-          setEntered(true);
-          setResumeFade(true);
-          window.setTimeout(() => setResumeFade(false), 650);
-        }}
-      />
-    );
-  if (!authResolved)
-    return (
-      <SessionRestoreScreen
-        facts={studyFacts.data ?? []}
-        factsReady={!studyFacts.isLoading}
-        onComplete={() => setAuthResolved(true)}
       />
     );
   if (!entered && pendingSchoolId && oauthUser.data)

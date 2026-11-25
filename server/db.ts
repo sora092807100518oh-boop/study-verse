@@ -9,6 +9,7 @@ import {
   isNotNull,
   isNull,
   lte,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -4119,7 +4120,13 @@ export async function listClassroomOnlineStatus(userId: number) {
         classroomRole: studentProfiles.classroomRole,
       })
       .from(studentProfiles)
-      .where(eq(studentProfiles.classroomId, viewer.profile.classroomId)),
+      .where(
+        and(
+          eq(studentProfiles.classroomId, viewer.profile.classroomId),
+          ne(studentProfiles.classroomRole, "teacher"),
+          ne(studentProfiles.classroomRole, "owner")
+        )
+      ),
     db
       .select({
         userId: pinSessions.userId,

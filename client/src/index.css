@@ -1348,8 +1348,8 @@ input:focus-visible {
   z-index: 1;
 }
 .feature-mission.has-photo > span {
-  background: rgba(8, 15, 30, 0.42);
-  color: #fff;
+  background: var(--tile-soft);
+  color: var(--tile-accent);
 }
 .feature-mission.has-photo b {
   color: #fff;
