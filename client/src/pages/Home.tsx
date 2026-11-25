@@ -8363,6 +8363,16 @@ export default function Home() {
         }}
       />
     );
+  // 起動直後は認証状態が確定するまでログイン画面を描画しない。
+  // 先にロード画面を出すことで、既存セッションの復元時にも
+  // ログインフォームが一瞬だけ表示されるちらつきを防ぐ。
+  if (!authResolved)
+    return (
+      <SessionRestoreScreen
+        facts={studyFacts.data ?? []}
+        factsReady={!studyFacts.isLoading}
+      />
+    );
   if (
     resumeFacts ||
     (!entered && Boolean(pinSession.data?.profile.userId))
