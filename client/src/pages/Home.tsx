@@ -7723,14 +7723,12 @@ function SessionRestoreScreen({
   useEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
-  const fallbackFact = {
-    title: "学習のヒント",
-    content: "学習を続けることが、いちばんの近道です。",
-  };
-  const [fact, setFact] = useState(() => facts[0] ?? fallbackFact);
+  const [fact, setFact] = useState<{ title: string; content: string } | null>(
+    () => facts[0] ?? null
+  );
   useEffect(() => {
     if (facts.length)
-      setFact(facts[Math.floor(Math.random() * facts.length)] ?? fallbackFact);
+      setFact(facts[Math.floor(Math.random() * facts.length)] ?? null);
   }, [facts]);
   useEffect(() => {
     const started = Date.now();
@@ -7752,17 +7750,23 @@ function SessionRestoreScreen({
           <p className="eyebrow">getting ready</p>
           <Loader2 className="h-5 w-5 animate-spin text-cyan-200" />
         </div>
-        <div className="mt-7 rounded-3xl border border-amber-200/20 bg-amber-200/[.07] p-7">
-          <p className="text-sm font-bold tracking-[.14em] text-amber-200">
-            豆知識
-          </p>
-          <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-amber-100">
-            {fact.title}
-          </h2>
-          <p className="mt-3 text-lg leading-9 text-slate-100">
-            {fact.content}
-          </p>
-        </div>
+        {fact ? (
+          <div className="mt-7 rounded-3xl border border-amber-200/20 bg-amber-200/[.07] p-7">
+            <p className="text-sm font-bold tracking-[.14em] text-amber-200">
+              豆知識
+            </p>
+            <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-amber-100">
+              {fact.title}
+            </h2>
+            <p className="mt-3 text-lg leading-9 text-slate-100">
+              {fact.content}
+            </p>
+          </div>
+        ) : (
+          <div className="mt-7 rounded-3xl border border-white/10 bg-white/[.04] p-7 text-center text-sm text-slate-400">
+            豆知識を読み込んでいます…
+          </div>
+        )}
         <div className="session-restore-progress">
           <div className="flex items-center justify-between">
             <p className="text-sm font-bold text-slate-300">準備しています</p>
@@ -8054,7 +8058,14 @@ export default function Home() {
     )
       return;
     const wait = Math.max(0, 4000 - (Date.now() - restoreStartedAt));
-    const id = window.setTimeout(() => setAuthResolved(true), wait);
+    const id = window.setTimeout(() => {
+      // 起動時のロード画面から、既存セッションならそのままホームへ進む。
+      // ここで別のSessionRestoreScreenを再表示しないことで、
+      // フォールバック豆知識→本来の豆知識という二重表示を防ぐ。
+      if (pinSession.data?.profile.userId) setEntered(true);
+      setResumeFacts(false);
+      setAuthResolved(true);
+    }, wait);
     return () => window.clearTimeout(id);
   }, [
     preview,
@@ -8374,8 +8385,7 @@ export default function Home() {
       />
     );
   if (
-    resumeFacts ||
-    (!entered && Boolean(pinSession.data?.profile.userId))
+    resumeFacts
   )
     return (
       <SessionRestoreScreen

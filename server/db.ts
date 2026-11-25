@@ -83,6 +83,7 @@ import { storagePut } from "./storage";
 import { getActiveMembership } from "./active-membership";
 
 const MONSTER_BACKGROUND_SETTING_KEY = "monster_background_image";
+const MONSTER_PAGE_BACKGROUND_SETTING_KEY = "monster_page_background_image";
 const MISSION_BACKGROUND_SETTING_KEY = "mission_background_image";
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -3620,6 +3621,17 @@ export async function getMonsterBackground() {
   return { imageUrl: row[0]?.value ?? null };
 }
 
+export async function getMonsterPageBackground() {
+  const db = await getDb();
+  if (!db) return { imageUrl: null };
+  const row = await db
+    .select({ value: siteSettings.value })
+    .from(siteSettings)
+    .where(eq(siteSettings.key, MONSTER_PAGE_BACKGROUND_SETTING_KEY))
+    .limit(1);
+  return { imageUrl: row[0]?.value ?? null };
+}
+
 export async function getMissionBackground() {
   const db = await getDb();
   if (!db) return { imageUrl: null };
@@ -3693,6 +3705,25 @@ export async function saveMonsterBackground(userId: number, dataUrl: string) {
       .insert(siteSettings)
       .values({ key: MONSTER_BACKGROUND_SETTING_KEY, value: uploaded.url });
   return { imageUrl: uploaded.url };
+}
+
+export async function saveMonsterPageBackground(userId: number, dataUrl: string) {
+  return saveSettingImage(
+    userId,
+    dataUrl,
+    MONSTER_PAGE_BACKGROUND_SETTING_KEY,
+    "monster-page-background"
+  );
+}
+
+export async function clearMonsterPageBackground(userId: number) {
+  await requireGlobalAdmin(userId);
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  await db
+    .delete(siteSettings)
+    .where(eq(siteSettings.key, MONSTER_PAGE_BACKGROUND_SETTING_KEY));
+  return { success: true };
 }
 
 export async function clearMonsterBackground(userId: number) {

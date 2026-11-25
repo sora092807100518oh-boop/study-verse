@@ -73,6 +73,10 @@ export function MonsterGrowthPanel({
     retry: false,
     staleTime: 20_000,
   });
+  const pageBackgroundQuery = trpc.monster.pageBackground?.useQuery;
+  const pageBackground = pageBackgroundQuery
+    ? pageBackgroundQuery(undefined, { retry: false, staleTime: 20_000 })
+    : { data: undefined, refetch: async () => undefined };
   const startNew = trpc.monster.startNew.useMutation();
   const evolve = trpc.monster.evolve.useMutation();
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -147,8 +151,10 @@ export function MonsterGrowthPanel({
     <section
       className="monster-lab-panel"
       style={
-        background.data?.imageUrl
-          ? { backgroundImage: `url("${background.data.imageUrl}")` }
+        (pageBackground.data?.imageUrl ?? background.data?.imageUrl)
+          ? {
+              backgroundImage: `url("${pageBackground.data?.imageUrl ?? background.data?.imageUrl}")`,
+            }
           : undefined
       }
     >
@@ -688,6 +694,10 @@ export function MonsterSettingsManager() {
   const background = trpc.monster.background.useQuery(undefined, {
     retry: false,
   });
+  const pageBackgroundQuery = trpc.monster.pageBackground?.useQuery;
+  const pageBackground = pageBackgroundQuery
+    ? pageBackgroundQuery(undefined, { retry: false })
+    : { data: undefined, refetch: async () => undefined };
   const missionBackgroundQuery = trpc.monster.missionBackground?.useQuery;
   const missionBackground = missionBackgroundQuery
     ? missionBackgroundQuery(undefined, { retry: false })
@@ -695,6 +705,14 @@ export function MonsterSettingsManager() {
   const upload = trpc.monster.uploadImage.useMutation();
   const saveBackground = trpc.monster.saveBackground.useMutation();
   const clearBackground = trpc.monster.clearBackground.useMutation();
+  const savePageBackgroundMutation = trpc.monster.savePageBackground?.useMutation;
+  const clearPageBackgroundMutation = trpc.monster.clearPageBackground?.useMutation;
+  const savePageBackground = savePageBackgroundMutation
+    ? savePageBackgroundMutation()
+    : { isPending: false, mutateAsync: async () => undefined };
+  const clearPageBackground = clearPageBackgroundMutation
+    ? clearPageBackgroundMutation()
+    : { isPending: false, mutateAsync: async () => undefined };
   const saveMissionBackgroundMutation = trpc.monster.saveMissionBackground?.useMutation;
   const clearMissionBackgroundMutation = trpc.monster.clearMissionBackground?.useMutation;
   const saveMissionBackground = saveMissionBackgroundMutation
@@ -705,6 +723,7 @@ export function MonsterSettingsManager() {
     : { isPending: false, mutateAsync: async () => undefined };
   const fileRef = useRef<HTMLInputElement>(null);
   const backgroundFileRef = useRef<HTMLInputElement>(null);
+  const pageBackgroundFileRef = useRef<HTMLInputElement>(null);
   const missionBackgroundFileRef = useRef<HTMLInputElement>(null);
   const [monsterNumber, setMonsterNumber] = useState<"1" | "2" | "3">("1");
   const [imageType, setImageType] = useState<"egg" | "evolution">("egg");
@@ -819,6 +838,26 @@ export function MonsterSettingsManager() {
     reader.readAsDataURL(file);
     event.target.value = "";
   };
+  const onPageBackgroundFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5_000_000) {
+      toast.error("5MB以下のPNG・JPEG・WebPを選択してください。");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        await savePageBackground.mutateAsync({ dataUrl: String(reader.result) });
+        await pageBackground.refetch();
+        toast.success("モンスター育成画面専用の背景を保存しました。");
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "背景を保存できませんでした。");
+      }
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
   const resetMissionBackground = async () => {
     try {
       await clearMissionBackground.mutateAsync();
@@ -837,6 +876,15 @@ export function MonsterSettingsManager() {
       toast.error(
         error instanceof Error ? error.message : "背景を戻せませんでした。"
       );
+    }
+  };
+  const resetPageBackground = async () => {
+    try {
+      await clearPageBackground.mutateAsync();
+      await pageBackground.refetch();
+      toast.success("育成画面の背景をホームの設定に戻しました。");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "背景を戻せませんでした。");
     }
   };
   return (
@@ -885,6 +933,22 @@ export function MonsterSettingsManager() {
           >
             ドット柄に戻す
           </button>
+        </div>
+      </div>
+      <div className="mt-4 rounded-2xl border border-cyan-200/20 bg-cyan-50/5 p-3">
+        <p className="text-sm font-bold">モンスター画面を開いた後の背景</p>
+        <p className="mt-1 text-xs leading-5 text-slate-400">
+          モンスター育成画面専用の背景写真です。未設定時はホームのモンスター背景を使用します。画像の比率・表示方法はボタン背景と同じです。
+        </p>
+        {pageBackground.data?.imageUrl ? (
+          <img loading="lazy" decoding="async" src={pageBackground.data.imageUrl} alt="モンスター画面背景プレビュー" className="mt-3 h-28 w-full rounded-xl object-cover" />
+        ) : (
+          <div className="monster-background-dots mt-3 grid h-28 place-items-center rounded-xl text-xs text-slate-500">現在はホーム背景を使用</div>
+        )}
+        <input ref={pageBackgroundFileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={onPageBackgroundFile} className="sr-only" />
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" disabled={savePageBackground.isPending} onClick={() => pageBackgroundFileRef.current?.click()} className="rounded-xl bg-cyan-200 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-60">{savePageBackground.isPending ? "保存中…" : "背景をアップロード"}</button>
+          <button type="button" disabled={clearPageBackground.isPending} onClick={() => void resetPageBackground()} className="rounded-xl border border-white/12 py-2.5 text-xs font-bold text-slate-200 disabled:opacity-60">ホーム背景に戻す</button>
         </div>
       </div>
       <div className="mt-4 rounded-2xl border border-amber-200/20 bg-amber-50/5 p-3">

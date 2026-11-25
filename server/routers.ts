@@ -112,10 +112,13 @@ import {
   getOAuthApplicationBypassPolicy,
   setOAuthApplicationBypass,
   getMonsterBackground,
+  getMonsterPageBackground,
   getMissionBackground,
   saveMissionBackground,
   clearMissionBackground,
   saveMonsterBackground,
+  saveMonsterPageBackground,
+  clearMonsterPageBackground,
   clearMonsterBackground,
 } from "./db";
 import {
@@ -1180,6 +1183,13 @@ export const appRouter = router({
         return toUserMessage(error);
       }
     }),
+    pageBackground: protectedProcedure.query(async () => {
+      try {
+        return await getMonsterPageBackground();
+      } catch (error) {
+        return toUserMessage(error);
+      }
+    }),
     missionBackground: protectedProcedure.query(async () => {
       try {
         return await getMissionBackground();
@@ -1215,6 +1225,22 @@ export const appRouter = router({
     clearBackground: protectedProcedure.mutation(async ({ ctx }) => {
       try {
         return await clearMonsterBackground(ctx.user.id);
+      } catch (error) {
+        return toUserMessage(error);
+      }
+    }),
+    savePageBackground: protectedProcedure
+      .input(z.object({ dataUrl: z.string().max(7_000_000) }))
+      .mutation(async ({ ctx, input }) => {
+        try {
+          return await saveMonsterPageBackground(ctx.user.id, input.dataUrl);
+        } catch (error) {
+          return toUserMessage(error);
+        }
+      }),
+    clearPageBackground: protectedProcedure.mutation(async ({ ctx }) => {
+      try {
+        return await clearMonsterPageBackground(ctx.user.id);
       } catch (error) {
         return toUserMessage(error);
       }

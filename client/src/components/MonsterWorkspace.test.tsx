@@ -115,7 +115,8 @@ describe("モンスター育成UI", () => {
     expect(screen.getByText("登録先：モンスター3・進化 13")).toBeTruthy();
     expect(screen.getAllByText("未登録")).toHaveLength(42);
     expect(screen.getByText("育成画面の背景")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "背景をアップロード" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "背景をアップロード" })).toHaveLength(3);
+    expect(screen.getByText("モンスター画面を開いた後の背景")).toBeTruthy();
   });
 
   it("3種完走後には達成記章と卵1から始める周回導線を表示する", async () => {
