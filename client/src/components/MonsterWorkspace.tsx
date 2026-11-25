@@ -424,7 +424,16 @@ export function MonsterMissionPanel() {
     );
   };
   return (
-    <section className="glass-card min-h-[342px] rounded-[28px] p-4">
+    <section
+      className="glass-card relative min-h-[342px] overflow-hidden rounded-[28px] p-4"
+      style={
+        data.missionBackground?.imageUrl
+          ? { backgroundImage: `url("${data.missionBackground.imageUrl}")`, backgroundSize: "cover", backgroundPosition: "center" }
+          : undefined
+      }
+    >
+      {data.missionBackground?.imageUrl && <div className="absolute inset-0 bg-slate-950/65" />}
+      <div className="relative z-10">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="eyebrow">mission garden</p>
@@ -676,6 +685,7 @@ export function MonsterMissionPanel() {
           </div>
         </div>
       )}
+      </div>
     </section>
   );
 }
@@ -686,11 +696,24 @@ export function MonsterSettingsManager() {
   const background = trpc.monster.background.useQuery(undefined, {
     retry: false,
   });
+  const missionBackgroundQuery = trpc.monster.missionBackground?.useQuery;
+  const missionBackground = missionBackgroundQuery
+    ? missionBackgroundQuery(undefined, { retry: false })
+    : { data: undefined, refetch: async () => undefined };
   const upload = trpc.monster.uploadImage.useMutation();
   const saveBackground = trpc.monster.saveBackground.useMutation();
   const clearBackground = trpc.monster.clearBackground.useMutation();
+  const saveMissionBackgroundMutation = trpc.monster.saveMissionBackground?.useMutation;
+  const clearMissionBackgroundMutation = trpc.monster.clearMissionBackground?.useMutation;
+  const saveMissionBackground = saveMissionBackgroundMutation
+    ? saveMissionBackgroundMutation()
+    : { isPending: false, mutateAsync: async () => undefined };
+  const clearMissionBackground = clearMissionBackgroundMutation
+    ? clearMissionBackgroundMutation()
+    : { isPending: false, mutateAsync: async () => undefined };
   const fileRef = useRef<HTMLInputElement>(null);
   const backgroundFileRef = useRef<HTMLInputElement>(null);
+  const missionBackgroundFileRef = useRef<HTMLInputElement>(null);
   const [monsterNumber, setMonsterNumber] = useState<"1" | "2" | "3">("1");
   const [imageType, setImageType] = useState<"egg" | "evolution">("egg");
   const [evolutionStage, setEvolutionStage] = useState(1);
@@ -784,6 +807,35 @@ export function MonsterSettingsManager() {
     reader.readAsDataURL(file);
     event.target.value = "";
   };
+  const onMissionBackgroundFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5_000_000) {
+      toast.error("5MB以下のPNG・JPEG・WebPを選択してください。");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        await saveMissionBackground.mutateAsync({ dataUrl: String(reader.result) });
+        await missionBackground.refetch();
+        toast.success("ミッション画面の背景を保存しました。");
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "背景を保存できませんでした。");
+      }
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
+  const resetMissionBackground = async () => {
+    try {
+      await clearMissionBackground.mutateAsync();
+      await missionBackground.refetch();
+      toast.success("ミッション背景をモンスター背景と同じ初期表示に戻しました。");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "背景を戻せませんでした。");
+    }
+  };
   const resetBackground = async () => {
     try {
       await clearBackground.mutateAsync();
@@ -841,6 +893,22 @@ export function MonsterSettingsManager() {
           >
             ドット柄に戻す
           </button>
+        </div>
+      </div>
+      <div className="mt-4 rounded-2xl border border-amber-200/20 bg-amber-50/5 p-3">
+        <p className="text-sm font-bold">ミッション画面の背景</p>
+        <p className="mt-1 text-xs leading-5 text-slate-400">
+          モンスター背景と同じ比率・表示方法で、ミッション画面の背景写真を設定できます。
+        </p>
+        {missionBackground.data?.imageUrl ? (
+          <img loading="lazy" decoding="async" src={missionBackground.data.imageUrl} alt="ミッション背景プレビュー" className="mt-3 h-28 w-full rounded-xl object-cover" />
+        ) : (
+          <div className="monster-background-dots mt-3 grid h-28 place-items-center rounded-xl text-xs text-slate-500">現在は初期表示</div>
+        )}
+        <input ref={missionBackgroundFileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={onMissionBackgroundFile} className="sr-only" />
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button type="button" disabled={saveMissionBackground.isPending} onClick={() => missionBackgroundFileRef.current?.click()} className="rounded-xl bg-amber-200 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-60">{saveMissionBackground.isPending ? "保存中…" : "背景をアップロード"}</button>
+          <button type="button" disabled={clearMissionBackground.isPending} onClick={() => void resetMissionBackground()} className="rounded-xl border border-white/12 py-2.5 text-xs font-bold text-slate-200 disabled:opacity-60">初期表示に戻す</button>
         </div>
       </div>
       <p className="mt-1 text-xs leading-5 text-slate-400">

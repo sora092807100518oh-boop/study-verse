@@ -82,6 +82,7 @@ import { storagePut } from "./storage";
 import { getActiveMembership } from "./active-membership";
 
 const MONSTER_BACKGROUND_SETTING_KEY = "monster_background_image";
+const MISSION_BACKGROUND_SETTING_KEY = "mission_background_image";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -3327,6 +3328,7 @@ export async function getMonsterDashboard(userId: number) {
     .from(monsterImageSettings)
     .orderBy(monsterImageSettings.slotKey);
   const background = await getMonsterBackground();
+  const missionBackground = await getMissionBackground();
   const history = allProfiles.map(profile => {
     const profileFocus = sessions
       .filter(
@@ -3387,6 +3389,7 @@ export async function getMonsterDashboard(userId: number) {
     history,
     images,
     background,
+    missionBackground,
     completedEggNumbers: Array.from(completedEggNumbers),
     allThreeCompleted,
     nextCycleEggNumber,
@@ -3616,6 +3619,42 @@ export async function getMonsterBackground() {
   return { imageUrl: row[0]?.value ?? null };
 }
 
+export async function getMissionBackground() {
+  const db = await getDb();
+  if (!db) return { imageUrl: null };
+  const row = await db
+    .select({ value: siteSettings.value })
+    .from(siteSettings)
+    .where(eq(siteSettings.key, MISSION_BACKGROUND_SETTING_KEY))
+    .limit(1);
+  return { imageUrl: row[0]?.value ?? null };
+}
+async function saveSettingImage(userId: number, dataUrl: string, key: string, pathPrefix: string) {
+  await requireGlobalAdmin(userId);
+  const match = /^data:(image\/(?:png|jpeg|webp));base64,([a-zA-Z0-9+/=]+)$/.exec(dataUrl);
+  if (!match) throw new Error("MONSTER_BACKGROUND_INVALID");
+  const contentType = match[1];
+  const buffer = Buffer.from(match[2], "base64");
+  if (!buffer.length || buffer.length > 5_000_000) throw new Error("MONSTER_BACKGROUND_INVALID");
+  const extension = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
+  const uploaded = await storagePut(`settings/${pathPrefix}-${randomUUID()}.${extension}`, buffer, contentType);
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, key)).limit(1);
+  if (existing[0]) await db.update(siteSettings).set({ value: uploaded.url }).where(eq(siteSettings.key, key));
+  else await db.insert(siteSettings).values({ key, value: uploaded.url });
+  return { imageUrl: uploaded.url };
+}
+export async function saveMissionBackground(userId: number, dataUrl: string) {
+  return saveSettingImage(userId, dataUrl, MISSION_BACKGROUND_SETTING_KEY, "mission-background");
+}
+export async function clearMissionBackground(userId: number) {
+  await requireGlobalAdmin(userId);
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  await db.delete(siteSettings).where(eq(siteSettings.key, MISSION_BACKGROUND_SETTING_KEY));
+  return { success: true };
+}
 export async function saveMonsterBackground(userId: number, dataUrl: string) {
   await requireGlobalAdmin(userId);
   const match =
