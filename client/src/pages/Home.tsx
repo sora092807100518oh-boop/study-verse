@@ -8224,33 +8224,6 @@ export default function Home() {
       setPage(next);
     }
   };
-  const swipePages: NavKey[] = ["home", "books", "cards", "market"];
-  const swipeStartX = useRef<number | null>(null);
-  const onPageTouchStart = (event: React.TouchEvent) => {
-    if (event.touches.length === 1)
-      swipeStartX.current = event.touches[0]?.clientX ?? null;
-  };
-  const onPageTouchEnd = (event: React.TouchEvent) => {
-    const startX = swipeStartX.current;
-    swipeStartX.current = null;
-    if (
-      startX === null ||
-      page === "admin" ||
-      page === "online" ||
-      page === "aiSelect"
-    )
-      return;
-    const target = event.target as HTMLElement;
-    if (target.closest("button,input,textarea,select,[data-no-page-swipe]"))
-      return;
-    const deltaX = (event.changedTouches[0]?.clientX ?? startX) - startX;
-    if (Math.abs(deltaX) < 72) return;
-    const index = swipePages.indexOf(page);
-    if (index < 0) return;
-    const nextIndex = deltaX > 0 ? index + 1 : index - 1;
-    const nextPage = swipePages[nextIndex];
-    if (nextPage) move(nextPage);
-  };
   const leaveManagement = async () => {
     await Promise.allSettled([
       siteAdminLogout.mutateAsync(),
@@ -8588,8 +8561,6 @@ export default function Home() {
           <motion.main
             className="app-main"
             key={page}
-            onTouchStart={onPageTouchStart}
-            onTouchEnd={onPageTouchEnd}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
