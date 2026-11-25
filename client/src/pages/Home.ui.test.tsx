@@ -167,6 +167,12 @@ vi.mock("@/lib/trpc", () => ({
       },
     },
     wordbooks: {
+      create: {
+        useMutation: () => ({
+          mutateAsync: hooks.mutateAsync,
+          isPending: false,
+        }),
+      },
       list: {
         useQuery: () => ({
           data: [{ id: 1, title: "英語テスト", subject: "english" }],

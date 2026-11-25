@@ -87,6 +87,7 @@ import {
   normalizeClassroomCode,
 } from "@/lib/auth-input";
 import { CsvWordImporter } from "@/components/CsvWordImporter";
+import { WordbookScanner } from "@/components/WordbookScanner";
 import { LearningTrendChart } from "@/components/LearningTrendChart";
 import {
   AnnouncementHistoryPanel,
@@ -5146,6 +5147,18 @@ export function BookDetail({
           ) : (
             <p className="mt-4 rounded-xl bg-white/5 p-3 text-xs leading-5 text-slate-400">
               CSV取込は、保存済みの単語帳で利用できます。
+            </p>
+          )}
+          {book.remoteId ? (
+            <WordbookScanner
+              onComplete={async () => {
+                await refresh();
+                onClose();
+              }}
+            />
+          ) : (
+            <p className="mt-4 rounded-xl bg-white/5 p-3 text-xs leading-5 text-slate-400">
+              スキャン機能は保存済みの単語帳画面で利用できます。
             </p>
           )}
         </>
