@@ -5077,7 +5077,7 @@ export function BookDetail({
     deleteBook.isPending;
   return (
     <Modal title={book.name} onClose={onClose}>
-      <p className="text-xs text-slate-400">
+      <p className="mt-1 text-xs text-slate-400">
         {book.scope}・{book.words.length}語を表示
       </p>
       {!editable && (
@@ -5085,12 +5085,17 @@ export function BookDetail({
           この単語帳は管理画面で作成された教室教材です。利用者は編集・単語追加・削除・CSV取込を行えません。練習・テスト用の教材として利用できます。
         </div>
       )}
-      <input
-        value={query}
-        onChange={e => setQuery(e.target.value)}
-        placeholder="単語を検索"
-        className="mt-3 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-2.5 text-sm"
-      />
+      <section className="mt-4 rounded-2xl border border-white/10 bg-white/[.04] p-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-bold text-slate-200">単語一覧</p>
+          <span className="text-[10px] text-slate-500">検索・編集・削除</span>
+        </div>
+        <input
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="単語を検索"
+          className="mt-3 w-full rounded-xl border border-cyan-200/20 bg-slate-950/35 px-3 py-2.5 text-sm outline-none transition focus:border-cyan-300/60"
+        />
       <div className="mt-3 max-h-44 space-y-2 overflow-y-auto pr-1">
         {filtered.length ? (
           filtered.map(({ word, index }) => (
@@ -5144,9 +5149,12 @@ export function BookDetail({
           </p>
         )}
       </div>
+      </section>
       {editable && (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-2">
+          <section className="mt-4 rounded-2xl border border-violet-200/15 bg-violet-300/[.05] p-3">
+          <p className="text-xs font-bold text-violet-100">単語を手入力で追加</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <input
               value={front}
               onChange={e => setFront(e.target.value)}
@@ -5183,6 +5191,7 @@ export function BookDetail({
               編集を取り消す
             </button>
           )}
+          </section>
           {book.remoteId ? (
             <CsvWordImporter
               wordbookId={book.remoteId}
