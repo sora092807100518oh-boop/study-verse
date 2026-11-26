@@ -5994,6 +5994,7 @@ function GeneralSettingsPanel() {
   };
   const image = preview ?? settings.data?.imageUrl;
   return (
+    <>
     <section className="glass-card rounded-[26px] p-4">
       <p className="eyebrow">global appearance</p>
       <h2 className="mt-1 text-lg font-bold">ログイン画面の背景</h2>
@@ -6041,7 +6042,9 @@ function GeneralSettingsPanel() {
           標準に戻す
         </button>
       </div>
-      <div className="mt-5 flex items-start justify-between gap-4 rounded-2xl border border-amber-200/15 bg-amber-300/[.05] p-4">
+    </section>
+    <section className="glass-card mt-4 rounded-[26px] border border-amber-200/20 bg-amber-300/[.04] p-4">
+      <div className="flex items-start justify-between gap-4 rounded-2xl border border-amber-200/20 bg-amber-300/[.07] p-4">
         <div>
           <p className="text-sm font-bold">単語帳の単語読み取りのスキャンモードを使用</p>
           <p className="mt-1 text-xs leading-5 text-slate-400">
@@ -6079,6 +6082,7 @@ function GeneralSettingsPanel() {
         </button>
       </div>
     </section>
+    </>
   );
 }
 
