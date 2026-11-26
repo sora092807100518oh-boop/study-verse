@@ -8,10 +8,10 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 import { AiSelectWorkspace } from "./AiSelectWorkspace";
 afterEach(() => { cleanup(); hooks.recordAnswer.mockClear(); hooks.completeAiSelect.mockClear(); hooks.saveLearningSession.mockClear(); hooks.invalidateMonster.mockClear(); vi.useRealTimers(); });
 function swipeRight(card: HTMLElement, pointerId: number) { fireEvent.pointerDown(card, { pointerId, clientX: 100, clientY: 200 }); fireEvent.pointerMove(card, { pointerId, clientX: 190, clientY: 200 }); fireEvent.pointerUp(card, { pointerId, clientX: 190, clientY: 200 }); }
-describe("AIセレクト10専用画面", () => {
+describe("AIトレーニング専用画面", () => {
   it("教材から学習セットを開始し、右スワイプをAIセレクトとして記録する", async () => {
     render(<AiSelectWorkspace onBack={vi.fn()} />);
-    expect(screen.getByRole("heading", { name: "AI セレクト 10" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "AIトレーニング" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "このセットを始める" }));
     expect(screen.getAllByText(/observe|retain/).length).toBeGreaterThan(0);
     swipeRight(screen.getByLabelText("AIセレクトカードをスワイプ"), 1);

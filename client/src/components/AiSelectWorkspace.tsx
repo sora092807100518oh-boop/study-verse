@@ -152,7 +152,7 @@ export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
         await utils.monster.dashboard.invalidate();
         setStarted(false);
         setIndex(words.length);
-        toast.success("AIセレクト10の学習記録を保存しました。");
+        toast.success("AIトレーニングの学習記録を保存しました。");
       } else {
         setIndex(current => current + 1);
         setFlipped(false);
@@ -299,7 +299,7 @@ export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
           <Sparkles className="absolute -right-3 -top-3 h-16 w-16 text-cyan-100/10" />
           <p className="eyebrow">short learning set</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-[-.05em]">
-            AI セレクト 10
+            AIトレーニング
           </h1>
           <p className="mt-2 max-w-sm text-xs leading-5 text-slate-200">
             科目と単語帳を選ぶだけ。最大10語をすぐに練習できます。
@@ -330,7 +330,7 @@ export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
           <label className="mt-4 block text-xs font-bold">
             単語帳
             <select
-              aria-label="AIセレクトの出題単語帳"
+              aria-label="AIトレーニングの出題単語帳"
               value={selectedWordbookId ?? "all"}
               onChange={event => {
                 const next =

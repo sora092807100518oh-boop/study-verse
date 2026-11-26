@@ -2165,7 +2165,7 @@ export function Header({
             <button
               type="button"
               onClick={() => setMenuOpen(value => !value)}
-              className={`grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-200 transition ${menuOpen ? "bg-cyan-300 text-slate-950" : "hover:bg-white/10"}`}
+              className={`menu-trigger grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-200 transition ${menuOpen ? "bg-cyan-300 text-slate-950" : "hover:bg-white/10"} ${hasUnread ? "has-unread" : ""}`}
               aria-label={menuOpen ? "メニューを閉じる" : "メニューを開く"}
               aria-expanded={menuOpen}
             >
@@ -3918,7 +3918,7 @@ export function HomeView({
         <span>
           <BrainCircuit />
         </span>
-        <b>AIセレクト10</b>
+        <b>AIトレーニング</b>
       </button>
     ),
     review: null,
@@ -7369,7 +7369,7 @@ export function ProfileControls({
           </button>
         </div>
         <small className="mt-2 block text-[10px] text-slate-500">
-          オンにすると単語カード・テスト・AIセレクト10の判定に応じて次回復習日を保存します。
+          オンにすると単語カード・テスト・AIトレーニングの判定に応じて次回復習日を保存します。
         </small>
       </section>}
     </div>
@@ -8556,7 +8556,7 @@ export default function Home() {
     cards: "単語カード",
     market: "マーケット",
     admin: activeTeacher ? "先生管理画面" : "管理画面",
-    aiSelect: "AI セレクト 10",
+    aiSelect: "AIトレーニング",
     online: "オンライン状況",
   };
   return (

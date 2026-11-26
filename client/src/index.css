@@ -5986,6 +5986,17 @@ input:focus-visible {
 .header-menu-item.has-unread {
   color: #087f92;
 }
+.menu-trigger.has-unread {
+  border-color: rgba(103, 232, 249, 0.9);
+  background: linear-gradient(145deg, rgba(34, 211, 238, 0.32), rgba(167, 139, 250, 0.28));
+  color: #ecfeff;
+  box-shadow: 0 0 0 3px rgba(103, 232, 249, 0.14), 0 0 22px rgba(103, 232, 249, 0.62);
+  animation: menu-unread-pulse 1.8s ease-in-out infinite;
+}
+@keyframes menu-unread-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(103, 232, 249, 0.12), 0 0 16px rgba(103, 232, 249, 0.45); }
+  50% { box-shadow: 0 0 0 5px rgba(103, 232, 249, 0.2), 0 0 28px rgba(167, 139, 250, 0.72); }
+}
 @media (max-width: 520px) {
   .floating-bottom-nav {
     padding-inline: 10px;
@@ -6122,10 +6133,10 @@ input:focus-visible {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  min-height: 38px;
+  min-height: 42px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  padding: 0 10px;
+  padding: 0 12px;
   background: rgba(255, 255, 255, 0.06);
   color: var(--foreground);
   font-variant-numeric: tabular-nums;
@@ -6137,7 +6148,7 @@ input:focus-visible {
   letter-spacing: 0.08em;
 }
 .header-clock-button strong {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 850;
 }
 .header-clock-button:active {
@@ -6290,11 +6301,11 @@ input:focus-visible {
 }
 @media (max-width: 520px) {
   .header-clock-button {
-    min-height: 36px;
-    padding: 0 8px;
+    min-height: 40px;
+    padding: 0 10px;
   }
   .header-clock-button strong {
-    font-size: 13px;
+    font-size: 15px;
   }
   .header-actions {
     gap: 5px;
