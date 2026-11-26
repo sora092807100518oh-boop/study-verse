@@ -5924,23 +5924,28 @@ input:focus-visible {
 /* Floating navigation inspired by the compact pill bar in the reference image. */
 .floating-bottom-nav {
   pointer-events: none;
+  position: fixed !important;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 60;
   background: transparent;
   backdrop-filter: none;
   border: 0;
   box-shadow: none;
+  transform: none !important;
 }
 .floating-bottom-nav-inner {
   pointer-events: auto;
-  width: min(430px, 100%);
+  width: min(430px, calc(100% - 32px));
   min-height: 54px;
   align-items: center;
   gap: 8px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
+  padding: 6px 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--surface-nav) 90%, transparent);
+  box-shadow: 0 10px 30px rgba(54, 64, 104, 0.14);
+  backdrop-filter: blur(18px) saturate(135%);
 }
 .floating-bottom-nav-inner > button {
   min-width: 0;
@@ -6001,11 +6006,12 @@ input:focus-visible {
 }
 @media (max-width: 520px) {
   .floating-bottom-nav {
-    padding-inline: 10px;
+    padding-inline: 0;
   }
   .floating-bottom-nav-inner {
     min-height: 54px;
-    border-radius: 21px;
+    width: min(430px, calc(100% - 20px));
+    border-radius: 22px;
   }
   .floating-bottom-nav-inner > button {
     padding-block: 8px;
@@ -6015,9 +6021,9 @@ input:focus-visible {
   }
 }
 .dark .floating-bottom-nav-inner {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
+  border-color: rgba(205, 224, 255, 0.16);
+  background: rgba(8, 14, 33, 0.86);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
 }
 .floating-bottom-nav.nav-safe {
   background: transparent !important;
