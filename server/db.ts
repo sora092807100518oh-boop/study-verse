@@ -5709,6 +5709,7 @@ export async function saveMarketReview(
 }
 
 const STUDY_FACTS_SETTING_KEY = "studyverseStudyFacts";
+const WORDBOOK_SCAN_MODE_SETTING_KEY = "wordbookScanModeEnabled";
 const DEFAULT_STUDY_FACTS = [
   {
     title: "継続のコツ",
@@ -5804,6 +5805,43 @@ export async function saveStudyFacts(userId: number, facts: StudyFact[]) {
     details: `${next.length}件`,
   });
   return next;
+}
+export async function getWordbookScanMode(): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return true;
+  const row = await db
+    .select({ value: siteSettings.value })
+    .from(siteSettings)
+    .where(eq(siteSettings.key, WORDBOOK_SCAN_MODE_SETTING_KEY))
+    .limit(1);
+  return row[0]?.value !== "false";
+}
+export async function setWordbookScanMode(userId: number, enabled: boolean) {
+  await requireGlobalAdmin(userId);
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const value = enabled ? "true" : "false";
+  const existing = await db
+    .select({ key: siteSettings.key })
+    .from(siteSettings)
+    .where(eq(siteSettings.key, WORDBOOK_SCAN_MODE_SETTING_KEY))
+    .limit(1);
+  if (existing[0])
+    await db
+      .update(siteSettings)
+      .set({ value })
+      .where(eq(siteSettings.key, WORDBOOK_SCAN_MODE_SETTING_KEY));
+  else
+    await db
+      .insert(siteSettings)
+      .values({ key: WORDBOOK_SCAN_MODE_SETTING_KEY, value });
+  await writeActivity({
+    actorUserId: userId,
+    category: "classroom",
+    action: "site.wordbook_scan_mode_updated",
+    details: enabled ? "オン" : "オフ",
+  });
+  return { enabled } as const;
 }
 const LOGIN_BACKGROUND_SETTING_KEY = "loginBackgroundUrl";
 const MAINTENANCE_SETTING_KEY = "studyverseMaintenance";

@@ -1045,6 +1045,7 @@ function ManagementAccess({
   onClose,
   onAdminAuthenticated,
   onTeacherAuthenticated,
+  mode = "both",
 }: {
   onClose: () => void;
   onAdminAuthenticated: () => void;
@@ -1055,8 +1056,11 @@ function ManagementAccess({
     classroomName: string;
     classroomCode: string;
   }) => void;
+  mode?: "both" | "site" | "teacher";
 }) {
-  const [method, setMethod] = useState<"site" | "teacher">("site");
+  const [method, setMethod] = useState<"site" | "teacher">(
+    mode === "teacher" ? "teacher" : "site"
+  );
   const [credential, setCredential] = useState("");
   const siteLogin = trpc.siteAdmin.login.useMutation();
   const teacherLogin = trpc.teacherAdmin.login.useMutation();
@@ -1099,23 +1103,29 @@ function ManagementAccess({
   return (
     <Modal title="管理画面を開く" onClose={onClose}>
       <p className="mt-3 text-sm leading-6 text-slate-300">
-        認証方法を選んで入力してください。全体管理者は全教室を、先生は担当教室だけを管理できます。
+        {mode === "teacher"
+          ? "担当教室の先生IDを入力してください。表示・操作できる内容は担当教室だけに限定されます。"
+          : mode === "site"
+            ? "全体管理者パスワードを入力してください。全教室の設定を管理できます。"
+            : "認証方法を選んで入力してください。全体管理者は全教室を、先生は担当教室だけを管理できます。"}
       </p>
       <form onSubmit={submit} className="mt-5">
-        <label className="block text-xs font-bold text-slate-200">
-          認証方法
-          <select
-            value={method}
-            onChange={event => {
-              setMethod(event.target.value as "site" | "teacher");
-              setCredential("");
-            }}
-            className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
-          >
-            <option value="site">全体管理者パスワード</option>
-            <option value="teacher">先生ID</option>
-          </select>
-        </label>
+        {mode === "both" && (
+          <label className="block text-xs font-bold text-slate-200">
+            認証方法
+            <select
+              value={method}
+              onChange={event => {
+                setMethod(event.target.value as "site" | "teacher");
+                setCredential("");
+              }}
+              className="mt-2 w-full rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm"
+            >
+              <option value="site">全体管理者パスワード</option>
+              <option value="teacher">先生ID</option>
+            </select>
+          </label>
+        )}
         <label className="mt-4 block text-xs font-bold text-slate-200">
           {method === "site" ? "全体管理者パスワード" : "先生ID"}
           <input
@@ -1654,10 +1664,29 @@ export function LoginGate({
   );
   const [submitting, setSubmitting] = useState(false);
   const [managementAccess, setManagementAccess] = useState(
+    false
+  );
+  const [siteAdminAccess, setSiteAdminAccess] = useState(
     () =>
       new URLSearchParams(window.location.search).get("preview") ===
       "admin-setup"
   );
+  const [brandTapCount, setBrandTapCount] = useState(0);
+  useEffect(() => {
+    if (!brandTapCount) return;
+    const timer = window.setTimeout(() => setBrandTapCount(0), 1600);
+    return () => window.clearTimeout(timer);
+  }, [brandTapCount]);
+  const handleBrandTap = () => {
+    setBrandTapCount(current => {
+      const next = current + 1;
+      if (next >= 10) {
+        setSiteAdminAccess(true);
+        return 0;
+      }
+      return next;
+    });
+  };
   const backgroundStyle = backgroundUrl
     ? {
         backgroundImage: `linear-gradient(112deg, rgba(250,252,255,.88), rgba(246,242,255,.68)), url("${backgroundUrl}")`,
@@ -1678,7 +1707,16 @@ export function LoginGate({
             <Sparkles className="h-5 w-5" />
           </div>
           <p className="eyebrow">your everyday study space</p>
-          <h1>StudyVerse</h1>
+          <h1>
+            <button
+              type="button"
+              onClick={handleBrandTap}
+              aria-label="StudyVerse"
+              className="cursor-default"
+            >
+              StudyVerse
+            </button>
+          </h1>
           <p className="login-lead">毎日の学習を、もっと軽やかに。</p>
           <div className="login-mini-points">
             <span>
@@ -1867,7 +1905,7 @@ export function LoginGate({
             </button>
             <span>・</span>
             <button onClick={() => setManagementAccess(true)}>
-              管理画面を開く
+              先生IDで管理画面へ
             </button>
           </div>
           {showHelp && (
@@ -1899,6 +1937,15 @@ export function LoginGate({
               onClose={() => setManagementAccess(false)}
               onAdminAuthenticated={onAdminEnter}
               onTeacherAuthenticated={onTeacherEnter}
+              mode="teacher"
+            />
+          )}
+          {siteAdminAccess && (
+            <ManagementAccess
+              onClose={() => setSiteAdminAccess(false)}
+              onAdminAuthenticated={onAdminEnter}
+              onTeacherAuthenticated={onTeacherEnter}
+              mode="site"
             />
           )}
         </motion.section>
@@ -5902,8 +5949,13 @@ function GeneralSettingsPanel() {
   const settings = trpc.siteConfig.loginBackground.useQuery(undefined, {
     retry: false,
   });
+  const scanMode = trpc.siteConfig.wordbookScanMode.useQuery(undefined, {
+    retry: false,
+  });
   const upload = trpc.siteConfig.uploadLoginBackground.useMutation();
   const clear = trpc.siteConfig.clearLoginBackground.useMutation();
+  const updateScanMode = trpc.siteConfig.setWordbookScanMode.useMutation();
+  const utils = trpc.useUtils();
   const [preview, setPreview] = useState<string | null>(null);
   const choose = (file?: File) => {
     if (!file) return;
@@ -5987,6 +6039,43 @@ function GeneralSettingsPanel() {
           className="rounded-xl border border-white/15 py-3 text-xs font-bold text-slate-200 disabled:opacity-50"
         >
           標準に戻す
+        </button>
+      </div>
+      <div className="mt-5 flex items-start justify-between gap-4 rounded-2xl border border-amber-200/15 bg-amber-300/[.05] p-4">
+        <div>
+          <p className="text-sm font-bold">単語帳の単語読み取りのスキャンモードを使用</p>
+          <p className="mt-1 text-xs leading-5 text-slate-400">
+            オフにすると、利用者の単語帳画面でスキャン機能が灰色になり使用できなくなります。
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-label="単語帳の単語読み取りのスキャンモードを使用"
+          aria-checked={scanMode.data !== false}
+          disabled={scanMode.isLoading || updateScanMode.isPending}
+          onClick={() => {
+            void updateScanMode
+              .mutateAsync({ enabled: scanMode.data === false })
+              .then(() => utils.siteConfig.wordbookScanMode.invalidate())
+              .then(() =>
+                toast.success(
+                  scanMode.data === false
+                    ? "単語帳スキャンをオンにしました。"
+                    : "単語帳スキャンをオフにしました。"
+                )
+              )
+              .catch(error =>
+                toast.error(
+                  error instanceof Error
+                    ? error.message
+                    : "単語帳スキャンの設定を変更できませんでした。"
+                )
+              );
+          }}
+          className={`shrink-0 rounded-full px-3 py-2 text-[10px] font-bold transition ${scanMode.data !== false ? "bg-cyan-300 text-slate-950" : "bg-slate-500 text-white"}`}
+        >
+          {scanMode.data !== false ? "使用中" : "使用オフ"}
         </button>
       </div>
     </section>
@@ -7712,10 +7801,12 @@ function SessionRestoreScreen({
   facts,
   factsReady = true,
   onComplete,
+  startedAt,
 }: {
   facts: Array<{ title: string; content: string }>;
   factsReady?: boolean;
   onComplete?: () => void;
+  startedAt?: number;
 }) {
   const [progress, setProgress] = useState(0);
   const completed = useRef(false);
@@ -7731,11 +7822,14 @@ function SessionRestoreScreen({
       setFact(facts[Math.floor(Math.random() * facts.length)] ?? null);
   }, [facts]);
   useEffect(() => {
-    const started = Date.now();
+    const started = startedAt ?? Date.now();
     const timer = window.setInterval(() => {
       const elapsed = Date.now() - started;
       const readyToFinish = elapsed >= 4000 && factsReady;
-      setProgress(readyToFinish ? 100 : Math.min(96, (elapsed / 4000) * 100));
+      const nextProgress = readyToFinish
+        ? 100
+        : Math.min(96, (elapsed / 4000) * 100);
+      setProgress(current => Math.max(current, nextProgress));
       if (readyToFinish && !completed.current) {
         completed.current = true;
         onCompleteRef.current?.();
@@ -8355,6 +8449,7 @@ export default function Home() {
       <SessionRestoreScreen
         facts={studyFacts.data ?? []}
         factsReady={!studyFacts.isLoading}
+        startedAt={restoreStartedAt}
       />
     );
   if (

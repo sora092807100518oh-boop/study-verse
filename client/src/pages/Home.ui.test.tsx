@@ -76,6 +76,11 @@ vi.mock("@/lib/trpc", () => ({
         }),
       },
     },
+    siteConfig: {
+      wordbookScanMode: {
+        useQuery: () => ({ data: true, isLoading: false }),
+      },
+    },
     profile: {
       updateName: {
         useMutation: () => ({

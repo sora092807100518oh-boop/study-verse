@@ -80,6 +80,7 @@ async function readImage(worker: Awaited<ReturnType<typeof createWorker>>, image
 
 export function WordbookScanner({ onComplete }: { onComplete: () => Promise<unknown> | void }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const scanMode = trpc.siteConfig.wordbookScanMode.useQuery(undefined, { retry: false, staleTime: 30_000 });
   const [images, setImages] = useState<File[]>([]);
   const [pairs, setPairs] = useState<Pair[]>([]);
   const [title, setTitle] = useState("スキャンした単語帳");
@@ -88,6 +89,7 @@ export function WordbookScanner({ onComplete }: { onComplete: () => Promise<unkn
   const createBook = trpc.wordbooks.create.useMutation();
   const addWord = trpc.wordbooks.addWord.useMutation();
   const utils = trpc.useUtils();
+  const enabled = scanMode.data !== false;
 
   const selectImages = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files ?? []).filter(file => file.type.startsWith("image/"));
@@ -100,6 +102,7 @@ export function WordbookScanner({ onComplete }: { onComplete: () => Promise<unkn
   };
 
   const scan = async () => {
+    if (!enabled) return toast.error("現在、単語帳スキャンは使用できません。");
     if (!images.length) return toast.error("単語帳のページ画像を選択してください。");
     setStatus("scanning");
     setProgress(0);
@@ -150,15 +153,16 @@ export function WordbookScanner({ onComplete }: { onComplete: () => Promise<unkn
   };
 
   return (
-    <section className="mt-4 rounded-2xl border border-dashed border-amber-200/30 bg-amber-300/[.05] p-3">
+    <section className={`mt-4 rounded-2xl border border-dashed p-3 ${enabled ? "border-amber-200/30 bg-amber-300/[.05]" : "border-slate-400/20 bg-slate-500/10 grayscale"}`}>
       <div className="flex items-start gap-2">
-        <ScanLine className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" />
-        <div className="min-w-0"><p className="text-xs font-bold text-amber-50">スキャンで単語を追加</p><p className="mt-1 text-[11px] leading-4 text-slate-400">カメラ撮影・画像選択に対応。最大10枚をTesseract.js（英語＋日本語）でこのブラウザ内だけで読み取ります。</p></div>
+        <ScanLine className={`mt-0.5 h-4 w-4 shrink-0 ${enabled ? "text-amber-200" : "text-slate-400"}`} />
+        <div className="min-w-0"><p className="text-xs font-bold text-amber-50">スキャンで単語を追加</p><p className="mt-1 text-[11px] leading-4 text-slate-400">{enabled ? "カメラ撮影・画像選択に対応。最大10枚をTesseract.js（英語＋日本語）でこのブラウザ内だけで読み取ります。" : "現在は使用できません。管理画面の総合設定で再度オンにできます。"}</p></div>
       </div>
-      <input ref={inputRef} type="file" accept="image/*" capture="environment" multiple aria-label="単語帳ページ画像を選ぶ" onChange={selectImages} className="sr-only" />
+      {!enabled && <p className="mt-3 rounded-xl bg-slate-950/25 px-3 py-2 text-center text-xs font-bold text-slate-400">現在は使用できません</p>}
+      <input ref={inputRef} type="file" accept="image/*" capture="environment" multiple aria-label="単語帳ページ画像を選ぶ" onChange={selectImages} disabled={!enabled} className="sr-only" />
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => inputRef.current?.click()} disabled={status === "scanning" || status === "saving"} className="rounded-xl border border-amber-200/30 bg-slate-950/20 px-2 py-2.5 text-xs font-bold text-amber-100 disabled:opacity-50"><Camera className="mr-1 inline h-3.5 w-3.5" />撮影・画像を選ぶ</button>
-        <button type="button" onClick={() => void scan()} disabled={!images.length || status === "scanning" || status === "saving"} className="rounded-xl bg-amber-200 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-50">{status === "scanning" ? <><LoaderCircle className="mr-1 inline h-3.5 w-3.5 animate-spin" />読み取り中 {progress}%</> : <><Upload className="mr-1 inline h-3.5 w-3.5" />まとめてスキャン</>}</button>
+        <button type="button" onClick={() => inputRef.current?.click()} disabled={!enabled || status === "scanning" || status === "saving"} className="rounded-xl border border-amber-200/30 bg-slate-950/20 px-2 py-2.5 text-xs font-bold text-amber-100 disabled:opacity-50"><Camera className="mr-1 inline h-3.5 w-3.5" />撮影・画像を選ぶ</button>
+        <button type="button" onClick={() => void scan()} disabled={!enabled || !images.length || status === "scanning" || status === "saving"} className="rounded-xl bg-amber-200 py-2.5 text-xs font-bold text-slate-950 disabled:opacity-50">{status === "scanning" ? <><LoaderCircle className="mr-1 inline h-3.5 w-3.5 animate-spin" />読み取り中 {progress}%</> : <><Upload className="mr-1 inline h-3.5 w-3.5" />まとめてスキャン</>}</button>
       </div>
       {images.length > 0 && <p className="mt-2 text-[11px] text-slate-400">{images.length}枚を選択中（最大{MAX_IMAGES}枚）</p>}
       {status === "scanning" && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-200 transition-all" style={{ width: `${progress}%` }} /></div>}

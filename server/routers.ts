@@ -44,6 +44,8 @@ import {
   saveMaintenanceConfig,
   getStudyFacts,
   saveStudyFacts,
+  getWordbookScanMode,
+  setWordbookScanMode,
   getSmartNotificationSettings,
   saveSmartNotificationSettings,
   saveSmartNotificationSubscription,
@@ -639,6 +641,16 @@ export const appRouter = router({
   }),
   siteConfig: router({
     studyFacts: publicProcedure.query(() => getStudyFacts()),
+    wordbookScanMode: publicProcedure.query(() => getWordbookScanMode()),
+    setWordbookScanMode: protectedProcedure
+      .input(z.object({ enabled: z.boolean() }))
+      .mutation(async ({ ctx, input }) => {
+        try {
+          return await setWordbookScanMode(ctx.user.id, input.enabled);
+        } catch (error) {
+          return toUserMessage(error);
+        }
+      }),
     saveStudyFacts: protectedProcedure
       .input(
         z.object({
