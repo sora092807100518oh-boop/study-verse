@@ -5926,19 +5926,21 @@ input:focus-visible {
   pointer-events: none;
   background: transparent;
   backdrop-filter: none;
+  border: 0;
+  box-shadow: none;
 }
 .floating-bottom-nav-inner {
   pointer-events: auto;
   width: min(430px, 100%);
-  min-height: 58px;
+  min-height: 54px;
   align-items: center;
-  gap: 4px;
-  padding: 5px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--surface-nav) 88%, transparent);
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
-  backdrop-filter: blur(22px) saturate(135%);
+  backdrop-filter: none;
 }
 .floating-bottom-nav-inner > button {
   min-width: 0;
@@ -6013,9 +6015,15 @@ input:focus-visible {
   }
 }
 .dark .floating-bottom-nav-inner {
-  border-color: rgba(205, 224, 255, 0.16);
-  background: rgba(8, 14, 33, 0.86);
+  border-color: transparent;
+  background: transparent;
   box-shadow: none;
+}
+.floating-bottom-nav.nav-safe {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
 }
 .floating-bottom-nav::before,
 .floating-bottom-nav::after {

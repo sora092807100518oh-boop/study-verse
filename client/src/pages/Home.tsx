@@ -8784,7 +8784,7 @@ export default function Home() {
           </div>
         )}
         <nav
-          className="floating-bottom-nav nav-safe fixed inset-x-0 bottom-0 z-30 px-4 pb-3 pt-2"
+          className="floating-bottom-nav nav-safe fixed inset-x-0 bottom-0 z-30 px-0 pb-1 pt-0"
           aria-label="メインナビゲーション"
         >
           <div className="floating-bottom-nav-inner mx-auto grid max-w-lg grid-cols-5">
