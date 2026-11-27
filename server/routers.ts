@@ -146,6 +146,14 @@ import { sdk } from "./_core/sdk";
 import { COOKIE_NAME, OAUTH_STATE_COOKIE } from "../shared/const";
 import { getSiteAdminSession } from "./db";
 import { revokeGoogleSession } from "./google-auth";
+import {
+  cleanupOldNews,
+  ensureTodayNews,
+  getNewsById,
+  listNewsArchive,
+  lookupNewsWord,
+  saveNewsStudyRecord,
+} from "./news-training";
 
 function toUserMessage(error: unknown): never {
   const code = error instanceof Error ? error.message : "";
@@ -2220,6 +2228,33 @@ export const appRouter = router({
             return toUserMessage(error);
           }
         }),
+    }),
+  }),
+  newsTraining: router({
+    today: protectedProcedure.query(async () => ensureTodayNews()),
+    archive: protectedProcedure.query(async () => listNewsArchive()),
+    article: protectedProcedure
+      .input(z.object({ articleId: z.number().int().positive() }))
+      .query(async ({ input }) => getNewsById(input.articleId)),
+    dictionary: protectedProcedure
+      .input(z.object({ word: z.string().trim().min(1).max(120) }))
+      .query(async ({ input }) => lookupNewsWord(input.word)),
+    record: protectedProcedure
+      .input(z.object({
+        articleId: z.number().int().positive(),
+        level: z.enum(["basic", "standard", "advanced"]),
+        elapsedSeconds: z.number().int().min(1).max(86400),
+        wordCount: z.number().int().positive(),
+        correctCount: z.number().int().min(0).max(3),
+      }))
+      .mutation(async ({ ctx, input }) => saveNewsStudyRecord(ctx.user.id, input)),
+    generateNow: protectedProcedure.mutation(async ({ ctx }) => {
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "全体管理者のみ実行できます。" });
+      return ensureTodayNews();
+    }),
+    cleanup: protectedProcedure.mutation(async ({ ctx }) => {
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "全体管理者のみ実行できます。" });
+      return cleanupOldNews();
     }),
   }),
 });

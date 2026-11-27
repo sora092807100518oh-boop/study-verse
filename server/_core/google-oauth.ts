@@ -6,7 +6,7 @@ import { revokePinSession, revokeSiteAdminSession, revokeTeacherAdminSession } f
 import { createGoogleSession, upsertGoogleUser } from "../google-auth";
 import { getSessionCookieOptions } from "./cookies";
 
-export const PUBLIC_APP_ORIGIN = process.env.PUBLIC_APP_ORIGIN ?? "https://tonanstudy-dmdhuxmz.manus.space";
+export const PUBLIC_APP_ORIGIN = process.env.PUBLIC_APP_ORIGIN ?? "";
 
 function allowedOrigins() {
   const configured = [
@@ -17,12 +17,12 @@ function allowedOrigins() {
   return new Set(configured.filter((value): value is string => Boolean(value)));
 }
 
-function getOrigin(raw: unknown) {
+function getOrigin(raw: unknown, requestOrigin = "") {
   if (typeof raw !== "string") return null;
   try {
     const url = new URL(raw);
     if (url.pathname !== "/" || url.search || url.hash) return null;
-    if (allowedOrigins().has(url.origin)) return url.origin;
+    if (allowedOrigins().has(url.origin) || (!PUBLIC_APP_ORIGIN && url.origin === requestOrigin)) return url.origin;
     if (url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname)) return url.origin;
     return null;
   } catch { return null; }
@@ -34,8 +34,9 @@ function errorPage(message: string) {
 
 export function registerGoogleOAuthRoutes(app: Express) {
   app.get("/api/google/oauth/start", (req, res) => {
-    const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
-    const origin = getOrigin(req.query.origin) ?? (req.hostname === new URL(PUBLIC_APP_ORIGIN).hostname ? PUBLIC_APP_ORIGIN : null);
+    const clientId = process.env.GOOGLE_CLIENT_ID ?? process.env.GOOGLE_OAUTH_CLIENT_ID;
+    const requestOrigin = `${req.protocol}://${req.get("host")}`;
+    const origin = getOrigin(req.query.origin, requestOrigin) ?? (PUBLIC_APP_ORIGIN || requestOrigin);
     if (!clientId || !origin) return res.status(400).type("html").send(errorPage("Googleログインの設定を確認できませんでした。公開サイトから最初からやり直してください。"));
     const redirectUri = `${origin}/api/google/oauth/callback`;
     const nonce = randomUUID();
@@ -58,15 +59,16 @@ export function registerGoogleOAuthRoutes(app: Express) {
     const { nonce, redirectUri } = decodeOAuthState(rawState);
     const cookies = parseCookie(req.headers.cookie ?? "");
     const options = getSessionCookieOptions(req);
+    const requestOrigin = `${req.protocol}://${req.get("host")}`;
     let origin: string | null = null;
     try { origin = redirectUri ? new URL(redirectUri).origin : null; } catch { origin = null; }
-    if (!code || !nonce || cookies[GOOGLE_OAUTH_STATE_COOKIE] !== nonce || !origin || redirectUri !== `${origin}/api/google/oauth/callback` || (!allowedOrigins().has(origin) && !["http://localhost", "http://127.0.0.1"].some(local => origin === local || origin.startsWith(`${local}:`)))) {
+    if (!code || !nonce || cookies[GOOGLE_OAUTH_STATE_COOKIE] !== nonce || !origin || redirectUri !== `${origin}/api/google/oauth/callback` || (!allowedOrigins().has(origin) && (!PUBLIC_APP_ORIGIN ? origin !== requestOrigin : true) && !["http://localhost", "http://127.0.0.1"].some(local => origin === local || origin.startsWith(`${local}:`)))) {
       return res.status(403).type("html").send(errorPage("Google認証の確認に失敗しました。最初からログインし直してください。"));
     }
     res.clearCookie(GOOGLE_OAUTH_STATE_COOKIE, { ...options, maxAge: -1 });
     try {
-      const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
-      const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
+      const clientId = process.env.GOOGLE_CLIENT_ID ?? process.env.GOOGLE_OAUTH_CLIENT_ID;
+      const clientSecret = process.env.GOOGLE_CLIENT_SECRET ?? process.env.GOOGLE_OAUTH_CLIENT_SECRET;
       if (!clientId || !clientSecret) throw new Error("GOOGLE_OAUTH_NOT_CONFIGURED");
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: "authorization_code" }) });
       if (!tokenResponse.ok) throw new Error("GOOGLE_TOKEN_EXCHANGE_FAILED");

@@ -8,6 +8,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { sendSmartNotification } from "../db";
 import { sdk } from "./sdk";
+import { cleanupOldNews, ensureTodayNews } from "../news-training";
 
 /**
  * Build the API application without binding a TCP port.
@@ -29,6 +30,24 @@ export function createApp(): Express {
       const user = await sdk.authenticateRequest(req);
       if (!user.isCron || !user.taskUid) return res.status(403).json({ error: "cron-only" });
       return res.json(await sendSmartNotification(user.taskUid));
+    } catch (error) {
+      return res.status(500).json({ error: String(error), timestamp: new Date().toISOString() });
+    }
+  });
+  app.post("/api/scheduled/news-training", async (req, res) => {
+    try {
+      const authorization = req.header("authorization")?.replace(/^Bearer\s+/i, "");
+      const cronSecret = process.env.CRON_SECRET;
+      if (cronSecret && authorization !== cronSecret) {
+        const user = await sdk.authenticateRequest(req);
+        if (!user.isCron) return res.status(403).json({ error: "cron-only" });
+      } else if (!cronSecret && process.env.NODE_ENV === "production") {
+        const user = await sdk.authenticateRequest(req);
+        if (!user.isCron) return res.status(403).json({ error: "cron-only" });
+      }
+      const article = await ensureTodayNews();
+      const cleanup = await cleanupOldNews();
+      return res.json({ ok: true, articleId: article?.id, cleanup });
     } catch (error) {
       return res.status(500).json({ error: String(error), timestamp: new Date().toISOString() });
     }

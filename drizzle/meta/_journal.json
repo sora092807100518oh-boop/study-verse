@@ -288,6 +288,13 @@
       "when": 1795432378579,
       "tag": "0040_pink_steve_rogers",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "5",
+      "when": 1795798908139,
+      "tag": "0041_bizarre_nemesis",
+      "breakpoints": true
     }
   ]
 }

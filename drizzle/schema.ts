@@ -155,6 +155,64 @@ export const journalEntries = mysqlTable("journalEntries", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+export const newsArticles = mysqlTable(
+  "newsArticles",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    publishDay: varchar("publishDay", { length: 10 }).notNull(),
+    sourceName: varchar("sourceName", { length: 80 }).notNull(),
+    sourceUrl: varchar("sourceUrl", { length: 2048 }).notNull(),
+    title: varchar("title", { length: 500 }).notNull(),
+    summary: text("summary").notNull(),
+    topicKey: varchar("topicKey", { length: 240 }).notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  table => [uniqueIndex("newsArticles_source_url_unique").on(table.sourceUrl)]
+);
+export const newsLessons = mysqlTable(
+  "newsLessons",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    articleId: int("articleId").notNull(),
+    level: mysqlEnum("level", ["basic", "standard", "advanced"]).notNull(),
+    body: mediumtext("body").notNull(),
+    translation: mediumtext("translation").notNull(),
+    quizJson: mediumtext("quizJson").notNull(),
+    wordCount: int("wordCount").notNull(),
+    generatedAt: timestamp("generatedAt").defaultNow().notNull(),
+  },
+  table => [uniqueIndex("newsLessons_article_level_unique").on(table.articleId, table.level)]
+);
+export const newsRssHistory = mysqlTable("newsRssHistory", {
+  id: int("id").autoincrement().primaryKey(),
+  sourceUrl: varchar("sourceUrl", { length: 2048 }).notNull().unique(),
+  title: varchar("title", { length: 500 }).notNull(),
+  topicKey: varchar("topicKey", { length: 240 }).notNull(),
+  usedAt: timestamp("usedAt").defaultNow().notNull(),
+});
+export const newsDictionaryCache = mysqlTable(
+  "newsDictionaryCache",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    lemma: varchar("lemma", { length: 120 }).notNull(),
+    meaning: varchar("meaning", { length: 500 }).notNull(),
+    source: varchar("source", { length: 40 }).notNull().default("free-dictionary"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  table => [uniqueIndex("newsDictionaryCache_lemma_unique").on(table.lemma)]
+);
+export const newsStudyRecords = mysqlTable("newsStudyRecords", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  articleId: int("articleId").notNull(),
+  level: mysqlEnum("level", ["basic", "standard", "advanced"]).notNull(),
+  elapsedSeconds: int("elapsedSeconds").notNull(),
+  wordCount: int("wordCount").notNull(),
+  wpm: int("wpm").notNull(),
+  correctCount: int("correctCount").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 export const wordbooks = mysqlTable("wordbooks", {
   id: int("id").autoincrement().primaryKey(),
   title: varchar("title", { length: 160 }).notNull(),

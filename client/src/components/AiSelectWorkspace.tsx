@@ -4,6 +4,7 @@ import { ArrowLeft, BrainCircuit, Sparkles, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { scheduleAutoReview } from "@/lib/auto-review";
+import { NewsTrainingPanel } from "@/components/NewsTrainingPanel";
 
 type Subject = "英単語" | "漢字";
 type SelectWord = {
@@ -288,6 +289,7 @@ export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
   if (!started)
     return (
       <div className="space-y-4 px-4 pb-28 pt-5">
+        <NewsTrainingPanel />
         <button
           onClick={onBack}
           className="inline-flex items-center gap-1 text-xs font-bold text-cyan-200"

@@ -99,6 +99,7 @@ import {
 import { CardsWorkspace } from "@/components/CardsWorkspace";
 import { CoinSharePanel } from "@/components/CoinSharePanel";
 import { AiSelectWorkspace } from "@/components/AiSelectWorkspace";
+import { NewsAdminPanel } from "@/components/NewsAdminPanel";
 import {
   MonsterArtwork,
   MonsterGrowthPanel,
@@ -6852,6 +6853,7 @@ function LegacyAdminWorkspace({
       <div className="space-y-4 px-4 pb-28 pt-5">
         {header}
         <GeneralSettingsPanel />
+        <NewsAdminPanel />
         <MaintenanceSettingsPanel />
       </div>
     );
