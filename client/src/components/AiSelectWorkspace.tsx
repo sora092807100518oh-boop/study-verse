@@ -13,11 +13,13 @@ type SelectWord = {
   back: string;
   reading: string | null;
 };
+type TrainingMode = "topic" | "ai_select" | null;
 
 export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
   const [subject, setSubject] = useState<Subject>("英単語");
   const subjectLabel = subject === "漢字" ? "その他" : subject;
   const [started, setStarted] = useState(false);
+  const [trainingMode, setTrainingMode] = useState<TrainingMode>(null);
   const [selectedWordbookId, setSelectedWordbookId] = useState<number | null>(
     null
   );
@@ -289,7 +291,6 @@ export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
   if (!started)
     return (
       <div className="space-y-4 px-4 pb-28 pt-5">
-        <NewsTrainingPanel />
         <button
           onClick={onBack}
           className="inline-flex items-center gap-1 text-xs font-bold text-cyan-200"
@@ -297,17 +298,36 @@ export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
           <ArrowLeft className="h-3.5 w-3.5" />
           ホームへ戻る
         </button>
-        <section className="theme-ai-hero ai-select-hero relative overflow-hidden rounded-[24px] border border-violet-200/15 p-5">
+        <section className="theme-ai-hero ai-select-hero relative overflow-hidden rounded-[24px] border border-violet-200/15 p-5 text-center">
           <Sparkles className="absolute -right-3 -top-3 h-16 w-16 text-cyan-100/10" />
-          <p className="eyebrow">short learning set</p>
+          <p className="eyebrow">learning workspace</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-[-.05em]">
             AIトレーニング
           </h1>
-          <p className="mt-2 max-w-sm text-xs leading-5 text-slate-200">
-            科目と単語帳を選ぶだけ。最大10語をすぐに練習できます。
+          <p className="mt-2 text-xs leading-5 text-slate-200">
+            学びたいメニューを選択してください。
           </p>
         </section>
-        <section className="glass-card ai-select-panel rounded-[24px] p-4">
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => setTrainingMode("topic")}
+            className={`rounded-[22px] border p-4 text-left transition ${trainingMode === "topic" ? "border-cyan-200 bg-cyan-300/15 text-cyan-50" : "border-cyan-200/15 bg-slate-950/25 text-slate-100"}`}
+          >
+            <p className="text-base font-extrabold">Today's Topic</p>
+            <p className="mt-1 text-[11px] leading-4 text-slate-400">ニュースで英文を読む</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTrainingMode("ai_select")}
+            className={`rounded-[22px] border p-4 text-left transition ${trainingMode === "ai_select" ? "border-violet-200 bg-violet-300/15 text-violet-50" : "border-violet-200/15 bg-slate-950/25 text-slate-100"}`}
+          >
+            <p className="text-base font-extrabold">AI Select 10</p>
+            <p className="mt-1 text-[11px] leading-4 text-slate-400">10語をカードで学ぶ</p>
+          </button>
+        </div>
+        {trainingMode === "topic" && <NewsTrainingPanel embedded onClose={() => setTrainingMode(null)} />}
+        {trainingMode === "ai_select" && <section className="glass-card ai-select-panel rounded-[24px] p-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-bold">1分で設定</p>
             <span className="rounded-full bg-cyan-300/10 px-2.5 py-1 text-[10px] font-bold text-cyan-100">
@@ -376,7 +396,7 @@ export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
           >
             このセットを始める
           </button>
-        </section>
+        </section>}
       </div>
     );
   return (

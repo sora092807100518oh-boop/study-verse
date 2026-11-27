@@ -6,8 +6,8 @@ import { trpc } from "@/lib/trpc";
 type Level = "basic" | "standard" | "advanced";
 const labels: Record<Level, string> = { basic: "基本", standard: "標準", advanced: "応用" };
 
-export function NewsTrainingPanel() {
-  const [open, setOpen] = useState(false);
+export function NewsTrainingPanel({ embedded = false, onClose }: { embedded?: boolean; onClose?: () => void }) {
+  const [open, setOpen] = useState(embedded);
   // Older isolated component tests and preview mocks may not expose newly added
   // routers yet. In that case the optional feature should stay invisible rather
   // than preventing the existing AI training workspace from rendering.
@@ -38,9 +38,9 @@ export function NewsTrainingPanel() {
       toast.success(`答え合わせ完了。WPMは${result.wpm}です。`);
     } catch (error) { toast.error(error instanceof Error ? error.message : "学習記録を保存できませんでした。"); }
   };
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className="glass-card flex w-full items-center gap-3 rounded-[24px] p-4 text-left"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-cyan-300/15 text-cyan-200"><BookOpenText className="h-5 w-5" /></span><span className="min-w-0 flex-1"><b className="block text-sm">ニュース教材</b><span className="mt-1 block text-xs text-slate-400">RSS記事を3段階の英文教材にして学びます。保存済み記事は再生成しません。</span></span><Sparkles className="h-4 w-4 text-violet-200" /></button>;
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="glass-card flex w-full items-center gap-3 rounded-[24px] p-4 text-left"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-cyan-300/15 text-cyan-200"><BookOpenText className="h-5 w-5" /></span><span className="min-w-0 flex-1"><b className="block text-sm">Today's Topic</b><span className="mt-1 block text-xs text-slate-400">ニュースで3段階の英文教材を学びます。</span></span><Sparkles className="h-4 w-4 text-violet-200" /></button>;
   return <section className="glass-card rounded-[26px] p-4">
-    <div className="flex items-start justify-between gap-3"><div><p className="eyebrow">news reading lab</p><h2 className="mt-1 text-lg font-extrabold">ニュース教材</h2><p className="mt-1 text-xs text-slate-400">基本・標準・応用を順番に保存。記事を開いた時だけ時間を測ります。</p></div><button type="button" onClick={() => setOpen(false)} className="rounded-xl border border-white/10 px-3 py-2 text-xs">閉じる</button></div>
+    <div className="flex items-start justify-between gap-3"><div><p className="eyebrow">today's topic</p><h2 className="mt-1 text-lg font-extrabold">Today's Topic</h2><p className="mt-1 text-xs text-slate-400">基本・標準・応用を順番に保存。記事を開いた時だけ時間を測ります。</p></div><button type="button" onClick={() => { setOpen(false); onClose?.(); }} className="rounded-xl border border-white/10 px-3 py-2 text-xs">メニューに戻る</button></div>
     {today.isLoading ? <p className="mt-4 rounded-2xl bg-slate-950/30 p-4 text-xs text-slate-400">今日の記事と教材を準備しています…</p> : today.isError ? <p className="mt-4 rounded-2xl bg-rose-400/10 p-4 text-xs text-rose-100">教材を取得できません。Gemini APIキー・DB・RSS設定を確認してください。</p> : article && <>
       <div className="mt-4 rounded-2xl border border-cyan-200/15 bg-cyan-300/[.06] p-4"><p className="text-[10px] font-bold text-cyan-200">{article.sourceName} ・ {article.publishDay}</p><h3 className="mt-2 text-base font-extrabold">{article.title}</h3><p className="mt-2 text-xs leading-5 text-slate-300">{article.summary}</p></div>
       <div className="mt-3 grid grid-cols-3 gap-2">{(Object.keys(labels) as Level[]).map(item => <button key={item} type="button" onClick={() => { setLevel(item); setAnswers({}); setSubmitted(false); setStartedAt(Date.now()); }} className={`rounded-xl py-2.5 text-xs font-bold ${level === item ? "bg-cyan-300 text-slate-950" : "bg-white/[.06] text-slate-300"}`}>{labels[item]}</button>)}</div>

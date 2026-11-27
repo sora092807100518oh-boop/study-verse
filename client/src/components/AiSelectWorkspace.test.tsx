@@ -8,11 +8,12 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 import { AiSelectWorkspace } from "./AiSelectWorkspace";
 afterEach(() => { cleanup(); hooks.recordAnswer.mockClear(); hooks.completeAiSelect.mockClear(); hooks.saveLearningSession.mockClear(); hooks.invalidateMonster.mockClear(); vi.useRealTimers(); });
 function swipeRight(card: HTMLElement, pointerId: number) { fireEvent.pointerDown(card, { pointerId, clientX: 100, clientY: 200 }); fireEvent.pointerMove(card, { pointerId, clientX: 190, clientY: 200 }); fireEvent.pointerUp(card, { pointerId, clientX: 190, clientY: 200 }); }
+function openAiSelect() { fireEvent.click(screen.getByRole("button", { name: /AI Select 10/ })); fireEvent.click(screen.getByRole("button", { name: "このセットを始める" })); }
 describe("AIトレーニング専用画面", () => {
   it("教材から学習セットを開始し、右スワイプをAIセレクトとして記録する", async () => {
     render(<AiSelectWorkspace onBack={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "AIトレーニング" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "このセットを始める" }));
+    openAiSelect();
     expect(screen.getAllByText(/observe|retain/).length).toBeGreaterThan(0);
     swipeRight(screen.getByLabelText("AIセレクトカードをスワイプ"), 1);
     await waitFor(() => expect(hooks.recordAnswer).toHaveBeenCalledWith(expect.objectContaining({ mode: "ai_select", isCorrect: true })));
@@ -24,7 +25,7 @@ describe("AIトレーニング専用画面", () => {
   it("カードを右へスワイプすると覚えたとして記録し、次のカードへ進む", async () => {
     vi.useFakeTimers();
     render(<AiSelectWorkspace onBack={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "このセットを始める" }));
+    openAiSelect();
     swipeRight(screen.getByLabelText("AIセレクトカードをスワイプ"), 1);
     await act(async () => { await vi.advanceTimersByTimeAsync(320); });
     expect(hooks.recordAnswer).toHaveBeenCalledWith(expect.objectContaining({ mode: "ai_select", isCorrect: true }));
