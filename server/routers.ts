@@ -154,6 +154,7 @@ import {
   lookupNewsWord,
   saveNewsStudyRecord,
 } from "./news-training";
+import { scanWordbookImages } from "./wordbook-scan";
 
 function toUserMessage(error: unknown): never {
   const code = error instanceof Error ? error.message : "";
@@ -2256,6 +2257,16 @@ export const appRouter = router({
       if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "全体管理者のみ実行できます。" });
       return cleanupOldNews();
     }),
+  }),
+  wordbookScan: router({
+    extract: protectedProcedure
+      .input(z.object({
+        images: z.array(z.object({
+          mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+          data: z.string().min(100).max(12_000_000),
+        })).min(1).max(10),
+      }))
+      .mutation(async ({ input }) => scanWordbookImages(input.images)),
   }),
 });
 
