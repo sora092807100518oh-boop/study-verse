@@ -15,7 +15,13 @@ type SelectWord = {
 };
 type TrainingMode = "topic" | "ai_select" | null;
 
-export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
+export function AiSelectWorkspace({
+  onBack,
+  premiumAccess = true,
+}: {
+  onBack: () => void;
+  premiumAccess?: boolean;
+}) {
   const [subject, setSubject] = useState<Subject>("英単語");
   const subjectLabel = subject === "漢字" ? "その他" : subject;
   const [started, setStarted] = useState(false);
@@ -40,6 +46,9 @@ export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
       return false;
     }
   });
+  useEffect(() => {
+    if (!premiumAccess) setAutoReviewMode(false);
+  }, [premiumAccess]);
   const savingRef = useRef(false);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const didDrag = useRef(false);
@@ -91,6 +100,10 @@ export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
   };
 
   const start = () => {
+    if (!premiumAccess) {
+      toast.info("この機能はプレミアム機能です。ショップで解放できます。");
+      return;
+    }
     if (!words.length)
       return toast.error("この科目の単語帳に、先に単語を登録してください。");
     setStarted(true);
@@ -119,7 +132,7 @@ export function AiSelectWorkspace({ onBack }: { onBack: () => void }) {
         known: current.known + (isCorrect ? 1 : 0),
         review: current.review + (isCorrect ? 0 : 1),
       }));
-      if (autoReviewMode) {
+      if (premiumAccess && autoReviewMode) {
         scheduleAutoReview(
           word.id,
           rating === "up"

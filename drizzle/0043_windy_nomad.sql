@@ -1,0 +1,1 @@
+ALTER TABLE `studentProfiles` MODIFY COLUMN `revivalTickets` int NOT NULL DEFAULT 5;

@@ -251,6 +251,7 @@ export function CardsWorkspace({
   onReviewOpened,
   onResumeOpened,
   resumeStorageKey,
+  premiumAccess = true,
 }: {
   books: BookMap;
   initialReview?: boolean;
@@ -258,6 +259,7 @@ export function CardsWorkspace({
   onReviewOpened?: () => void;
   onResumeOpened?: () => void;
   resumeStorageKey?: string;
+  premiumAccess?: boolean;
 }) {
   const [subject, setSubject] = useState<Subject>("英単語");
   const [viewMode, setViewMode] = useState<"list" | "grid">(() => {
@@ -548,6 +550,8 @@ export function CardsWorkspace({
     }
   }, [remoteBooks.data, remoteSubject]);
   const voiceStorageKey = `${practiceStorageKey}:voice`;
+  const premiumNotice = () =>
+    toast.info("この機能はプレミアム機能です。ショップで解放できます。");
   const readStoredPractice = (): PracticeResumeDraft | null => {
     try {
       const raw = window.localStorage.getItem(practiceStorageKey);
@@ -615,6 +619,10 @@ export function CardsWorkspace({
     event.currentTarget.releasePointerCapture?.(event.pointerId);
   };
   const resumePracticeShortcut = () => {
+    if (!premiumAccess) {
+      premiumNotice();
+      return;
+    }
     const draft = readStoredPractice();
     if (!draft) {
       setHasStoredPractice(false);
@@ -633,11 +641,11 @@ export function CardsWorkspace({
     setMode("settings");
   };
   useEffect(() => {
-    if (initialResume && mode === "choose") {
+    if (premiumAccess && initialResume && mode === "choose") {
       resumePracticeShortcut();
       onResumeOpened?.();
     }
-  }, [initialResume, mode, onResumeOpened]);
+  }, [initialResume, mode, onResumeOpened, premiumAccess]);
   useEffect(() => {
     if (initialReview && mode === "choose") {
       setMode("reviewChoose");
@@ -945,6 +953,10 @@ export function CardsWorkspace({
     setNoteEditorOpen(true);
   };
   const speakWord = (word: Word) => {
+    if (!premiumAccess) {
+      premiumNotice();
+      return;
+    }
     if (
       !word.front ||
       !("speechSynthesis" in window) ||
@@ -1578,9 +1590,10 @@ export function CardsWorkspace({
                 aria-label="特訓モード"
                 aria-checked={trainingMode}
                 onClick={() => {
+                  if (!premiumAccess) return premiumNotice();
                   if (!repeatMode) setTrainingMode(value => !value);
                 }}
-                disabled={repeatMode}
+                disabled={!premiumAccess || repeatMode}
                 className="flex w-full items-center justify-between rounded-2xl border border-amber-200/30 bg-amber-300/10 p-4 text-left text-slate-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <span>
@@ -1604,9 +1617,11 @@ export function CardsWorkspace({
                 aria-label="繰り返しモード"
                 aria-checked={repeatMode}
                 onClick={() => {
+                  if (!premiumAccess) return premiumNotice();
                   setRepeatMode(value => !value);
                   setTrainingMode(false);
                 }}
+                disabled={!premiumAccess}
                 className="flex w-full items-center justify-between rounded-2xl border border-slate-300/30 bg-slate-300/10 p-4 text-left text-slate-700"
               >
                 <span>
@@ -1733,8 +1748,11 @@ export function CardsWorkspace({
                 type="button"
                 role="switch"
                 aria-checked={continueFromPrevious}
-                disabled={!hasStoredPractice}
-                onClick={() => setContinueFromPrevious(value => !value)}
+                disabled={!premiumAccess || !hasStoredPractice}
+                onClick={() => {
+                  if (!premiumAccess) return premiumNotice();
+                  setContinueFromPrevious(value => !value);
+                }}
                 className="flex w-full items-center justify-between rounded-2xl border border-amber-200/20 bg-amber-300/10 p-4 text-left text-amber-100 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <span>
@@ -1758,7 +1776,8 @@ export function CardsWorkspace({
                 type="button"
                 role="switch"
                 aria-checked={voiceEnabled}
-                onClick={() =>
+                onClick={() => {
+                  if (!premiumAccess) return premiumNotice();
                   setVoiceEnabled(value => {
                     const next = !value;
                     try {
@@ -1770,8 +1789,8 @@ export function CardsWorkspace({
                       /* localStorage is optional */
                     }
                     return next;
-                  })
-                }
+                  });
+                }}
                 className="flex w-full items-center justify-between rounded-2xl border border-cyan-200/20 bg-cyan-300/10 p-4 text-left text-cyan-100"
               >
                 <span>
@@ -2417,6 +2436,10 @@ export function CardsWorkspace({
                       </button>
                       <button
                         onClick={() => {
+                          if (!premiumAccess) {
+                            premiumNotice();
+                            return;
+                          }
                           setListTitle(set.label);
                           setListWords(set.words);
                           setListFilter("all");

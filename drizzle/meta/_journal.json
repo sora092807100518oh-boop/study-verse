@@ -295,6 +295,20 @@
       "when": 1795798908139,
       "tag": "0041_bizarre_nemesis",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "5",
+      "when": 1795842278434,
+      "tag": "0042_greedy_bullseye",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "5",
+      "when": 1795919477816,
+      "tag": "0043_windy_nomad",
+      "breakpoints": true
     }
   ]
 }

@@ -33,6 +33,7 @@ import {
   marketReviews,
   marketTermConsents,
   marketTerms,
+  premiumEntitlements,
   monsterEggs,
   monsterImageSettings,
   monsterMissionClaims,
@@ -2390,6 +2391,11 @@ export async function createWordbook(
   const isManager =
     profile?.profile.classroomRole === "teacher" ||
     profile?.profile.classroomRole === "owner";
+  if (!isAdmin && !isManager) {
+    const ownedCount = (await db.select({ total: count(wordbooks.id) }).from(wordbooks).where(eq(wordbooks.ownerUserId, userId)))[0]?.total ?? 0;
+    const entitlement = (await db.select({ extraDeckSlots: premiumEntitlements.extraDeckSlots }).from(premiumEntitlements).where(eq(premiumEntitlements.userId, userId)).limit(1))[0];
+    if (ownedCount >= 3 + (entitlement?.extraDeckSlots ?? 0)) throw new Error("WORDBOOK_LIMIT_REACHED");
+  }
   const creationPolicy = await getWordbookCreationPolicy();
   if (creationPolicy.disabled && !isAdmin && !isManager)
     throw new Error("WORDBOOK_CREATION_DISABLED");
@@ -4273,7 +4279,7 @@ export async function getCalendarDashboard(userId: number) {
   if (latestTicketMonth !== monthKey) {
     await db
       .update(studentProfiles)
-      .set({ revivalTickets: 3 })
+      .set({ revivalTickets: 5 })
       .where(eq(studentProfiles.id, profile.profile.id));
     profile.profile.revivalTickets = 5;
   }
@@ -4392,7 +4398,7 @@ export async function resetRevivalTickets(
     throw new Error("CLASSROOM_MANAGER_REQUIRED");
   await db
     .update(studentProfiles)
-    .set({ revivalTickets: 3 })
+    .set({ revivalTickets: 5 })
     .where(eq(studentProfiles.id, profileId));
   await writeActivity({
     actorUserId,
@@ -4401,7 +4407,7 @@ export async function resetRevivalTickets(
     action: "revival_tickets.reset",
     details: `profile:${profileId}`,
   });
-  return { revivalTickets: 3 };
+  return { revivalTickets: 5 };
 }
 
 export type SmartNotificationDirection = "question" | "answer";

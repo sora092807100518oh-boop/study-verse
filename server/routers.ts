@@ -155,6 +155,15 @@ import {
   saveNewsStudyRecord,
 } from "./news-training";
 import { scanWordbookImages } from "./wordbook-scan";
+import {
+  consumeTodayTopicDay,
+  getFeatureAccess,
+  listManageableShopProducts,
+  listShopProducts,
+  premiumErrorMessage,
+  purchaseShopProduct,
+  updateShopProduct,
+} from "./premium";
 
 function toUserMessage(error: unknown): never {
   const code = error instanceof Error ? error.message : "";
@@ -341,6 +350,17 @@ function toUserMessage(error: unknown): never {
       code: "SERVICE_UNAVAILABLE",
       message: "学習データを保存できません。時間をおいて再試行してください。",
     });
+  if (code === "WORDBOOK_LIMIT_REACHED")
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "通常ユーザーは単語帳を3冊まで作成できます。ショップで追加デッキ枠を解放できます。",
+    });
+  if (code === "SHOP_SALE_PRICE_INVALID")
+    throw new TRPCError({ code: "BAD_REQUEST", message: "セール価格は通常価格より安く設定してください。" });
+  if (code === "SHOP_PRODUCT_NOT_FOUND")
+    throw new TRPCError({ code: "NOT_FOUND", message: "ショップ商品が見つかりません。" });
+  if (code === "SHOP_ALREADY_PURCHASED")
+    throw new TRPCError({ code: "CONFLICT", message: "無料お試しパックは1回だけ受け取れます。" });
   if (code === "CSV_INVALID_ROWS")
     throw new TRPCError({
       code: "BAD_REQUEST",
@@ -2232,14 +2252,14 @@ export const appRouter = router({
     }),
   }),
   newsTraining: router({
-    today: protectedProcedure.query(async () => ensureTodayNews()),
-    archive: protectedProcedure.query(async () => listNewsArchive()),
+    today: protectedProcedure.query(async ({ ctx }) => { await consumeTodayTopicDay(ctx.user.id); return ensureTodayNews(); }),
+    archive: protectedProcedure.query(async ({ ctx }) => { const access = await getFeatureAccess(ctx.user.id); if (!access.premium) throw new TRPCError({ code: "FORBIDDEN", message: "アーカイブはプレミアム機能です。" }); return listNewsArchive(); }),
     article: protectedProcedure
       .input(z.object({ articleId: z.number().int().positive() }))
       .query(async ({ input }) => getNewsById(input.articleId)),
     dictionary: protectedProcedure
       .input(z.object({ word: z.string().trim().min(1).max(120) }))
-      .query(async ({ input }) => lookupNewsWord(input.word)),
+      .query(async ({ ctx, input }) => { const access = await getFeatureAccess(ctx.user.id); if (!access.premium) throw new TRPCError({ code: "FORBIDDEN", message: "単語辞書はプレミアム機能です。" }); return lookupNewsWord(input.word); }),
     record: protectedProcedure
       .input(z.object({
         articleId: z.number().int().positive(),
@@ -2266,7 +2286,29 @@ export const appRouter = router({
           data: z.string().min(100).max(12_000_000),
         })).min(1).max(10),
       }))
-      .mutation(async ({ input }) => scanWordbookImages(input.images)),
+      .mutation(async ({ ctx, input }) => {
+        const access = await getFeatureAccess(ctx.user.id);
+        if (!(await getWordbookScanMode())) throw new TRPCError({ code: "FORBIDDEN", message: "現在はAIスキャンを利用できません。管理者が停止しています。" });
+        if (!access.aiScan) throw new TRPCError({ code: "FORBIDDEN", message: "AI読み取りはプレミアム機能です。ショップで解放できます。" });
+        try { return await scanWordbookImages(input.images); } catch (error) { throw new TRPCError({ code: "BAD_REQUEST", message: error instanceof Error ? error.message : "AI読み取りに失敗しました。" }); }
+      }),
+  }),
+  account: router({
+    features: protectedProcedure.query(({ ctx }) => getFeatureAccess(ctx.user.id)),
+  }),
+  shop: router({
+    products: protectedProcedure.query(() => listShopProducts()),
+    buy: protectedProcedure.input(z.object({ productId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+      try { return await purchaseShopProduct(ctx.user.id, input.productId); } catch (error) { throw new TRPCError({ code: "BAD_REQUEST", message: premiumErrorMessage(error instanceof Error ? error.message : "ショップ購入に失敗しました。") }); }
+    }),
+    manage: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "全体管理者のみ利用できます。" });
+      return listManageableShopProducts();
+    }),
+    update: protectedProcedure.input(z.object({ productId: z.number().int().positive(), price: z.number().int().min(0).optional(), salePrice: z.number().int().min(0).nullable().optional(), saleLabel: z.string().max(80).nullable().optional(), active: z.boolean().optional() })).mutation(async ({ ctx, input }) => {
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "全体管理者のみ利用できます。" });
+      try { return await updateShopProduct(input); } catch (error) { return toUserMessage(error); }
+    }),
   }),
 });
 

@@ -39,6 +39,7 @@ async function imageToGeminiPart(file: File) {
 export function WordbookScanner({ onComplete }: { onComplete: () => Promise<unknown> | void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const scanMode = trpc.siteConfig.wordbookScanMode.useQuery(undefined, { retry: false, staleTime: 30_000 });
+  const features = trpc.account.features.useQuery(undefined, { retry: false, staleTime: 30_000 });
   const [images, setImages] = useState<File[]>([]);
   const [pairs, setPairs] = useState<Pair[]>([]);
   const [title, setTitle] = useState("スキャンした単語帳");
@@ -47,7 +48,7 @@ export function WordbookScanner({ onComplete }: { onComplete: () => Promise<unkn
   const createBook = trpc.wordbooks.create.useMutation();
   const addWord = trpc.wordbooks.addWord.useMutation();
   const utils = trpc.useUtils();
-  const enabled = scanMode.data !== false;
+  const enabled = scanMode.data !== false && features.data?.aiScan === true;
 
   const selectImages = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files ?? []).filter(file => file.type.startsWith("image/"));
@@ -94,7 +95,7 @@ export function WordbookScanner({ onComplete }: { onComplete: () => Promise<unkn
   return (
     <section className={`mt-4 rounded-2xl border border-dashed p-3 ${enabled ? "border-indigo-200/35 bg-indigo-400/[.08]" : "border-slate-400/20 bg-slate-500/10 grayscale"}`}>
       <div className="flex items-start gap-2"><ScanLine className={`mt-0.5 h-4 w-4 shrink-0 ${enabled ? "text-amber-200" : "text-slate-400"}`} /><div className="min-w-0"><p className="text-xs font-bold text-amber-50">スキャンで単語を追加</p><p className="mt-1 text-[11px] leading-4 text-slate-400">{enabled ? "カメラ撮影・画像選択に対応。最大10枚をGeminiで読み取り、英単語と日本語訳を自動でペアにします。" : "現在は使用できません。管理画面の総合設定で再度オンにできます。"}</p></div></div>
-      {!enabled && <p className="mt-3 rounded-xl bg-slate-950/25 px-3 py-2 text-center text-xs font-bold text-slate-400">現在は使用できません</p>}
+      {!enabled && <p className="mt-3 rounded-xl bg-slate-950/25 px-3 py-2 text-center text-xs font-bold text-slate-400">{scanMode.data === false ? "現在は使用できません" : "プレミアム機能です。ショップでAI読み取りを解放できます"}</p>}
       <input ref={inputRef} type="file" accept="image/*" capture="environment" multiple aria-label="単語帳ページ画像を選ぶ" onChange={selectImages} disabled={!enabled} className="sr-only" />
       <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => inputRef.current?.click()} disabled={!enabled || status === "scanning" || status === "saving"} className="rounded-xl bg-indigo-400 px-2 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg shadow-indigo-950/20 transition hover:bg-indigo-300 disabled:opacity-50"><Camera className="mr-1 inline h-3.5 w-3.5" />撮影・画像を選ぶ</button><button type="button" onClick={() => void scan()} disabled={!enabled || !images.length || status === "scanning" || status === "saving"} className="rounded-xl bg-fuchsia-400 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg shadow-fuchsia-950/20 transition hover:bg-fuchsia-300 disabled:opacity-50">{status === "scanning" ? <><LoaderCircle className="mr-1 inline h-3.5 w-3.5 animate-spin" />Geminiで読み取り中…</> : <><Upload className="mr-1 inline h-3.5 w-3.5" />Geminiでまとめて読み取る</>}</button></div>
       {images.length > 0 && <p className="mt-2 text-[11px] text-slate-400">{images.length}枚を選択中（最大{MAX_IMAGES}枚）</p>}

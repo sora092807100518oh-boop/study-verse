@@ -54,6 +54,7 @@ import {
   Zap,
   Search,
   Coins,
+  ShoppingBag,
   Loader2,
 } from "lucide-react";
 import React, {
@@ -110,6 +111,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { LearningCalendar } from "@/components/LearningCalendar";
 import { DemoMode } from "@/components/DemoMode";
 import { MarketModerationPanel, MarketPage } from "@/components/MarketPage";
+import { ShopAdminPanel, ShopPage } from "@/components/ShopPage";
 import {
   OAUTH_ENTRY_INTENT_KEY,
   readOAuthEntryIntent,
@@ -133,6 +135,7 @@ type NavKey =
   | "books"
   | "cards"
   | "market"
+  | "shop"
   | "admin"
   | "aiSelect"
   | "online";
@@ -224,6 +227,7 @@ const navItems: { key: NavKey; label: string; icon: typeof House }[] = [
   { key: "books", label: "単語帳", icon: LibraryBig },
   { key: "cards", label: "単語カード", icon: BookOpenCheck },
   { key: "market", label: "マーケット", icon: Store },
+  { key: "shop", label: "ショップ", icon: ShoppingBag },
   { key: "admin", label: "管理画面", icon: Settings2 },
 ];
 
@@ -1388,7 +1392,7 @@ function ClassroomMembersPanel({ isSiteAdmin }: { isSiteAdmin: boolean }) {
   const refillTickets = async (profileId: number) => {
     try {
       await resetTickets.mutateAsync({ profileId });
-      toast.success("お休みチケットを3枚に補充しました。");
+      toast.success("お休みチケットを5枚に補充しました。");
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -1486,7 +1490,7 @@ function ClassroomMembersPanel({ isSiteAdmin }: { isSiteAdmin: boolean }) {
                 >
                   {resetTickets.isPending
                     ? "補充しています…"
-                    : "チケットを3枚へ戻す"}
+                    : "チケットを5枚へ戻す"}
                 </button>
                 {isSiteAdmin && (
                   <div className="flex w-full gap-2 sm:w-auto">
@@ -6672,6 +6676,7 @@ export function getManagementTabs(teacherSession: boolean) {
         "モンスター",
         "豆知識",
         "マーケット",
+        "ショップ",
       ];
 }
 function LegacyAdminWorkspace({
@@ -7046,6 +7051,13 @@ function LegacyAdminWorkspace({
         <MarketModerationPanel />
       </div>
     );
+  if (tab === "ショップ" && !teacherSession)
+    return (
+      <div className="space-y-4 px-4 pb-28 pt-5">
+        {header}
+        <ShopAdminPanel />
+      </div>
+    );
   return (
     <div className="space-y-4 px-4 pb-28 pt-5">
       {header}
@@ -7153,6 +7165,7 @@ export function ProfileControls({
   showSmartNotifications = false,
   showAutoReview = true,
   showProfileDetails = true,
+  premiumAccess = true,
 }: {
   currentDisplayName?: string;
   currentAvatarUrl?: string;
@@ -7161,6 +7174,7 @@ export function ProfileControls({
   showSmartNotifications?: boolean;
   showAutoReview?: boolean;
   showProfileDetails?: boolean;
+  premiumAccess?: boolean;
 } = {}) {
   const utils = trpc.useUtils();
   const me = trpc.auth.pinMe.useQuery(undefined, {
@@ -7340,7 +7354,7 @@ export function ProfileControls({
           </form>
         </>
       )}
-      {showSmartNotifications && <SmartNotificationControls />}
+      {showSmartNotifications && (premiumAccess ? <SmartNotificationControls /> : <section className="mt-4 rounded-2xl border border-violet-200/35 bg-violet-50 p-3 text-slate-800"><p className="text-sm font-bold">スマート通知ラーニング</p><p className="mt-1 text-xs text-slate-500">プレミアム機能です。ショップで解放できます。</p></section>)}
       {showAutoReview && <section className="mt-4 rounded-2xl border border-violet-200/35 bg-violet-50 p-3 text-slate-800">
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -7354,6 +7368,7 @@ export function ProfileControls({
             role="switch"
             aria-checked={autoReviewEnabled}
             onClick={() => {
+              if (!premiumAccess) return toast.info("この機能はプレミアム機能です。ショップで解放できます。");
               const next = !autoReviewEnabled;
               setAutoReviewEnabled(next);
               try {
@@ -7696,7 +7711,13 @@ function ProfileSheet({
   );
 }
 
-function SettingsSheet({ onClose }: { onClose: () => void }) {
+function SettingsSheet({
+  onClose,
+  premiumAccess,
+}: {
+  onClose: () => void;
+  premiumAccess: boolean;
+}) {
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/45" onClick={onClose}>
       <motion.aside
@@ -7728,6 +7749,7 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
           showProfileDetails={false}
           showSmartNotifications
           showAutoReview
+          premiumAccess={premiumAccess}
         />
       </motion.aside>
     </div>
@@ -8030,6 +8052,11 @@ export default function Home() {
     retry: false,
     staleTime: 60_000,
     enabled: !demoMode,
+  });
+  const accountFeatures = trpc.account.features.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+    enabled: entered && !demoMode && Boolean(pinSession.data?.profile.userId),
   });
   const siteAdminSession = trpc.siteAdmin.me.useQuery(undefined, {
     retry: false,
@@ -8557,6 +8584,7 @@ export default function Home() {
     books: "単語帳",
     cards: "単語カード",
     market: "マーケット",
+    shop: "ショップ",
     admin: activeTeacher ? "先生管理画面" : "管理画面",
     aiSelect: "AIトレーニング",
     online: "オンライン状況",
@@ -8722,6 +8750,7 @@ export default function Home() {
             {page === "cards" && (
               <CardsWorkspace
                 books={books}
+                premiumAccess={accountFeatures.data?.premium ?? false}
                 initialReview={reviewLaunch}
                 onReviewOpened={() => setReviewLaunch(false)}
                 initialResume={continueLaunch}
@@ -8734,8 +8763,12 @@ export default function Home() {
               />
             )}{" "}
             {page === "market" && <MarketPage />}{" "}
+            {page === "shop" && <ShopPage />}{" "}
             {page === "aiSelect" && (
-              <AiSelectWorkspace onBack={() => move("home")} />
+              <AiSelectWorkspace
+                onBack={() => move("home")}
+                premiumAccess={accountFeatures.data?.premium ?? false}
+              />
             )}{" "}
             {page === "online" && <OnlineStatusPage />}{" "}
             {page === "admin" && (
@@ -8789,7 +8822,7 @@ export default function Home() {
           className="floating-bottom-nav nav-safe fixed inset-x-0 bottom-0 z-30 px-0 pb-1 pt-0"
           aria-label="メインナビゲーション"
         >
-          <div className="floating-bottom-nav-inner mx-auto grid max-w-lg grid-cols-5">
+          <div className="floating-bottom-nav-inner mx-auto grid max-w-2xl grid-cols-6">
             {navItems
               .filter(item => !(isPersonalUse && item.key === "admin"))
               .map(item => {
@@ -8859,7 +8892,12 @@ export default function Home() {
             }}
           />
         )}
-        {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
+        {settingsOpen && (
+          <SettingsSheet
+            onClose={() => setSettingsOpen(false)}
+            premiumAccess={accountFeatures.data?.premium ?? false}
+          />
+        )}
       </div>
     </div>
   );

@@ -81,6 +81,11 @@ vi.mock("@/lib/trpc", () => ({
         useQuery: () => ({ data: true, isLoading: false }),
       },
     },
+    account: {
+      features: {
+        useQuery: () => ({ data: { premium: true }, isLoading: false }),
+      },
+    },
     profile: {
       updateName: {
         useMutation: () => ({
@@ -167,6 +172,14 @@ vi.mock("@/lib/trpc", () => ({
       sendTest: {
         useMutation: () => ({
           mutateAsync: vi.fn().mockResolvedValue(hooks.sendTestResult),
+          isPending: false,
+        }),
+      },
+    },
+    wordbookScan: {
+      extract: {
+        useMutation: () => ({
+          mutateAsync: vi.fn().mockResolvedValue({ pairs: [] }),
           isPending: false,
         }),
       },

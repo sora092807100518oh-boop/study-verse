@@ -29,6 +29,48 @@ export const siteSettings = mysqlTable("siteSettings", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+export const premiumEntitlements = mysqlTable("premiumEntitlements", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  premiumUntil: timestamp("premiumUntil"),
+  aiScanUntil: timestamp("aiScanUntil"),
+  extraDeckSlots: int("extraDeckSlots").default(0).notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const todayTopicUsage = mysqlTable("todayTopicUsage", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  monthKey: varchar("monthKey", { length: 7 }).notNull(),
+  dayKey: varchar("dayKey", { length: 10 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => [uniqueIndex("today_topic_usage_user_day_unique").on(table.userId, table.dayKey)]);
+
+export const shopProducts = mysqlTable("shopProducts", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 64 }).notNull().unique(),
+  name: varchar("name", { length: 120 }).notNull(),
+  description: text("description").notNull(),
+  price: int("price").notNull(),
+  salePrice: int("salePrice"),
+  saleLabel: varchar("saleLabel", { length: 80 }),
+  durationDays: int("durationDays"),
+  deckSlots: int("deckSlots").default(0).notNull(),
+  bonusCoins: int("bonusCoins").default(0).notNull(),
+  includesPremium: boolean("includesPremium").default(false).notNull(),
+  includesAiScan: boolean("includesAiScan").default(false).notNull(),
+  active: boolean("active").default(true).notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const shopPurchases = mysqlTable("shopPurchases", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  productId: int("productId").notNull(),
+  pricePaid: int("pricePaid").notNull(),
+  purchasedAt: timestamp("purchasedAt").defaultNow().notNull(),
+});
+
 export const classrooms = mysqlTable(
   "classrooms",
   {
@@ -57,7 +99,7 @@ export const studentProfiles = mysqlTable(
       .notNull(),
     displayName: varchar("displayName", { length: 80 }),
     avatarUrl: varchar("avatarUrl", { length: 2048 }),
-    revivalTickets: int("revivalTickets").default(3).notNull(),
+    revivalTickets: int("revivalTickets").default(5).notNull(),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   },
