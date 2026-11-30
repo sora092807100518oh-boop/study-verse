@@ -1,0 +1,1 @@
+ALTER TABLE `savedStudySets` ADD `extraWordIds` text;

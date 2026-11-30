@@ -309,6 +309,34 @@
       "when": 1795919477816,
       "tag": "0043_windy_nomad",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "5",
+      "when": 1796049726801,
+      "tag": "0044_smiling_photon",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "5",
+      "when": 1796049782076,
+      "tag": "0045_empty_texas_twister",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "5",
+      "when": 1796049895224,
+      "tag": "0046_grey_roland_deschain",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "5",
+      "when": 1796050129444,
+      "tag": "0047_last_yellow_claw",
+      "breakpoints": true
     }
   ]
 }

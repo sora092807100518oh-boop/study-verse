@@ -3988,12 +3988,27 @@ export async function listSavedStudySets(userId: number) {
   return sets
     .map(set => {
       const book = books.find(item => item.id === set.wordbookId);
+      let extraWordIds: number[] = [];
+      try {
+        const parsed = set.extraWordIds ? JSON.parse(set.extraWordIds) : [];
+        extraWordIds = Array.isArray(parsed)
+          ? parsed.filter((id): id is number => Number.isInteger(id) && id > 0)
+          : [];
+      } catch {
+        extraWordIds = [];
+      }
       return book
         ? {
             ...set,
             wordbookTitle: book.title,
             subject: book.subject,
-            words: book.words.slice(set.rangeStart - 1, set.rangeEnd),
+            words: [
+              ...book.words.slice(set.rangeStart - 1, set.rangeEnd),
+              ...extraWordIds
+                .map(id => book.words.find(word => word.id === id))
+                .filter((word): word is NonNullable<typeof word> => Boolean(word))
+                .filter(word => !book.words.slice(set.rangeStart - 1, set.rangeEnd).some(base => base.id === word.id)),
+            ],
           }
         : null;
     })
@@ -4020,6 +4035,12 @@ export async function saveStudySet(
     throw new Error("STUDY_SET_RANGE_INVALID");
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  if (account[0]?.role !== "admin") {
+    const ownedCount = (await db.select({ total: count(savedStudySets.id) }).from(savedStudySets).where(eq(savedStudySets.userId, userId)))[0]?.total ?? 0;
+    const entitlement = (await db.select({ extraDeckSlots: premiumEntitlements.extraDeckSlots }).from(premiumEntitlements).where(eq(premiumEntitlements.userId, userId)).limit(1))[0];
+    if (ownedCount >= 3 + (entitlement?.extraDeckSlots ?? 0)) throw new Error("STUDY_SET_LIMIT_REACHED");
+  }
   const created = await db
     .insert(savedStudySets)
     .values({
@@ -4031,6 +4052,29 @@ export async function saveStudySet(
     })
     .$returningId();
   return created[0];
+}
+
+export async function sendNewsWordToStudySet(
+  userId: number,
+  input: { savedStudySetId: number; front: string; back: string }
+) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const set = (await db.select().from(savedStudySets).where(and(eq(savedStudySets.id, input.savedStudySetId), eq(savedStudySets.userId, userId))).limit(1))[0];
+  if (!set) throw new Error("STUDY_SET_FORBIDDEN");
+  const inserted = await addWordToWordbook(userId, { wordbookId: set.wordbookId, front: input.front, back: input.back, source: "manual" });
+  let extraWordIds: number[] = [];
+  try {
+    const parsed = set.extraWordIds ? JSON.parse(set.extraWordIds) : [];
+    extraWordIds = Array.isArray(parsed) ? parsed.filter((id): id is number => Number.isInteger(id) && id > 0) : [];
+  } catch {
+    extraWordIds = [];
+  }
+  if (inserted.id) {
+    extraWordIds = Array.from(new Set([...extraWordIds, inserted.id]));
+    await db.update(savedStudySets).set({ extraWordIds: JSON.stringify(extraWordIds) }).where(eq(savedStudySets.id, set.id));
+  }
+  return { ...inserted, savedStudySetId: set.id };
 }
 
 export async function deleteSavedStudySet(

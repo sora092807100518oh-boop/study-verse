@@ -83,34 +83,37 @@ export async function updateShopProduct(input: { productId: number; price?: numb
 export async function purchaseShopProduct(userId: number, productId: number) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const product = (await db.select().from(shopProducts).where(and(eq(shopProducts.id, productId), eq(shopProducts.active, true))).limit(1))[0];
-  if (!product) throw new Error("SHOP_PRODUCT_NOT_FOUND");
-  if (product.code === "free_trial") {
-    const alreadyPurchased = (await db.select({ id: shopPurchases.id }).from(shopPurchases).where(and(eq(shopPurchases.userId, userId), eq(shopPurchases.productId, productId))).limit(1))[0];
-    if (alreadyPurchased) throw new Error("SHOP_ALREADY_PURCHASED");
-  }
-  const price = product.salePrice ?? product.price;
-  const debit = await db.update(users).set({ marketCoins: sql`${users.marketCoins} - ${price}` }).where(and(eq(users.id, userId), sql`${users.marketCoins} >= ${price}`));
-  if (!price) await db.update(users).set({ marketCoins: sql`${users.marketCoins}` }).where(eq(users.id, userId));
-  const affectedRows = Array.isArray(debit) ? Number((debit[0] as { affectedRows?: number } | undefined)?.affectedRows ?? 0) : 0;
-  if (price && affectedRows !== 1) throw new Error("MARKET_COIN_INSUFFICIENT");
-  const current = (await db.select().from(premiumEntitlements).where(eq(premiumEntitlements.userId, userId)).limit(1))[0];
-  const now = new Date();
-  const baseUntil = current?.premiumUntil && current.premiumUntil > now ? current.premiumUntil : now;
-  const nextPremiumUntil = product.durationDays ? addDays(baseUntil, product.durationDays) : current?.premiumUntil ?? null;
-  const baseAiUntil = current?.aiScanUntil && current.aiScanUntil > now ? current.aiScanUntil : now;
-  const nextAiUntil = product.includesAiScan && product.durationDays ? addDays(baseAiUntil, product.durationDays) : current?.aiScanUntil ?? null;
-  await db.insert(premiumEntitlements).values({ userId, premiumUntil: product.includesPremium ? nextPremiumUntil : current?.premiumUntil ?? null, aiScanUntil: product.includesAiScan ? nextAiUntil : current?.aiScanUntil ?? null, extraDeckSlots: (current?.extraDeckSlots ?? 0) + product.deckSlots }).onDuplicateKeyUpdate({ set: { premiumUntil: product.includesPremium ? nextPremiumUntil : current?.premiumUntil ?? null, aiScanUntil: product.includesAiScan ? nextAiUntil : current?.aiScanUntil ?? null, extraDeckSlots: (current?.extraDeckSlots ?? 0) + product.deckSlots, updatedAt: new Date() } });
-  if (product.bonusCoins) await db.update(users).set({ marketCoins: sql`${users.marketCoins} + ${product.bonusCoins}` }).where(eq(users.id, userId));
-  const purchase = await db.insert(shopPurchases).values({ userId, productId, pricePaid: price });
-  if (price) {
-    const purchaseId = Number((purchase as any)[0]?.insertId ?? Date.now());
-    await db.insert(marketCoinTransactions).values({
-      userId,
-      amount: -price,
-      type: "market_purchase",
-      referenceKey: `shop:${productId}:${userId}:${purchaseId}`,
+  try {
+    await db.transaction(async tx => {
+    const product = (await tx.select().from(shopProducts).where(and(eq(shopProducts.id, productId), eq(shopProducts.active, true))).limit(1))[0];
+    if (!product) throw new Error("SHOP_PRODUCT_NOT_FOUND");
+    if (product.code === "free_trial") {
+      const alreadyPurchased = (await tx.select({ id: shopPurchases.id }).from(shopPurchases).where(and(eq(shopPurchases.userId, userId), eq(shopPurchases.productId, productId))).limit(1))[0];
+      if (alreadyPurchased) throw new Error("SHOP_ALREADY_PURCHASED");
+    }
+    const price = product.salePrice ?? product.price;
+    if (price) {
+      const debit = await tx.update(users).set({ marketCoins: sql`${users.marketCoins} - ${price}` }).where(and(eq(users.id, userId), sql`${users.marketCoins} >= ${price}`));
+      const affectedRows = Array.isArray(debit) ? Number((debit[0] as { affectedRows?: number } | undefined)?.affectedRows ?? 0) : 0;
+      if (affectedRows !== 1) throw new Error("MARKET_COIN_INSUFFICIENT");
+    }
+    const current = (await tx.select().from(premiumEntitlements).where(eq(premiumEntitlements.userId, userId)).limit(1))[0];
+    const now = new Date();
+    const baseUntil = current?.premiumUntil && current.premiumUntil > now ? current.premiumUntil : now;
+    const nextPremiumUntil = product.durationDays ? addDays(baseUntil, product.durationDays) : current?.premiumUntil ?? null;
+    const baseAiUntil = current?.aiScanUntil && current.aiScanUntil > now ? current.aiScanUntil : now;
+    const nextAiUntil = product.includesAiScan && product.durationDays ? addDays(baseAiUntil, product.durationDays) : current?.aiScanUntil ?? null;
+    await tx.insert(premiumEntitlements).values({ userId, premiumUntil: product.includesPremium ? nextPremiumUntil : current?.premiumUntil ?? null, aiScanUntil: product.includesAiScan ? nextAiUntil : current?.aiScanUntil ?? null, extraDeckSlots: (current?.extraDeckSlots ?? 0) + product.deckSlots }).onDuplicateKeyUpdate({ set: { premiumUntil: product.includesPremium ? nextPremiumUntil : current?.premiumUntil ?? null, aiScanUntil: product.includesAiScan ? nextAiUntil : current?.aiScanUntil ?? null, extraDeckSlots: (current?.extraDeckSlots ?? 0) + product.deckSlots, updatedAt: new Date() } });
+    if (product.bonusCoins) await tx.update(users).set({ marketCoins: sql`${users.marketCoins} + ${product.bonusCoins}` }).where(eq(users.id, userId));
+    const purchase = await tx.insert(shopPurchases).values({ userId, productId, pricePaid: price, purchaseKey: product.code === "free_trial" ? `free_trial:${userId}:${productId}` : null });
+    if (price) {
+      const purchaseId = Number((purchase as any)[0]?.insertId ?? Date.now());
+      await tx.insert(marketCoinTransactions).values({ userId, amount: -price, type: "market_purchase", referenceKey: `shop:${productId}:${userId}:${purchaseId}` });
+    }
     });
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code === "ER_DUP_ENTRY") throw new Error("SHOP_ALREADY_PURCHASED");
+    throw error;
   }
   return getFeatureAccess(userId);
 }

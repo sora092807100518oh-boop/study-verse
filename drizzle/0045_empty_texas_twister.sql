@@ -1,0 +1,1 @@
+ALTER TABLE `shopPurchases` DROP INDEX `shop_purchases_user_product_unique`;

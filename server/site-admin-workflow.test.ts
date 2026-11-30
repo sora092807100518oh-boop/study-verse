@@ -77,7 +77,7 @@ describe("独立全体管理者の教室初期設定フロー", () => {
     expect(first.profile.displayName).toMatch(/^学習者 \d+$/);
   }, 15_000);
 
-  it("全体管理者は利用者の復活チケットを月3枚へ補充できる", async () => {
+  it("全体管理者は利用者のお休みチケットを月5枚へ補充できる", async () => {
     const admin = await getOrCreateSiteAdmin(); const suffix = `${Date.now()}${Math.floor(Math.random() * 10_000)}`;
     const room = await createClassroom(admin.id, { code: `TICKET-${suffix}`.slice(0, 32), name: `チケット補充検証 ${suffix}` });
     createdRoomIds.add(room.id);
@@ -85,9 +85,9 @@ describe("独立全体管理者の教室初期設定フロー", () => {
     createdUserIds.add(learner.userId);
     const db = await getDb();
     await db!.update(studentProfiles).set({ revivalTickets: 0 }).where(eq(studentProfiles.id, learner.profileId!));
-    await expect(resetRevivalTickets(admin.id, learner.profileId!)).resolves.toEqual({ revivalTickets: 3 });
+    await expect(resetRevivalTickets(admin.id, learner.profileId!)).resolves.toEqual({ revivalTickets: 5 });
     const profile = (await db!.select({ revivalTickets: studentProfiles.revivalTickets }).from(studentProfiles).where(eq(studentProfiles.id, learner.profileId!)).limit(1))[0];
-    expect(profile?.revivalTickets).toBe(3);
+    expect(profile?.revivalTickets).toBe(5);
   }, 15_000);
 
   it("カード練習・テストの正誤履歴を保存し、管理記録から確認できる", async () => {

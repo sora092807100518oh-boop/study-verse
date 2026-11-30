@@ -68,8 +68,11 @@ export const shopPurchases = mysqlTable("shopPurchases", {
   userId: int("userId").notNull(),
   productId: int("productId").notNull(),
   pricePaid: int("pricePaid").notNull(),
+  purchaseKey: varchar("purchaseKey", { length: 180 }),
   purchasedAt: timestamp("purchasedAt").defaultNow().notNull(),
-});
+}, table => [
+  uniqueIndex("shop_purchases_purchase_key_unique").on(table.purchaseKey),
+]);
 
 export const classrooms = mysqlTable(
   "classrooms",
@@ -464,6 +467,7 @@ export const savedStudySets = mysqlTable("savedStudySets", {
   wordbookId: int("wordbookId").notNull(),
   rangeStart: int("rangeStart").notNull(),
   rangeEnd: int("rangeEnd").notNull(),
+  extraWordIds: text("extraWordIds"),
   label: varchar("label", { length: 160 }).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

@@ -1,0 +1,1 @@
+ALTER TABLE `shopPurchases` ADD CONSTRAINT `shop_purchases_user_product_unique` UNIQUE(`userId`,`productId`);

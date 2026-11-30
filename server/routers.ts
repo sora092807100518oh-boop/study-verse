@@ -100,6 +100,7 @@ import {
   updateMarketItemSettings,
   downloadMarketItem,
   setWordbookCreationDisabled,
+  sendNewsWordToStudySet,
   evolveMonster,
   startNewMonster,
   updateAnnouncement,
@@ -354,6 +355,16 @@ function toUserMessage(error: unknown): never {
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "通常ユーザーは単語帳を3冊まで作成できます。ショップで追加デッキ枠を解放できます。",
+    });
+  if (code === "STUDY_SET_LIMIT_REACHED")
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "通常ユーザーは単語カードを3つまで作成できます。ショップで追加デッキ枠を解放できます。",
+    });
+  if (code === "STUDY_SET_FORBIDDEN")
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "この単語カードへ追加する権限がありません。",
     });
   if (code === "SHOP_SALE_PRICE_INVALID")
     throw new TRPCError({ code: "BAD_REQUEST", message: "セール価格は通常価格より安く設定してください。" });
@@ -2260,6 +2271,13 @@ export const appRouter = router({
     dictionary: protectedProcedure
       .input(z.object({ word: z.string().trim().min(1).max(120) }))
       .query(async ({ ctx, input }) => { const access = await getFeatureAccess(ctx.user.id); if (!access.premium) throw new TRPCError({ code: "FORBIDDEN", message: "単語辞書はプレミアム機能です。" }); return lookupNewsWord(input.word); }),
+    sendToStudySet: protectedProcedure
+      .input(z.object({ savedStudySetId: z.number().int().positive(), front: z.string().trim().min(1).max(500), back: z.string().trim().min(1).max(500) }))
+      .mutation(async ({ ctx, input }) => {
+        const access = await getFeatureAccess(ctx.user.id);
+        if (!access.premium) throw new TRPCError({ code: "FORBIDDEN", message: "単語カード送信はプレミアム機能です。ショップで解放できます。" });
+        try { return await sendNewsWordToStudySet(ctx.user.id, input); } catch (error) { return toUserMessage(error); }
+      }),
     record: protectedProcedure
       .input(z.object({
         articleId: z.number().int().positive(),
