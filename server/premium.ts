@@ -87,6 +87,10 @@ export async function purchaseShopProduct(userId: number, productId: number) {
     await db.transaction(async tx => {
     const product = (await tx.select().from(shopProducts).where(and(eq(shopProducts.id, productId), eq(shopProducts.active, true))).limit(1))[0];
     if (!product) throw new Error("SHOP_PRODUCT_NOT_FOUND");
+    const currentEntitlement = (await tx.select().from(premiumEntitlements).where(eq(premiumEntitlements.userId, userId)).limit(1))[0];
+    if (product.durationDays && currentEntitlement?.premiumUntil && currentEntitlement.premiumUntil > new Date()) {
+      throw new Error("PREMIUM_PACK_ACTIVE");
+    }
     if (product.code === "free_trial") {
       const alreadyPurchased = (await tx.select({ id: shopPurchases.id }).from(shopPurchases).where(and(eq(shopPurchases.userId, userId), eq(shopPurchases.productId, productId))).limit(1))[0];
       if (alreadyPurchased) throw new Error("SHOP_ALREADY_PURCHASED");
@@ -97,7 +101,7 @@ export async function purchaseShopProduct(userId: number, productId: number) {
       const affectedRows = Array.isArray(debit) ? Number((debit[0] as { affectedRows?: number } | undefined)?.affectedRows ?? 0) : 0;
       if (affectedRows !== 1) throw new Error("MARKET_COIN_INSUFFICIENT");
     }
-    const current = (await tx.select().from(premiumEntitlements).where(eq(premiumEntitlements.userId, userId)).limit(1))[0];
+    const current = currentEntitlement;
     const now = new Date();
     const baseUntil = current?.premiumUntil && current.premiumUntil > now ? current.premiumUntil : now;
     const nextPremiumUntil = product.durationDays ? addDays(baseUntil, product.durationDays) : current?.premiumUntil ?? null;
@@ -118,4 +122,4 @@ export async function purchaseShopProduct(userId: number, productId: number) {
   return getFeatureAccess(userId);
 }
 
-export const premiumErrorMessage = (code: string) => code === "TODAY_TOPIC_LIMIT_REACHED" ? "Today's Topicは通常ユーザーの場合、1か月に7日分まで利用できます。" : code === "MARKET_COIN_INSUFFICIENT" ? "コインが不足しています。" : code === "SHOP_PRODUCT_NOT_FOUND" ? "商品が見つかりません。" : code === "SHOP_ALREADY_PURCHASED" ? "無料お試しパックは1回だけ受け取れます。" : code === "SHOP_SALE_PRICE_INVALID" ? "セール価格は通常価格より安く設定してください。" : code;
+export const premiumErrorMessage = (code: string) => code === "TODAY_TOPIC_LIMIT_REACHED" ? "Today's Topicは通常ユーザーの場合、1か月に7日分まで利用できます。" : code === "MARKET_COIN_INSUFFICIENT" ? "コインが不足しています。" : code === "SHOP_PRODUCT_NOT_FOUND" ? "商品が見つかりません。" : code === "SHOP_ALREADY_PURCHASED" ? "無料お試しパックは1回だけ受け取れます。" : code === "PREMIUM_PACK_ACTIVE" ? "期限付きパックは、現在のプレミアム期限が終了するまで購入できません。" : code === "SHOP_SALE_PRICE_INVALID" ? "セール価格は通常価格より安く設定してください。" : code;
