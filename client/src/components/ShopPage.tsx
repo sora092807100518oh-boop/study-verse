@@ -1,219 +1,70 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Ban,
-  Check,
-  Coins,
-  Crown,
-  Layers3,
-  Loader2,
-  Save,
-  ScanLine,
-  ShoppingBag,
-  Sparkles,
-  Tag,
-  TimerReset,
-} from "lucide-react";
+import { Check, Coins, Crown, Layers3, Loader2, Save, ShoppingBag, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 
 type ShopPageProps = { onBack?: () => void };
+type ShopTab = "other" | "coins";
 
 function formatDate(value: Date | string | null | undefined) {
   if (!value) return "未解放";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "未解放";
-  return date.toLocaleDateString("ja-JP", {
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  });
+  return date.toLocaleDateString("ja-JP", { year: "numeric", month: "numeric", day: "numeric" });
 }
-
-function priceLabel(price: number) {
-  return price === 0 ? "無料" : `${price.toLocaleString("ja-JP")} コイン`;
-}
-
-function featureLine(product: {
-  durationDays: number | null;
-  deckSlots: number;
-  includesAiScan: boolean;
-  includesPremium: boolean;
-  bonusCoins: number;
-}) {
+function priceLabel(price: number) { return price === 0 ? "無料" : `${price.toLocaleString("ja-JP")} コイン`; }
+function featureLine(product: { durationDays: number | null; deckSlots: number; includesAiScan: boolean; includesPremium: boolean; bonusCoins: number }) {
   const lines: string[] = [];
-  if (product.durationDays) lines.push(`${product.durationDays}日間`);
-  if (product.deckSlots) lines.push(`追加デッキ枠 各${product.deckSlots}個`);
+  if (product.durationDays) lines.push(`${product.durationDays}日間（期限に加算）`);
+  if (product.deckSlots) lines.push(`追加デッキ枠 各${product.deckSlots}個（永続）`);
   if (product.includesAiScan) lines.push("AI読み取り解放");
   if (product.includesPremium) lines.push("プレミアム機能");
   if (product.bonusCoins) lines.push(`おまけ ${product.bonusCoins}コイン`);
   return lines;
 }
-
+const premiumFeatures = [
+  ["学習モード", "特訓モード・繰り返しモード・続きからを利用できます。"],
+  ["AIトレーニング", "Today's Topicを無制限で利用でき、過去7日分の記事も確認できます。"],
+  ["単語カード", "一覧モード、単語音声、英文タップ辞書からの単語カード送信を利用できます。"],
+  ["スマート学習", "スマート通知と自動復習モードを利用できます。"],
+  ["AI単語帳スキャン", "購入商品に含まれる場合、画像から単語と意味を読み取れます。"],
+] as const;
 function AccessSummary({ access }: { access: any }) {
-  return (
-    <section className="glass-card rounded-[28px] border border-cyan-200/15 bg-cyan-300/[.06] p-4">
-      <div className="flex items-start gap-3">
-        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-cyan-300/15 text-cyan-100">
-          <Crown className="h-5 w-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-extrabold">現在の解放状況</h2>
-            <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${access?.premium ? "bg-amber-300/20 text-amber-100" : "bg-white/10 text-slate-300"}`}>
-              {access?.premium ? "プレミアム有効" : "通常ユーザー"}
-            </span>
-          </div>
-          <p className="mt-1 text-xs leading-5 text-slate-400">
-            プレミアム機能と追加デッキ枠はショップで解放できます。
-          </p>
-        </div>
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="rounded-2xl bg-slate-950/30 p-3">
-          <p className="text-[10px] text-slate-500">プレミアム期限</p>
-          <p className="mt-1 text-xs font-bold text-slate-100">{access?.premium ? formatDate(access.premiumUntil) : "未解放"}</p>
-        </div>
-        <div className="rounded-2xl bg-slate-950/30 p-3">
-          <p className="text-[10px] text-slate-500">AI読み取り</p>
-          <p className="mt-1 text-xs font-bold text-slate-100">{access?.aiScan ? formatDate(access.aiScanUntil) : "未解放"}</p>
-        </div>
-        <div className="rounded-2xl bg-slate-950/30 p-3">
-          <p className="text-[10px] text-slate-500">追加デッキ枠</p>
-          <p className="mt-1 text-xs font-bold text-slate-100">各 {access?.extraDeckSlots ?? 0} 枠</p>
-        </div>
-        <div className="rounded-2xl bg-slate-950/30 p-3">
-          <p className="text-[10px] text-slate-500">Today's Topic</p>
-          <p className="mt-1 text-xs font-bold text-slate-100">{access?.topicDaysRemaining === null ? "無制限" : `残り${access?.topicDaysRemaining ?? 0}日`}</p>
-        </div>
-      </div>
-    </section>
-  );
+  return <section className="rounded-2xl border border-white/10 bg-slate-950/25 p-3"><div className="flex flex-wrap items-center gap-2 text-xs"><Crown className="h-4 w-4 text-amber-200" /><b>{access?.premium ? "プレミアム有効" : "通常ユーザー"}</b><span className="text-slate-500">期限 {access?.premium ? formatDate(access.premiumUntil) : "未解放"}</span><span className="text-slate-500">AI読み取り {access?.aiScan ? "解放中" : "未解放"}</span><span className="text-slate-500">追加枠 各{access?.extraDeckSlots ?? 0}</span><span className="ml-auto font-bold text-cyan-200">Today's Topic {access?.premium ? "無制限" : `残り${access?.topicDaysRemaining ?? 0}回`}</span></div></section>;
 }
 
 export function ShopPage({ onBack }: ShopPageProps) {
-  const products = trpc.shop.products.useQuery(undefined, {
-    retry: false,
-    staleTime: 30_000,
-  });
-  const access = trpc.account.features.useQuery(undefined, {
-    retry: false,
-    staleTime: 30_000,
-  });
-  const wallet = trpc.market.wallet.useQuery(undefined, {
-    retry: false,
-    staleTime: 15_000,
-  });
+  const products = trpc.shop.products.useQuery(undefined, { retry: false, staleTime: 30_000 });
+  const access = trpc.account.features.useQuery(undefined, { retry: false, staleTime: 30_000 });
+  const wallet = trpc.market.wallet.useQuery(undefined, { retry: false, staleTime: 15_000 });
   const buy = trpc.shop.buy.useMutation();
   const utils = trpc.useUtils();
+  const [tab, setTab] = useState<ShopTab>("other");
   const [buyingId, setBuyingId] = useState<number | null>(null);
-
-  const sortedProducts = useMemo(
-    () => [...(products.data ?? [])].sort((a, b) => a.id - b.id),
-    [products.data]
-  );
-
-  const purchase = async (productId: number, name: string) => {
-    setBuyingId(productId);
+  const [confirmProduct, setConfirmProduct] = useState<any>(null);
+  const [openFeature, setOpenFeature] = useState<number | null>(null);
+  const sortedProducts = useMemo(() => [...(products.data ?? [])].sort((a, b) => a.id - b.id), [products.data]);
+  const purchase = async (product: any) => {
+    setBuyingId(product.id);
     try {
-      await buy.mutateAsync({ productId });
-      await Promise.all([
-        utils.account.features.invalidate(),
-        utils.market.wallet.invalidate(),
-        utils.shop.products.invalidate(),
-      ]);
-      toast.success(`${name}を購入しました。`);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "購入できませんでした。");
-    } finally {
-      setBuyingId(null);
-    }
+      await buy.mutateAsync({ productId: product.id });
+      await Promise.all([utils.account.features.invalidate(), utils.market.wallet.invalidate(), utils.shop.products.invalidate()]);
+      toast.success(`${product.name}を購入しました。期限・追加枠を反映しました。`);
+      setConfirmProduct(null);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "購入できませんでした。"); }
+    finally { setBuyingId(null); }
   };
-
-  return (
-    <div className="space-y-4 px-4 pb-28 pt-5">
-      <section className="glass-card overflow-hidden rounded-[28px] border border-violet-200/15 bg-gradient-to-br from-violet-400/[.13] via-slate-950/20 to-cyan-300/[.08] p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="eyebrow">unlock your studyverse</p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-[-.05em]">ショップ</h1>
-            <p className="mt-2 max-w-xl text-xs leading-5 text-slate-300">
-              プレミアム機能、AI読み取り、追加デッキ枠をコインで解放できます。追加デッキ枠は購入後も永続的に残ります。
-            </p>
-          </div>
-          <div className="flex items-center gap-2 rounded-2xl border border-amber-200/20 bg-amber-300/10 px-4 py-3 text-amber-100">
-            <Coins className="h-5 w-5" />
-            <div>
-              <p className="text-[10px] text-amber-100/70">所持コイン</p>
-              <p className="font-mono text-lg font-extrabold">{(wallet.data?.balance ?? 0).toLocaleString("ja-JP")}</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <AccessSummary access={access.data} />
-
-      {products.isLoading ? (
-        <div className="glass-card grid min-h-40 place-items-center rounded-[28px] text-sm text-slate-400">
-          <Loader2 className="h-5 w-5 animate-spin" />
-        </div>
-      ) : products.isError ? (
-        <div className="glass-card rounded-[28px] p-5 text-sm text-rose-100">
-          商品を読み込めませんでした。時間をおいて再読み込みしてください。
-        </div>
-      ) : (
-        <div className="grid gap-3 md:grid-cols-2">
-          {sortedProducts.map(product => {
-            const currentPrice = product.salePrice ?? product.price;
-            const discounted = product.salePrice !== null && product.salePrice < product.price;
-            const insufficient = currentPrice > (wallet.data?.balance ?? 0);
-            const features = featureLine(product);
-            return (
-              <article key={product.id} className={`glass-card relative flex flex-col rounded-[26px] p-4 ${product.includesPremium ? "border border-amber-200/15" : ""}`}>
-                {product.saleLabel && discounted && (
-                  <span className="absolute right-4 top-4 rounded-full bg-fuchsia-300/20 px-2.5 py-1 text-[10px] font-extrabold text-fuchsia-100">
-                    {product.saleLabel}
-                  </span>
-                )}
-                <div className="flex items-start gap-3">
-                  <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${product.includesPremium ? "bg-amber-300/15 text-amber-100" : "bg-cyan-300/12 text-cyan-100"}`}>
-                    {product.includesPremium ? <Crown className="h-5 w-5" /> : <Layers3 className="h-5 w-5" />}
-                  </div>
-                  <div className="min-w-0 flex-1 pr-16">
-                    <h2 className="text-base font-extrabold">{product.name}</h2>
-                    <p className="mt-1 text-xs leading-5 text-slate-400">{product.description}</p>
-                  </div>
-                </div>
-                <div className="mt-4 flex items-end justify-between gap-3">
-                  <div>
-                    {discounted && <p className="text-xs text-slate-500 line-through">{priceLabel(product.price)}</p>}
-                    <p className="text-xl font-black text-amber-100">{priceLabel(currentPrice)}</p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={buyingId !== null || insufficient}
-                    onClick={() => void purchase(product.id, product.name)}
-                    className="rounded-xl bg-cyan-300 px-4 py-2.5 text-xs font-extrabold text-slate-950 transition hover:brightness-105 active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    {buyingId === product.id ? "購入中…" : insufficient ? "コイン不足" : "購入する"}
-                  </button>
-                </div>
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {features.map(feature => (
-                    <span key={feature} className="inline-flex items-center gap-1 rounded-full bg-white/[.06] px-2.5 py-1.5 text-[10px] font-semibold text-slate-300">
-                      <Check className="h-3 w-3 text-cyan-200" /> {feature}
-                    </span>
-                  ))}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-      <p className="px-1 text-[10px] leading-5 text-slate-500">
-        購入後のプレミアム期限は現在の期限に加算されます。追加デッキ枠は単語帳・単語カードそれぞれに適用されます。
-      </p>
-    </div>
-  );
+  return <div className="space-y-3 px-4 pb-28 pt-4">
+    <div className="flex items-center justify-between gap-3"><div><p className="eyebrow">studyverse store</p><h1 className="text-xl font-extrabold tracking-[-.04em]">ショップ</h1></div><div className="flex items-center gap-2 rounded-xl border border-amber-200/15 bg-amber-300/10 px-3 py-2 text-amber-100"><Coins className="h-4 w-4" /><span className="font-mono text-sm font-extrabold">{(wallet.data?.balance ?? 0).toLocaleString("ja-JP")}</span></div></div>
+    <AccessSummary access={access.data} />
+    <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-slate-950/20 p-1"><button type="button" onClick={() => setTab("other")} className={`rounded-xl py-2.5 text-xs font-extrabold ${tab === "other" ? "bg-cyan-300 text-slate-950" : "text-slate-400"}`}><Sparkles className="mr-1 inline h-3.5 w-3.5" />その他</button><button type="button" onClick={() => setTab("coins")} className={`rounded-xl py-2.5 text-xs font-extrabold ${tab === "coins" ? "bg-amber-200 text-slate-950" : "text-slate-400"}`}><Coins className="mr-1 inline h-3.5 w-3.5" />コイン</button></div>
+    {tab === "coins" ? <section className="rounded-2xl border border-amber-200/15 bg-amber-300/[.06] p-6 text-center"><Coins className="mx-auto h-8 w-8 text-amber-200" /><h2 className="mt-3 text-base font-extrabold">コイン購入</h2><p className="mt-2 text-xs leading-5 text-slate-400">コイン購入ページを準備中です。購入方法は今後追加します。</p></section> : products.isLoading ? <div className="grid min-h-40 place-items-center rounded-2xl border border-white/10 bg-slate-950/20 text-sm text-slate-400"><Loader2 className="h-5 w-5 animate-spin" /></div> : products.isError ? <div className="rounded-2xl border border-rose-200/20 bg-rose-400/10 p-4 text-sm text-rose-100">商品を読み込めませんでした。</div> : <>
+      <div className="grid gap-3 md:grid-cols-2">{sortedProducts.map(product => { const currentPrice = product.salePrice ?? product.price; const discounted = product.salePrice !== null && product.salePrice < product.price; const insufficient = currentPrice > (wallet.data?.balance ?? 0); const features = featureLine(product); return <article key={product.id} className={`relative flex flex-col rounded-2xl border bg-slate-950/20 p-4 ${product.includesPremium ? "border-amber-200/20" : "border-white/10"}`}>{product.saleLabel && discounted && <span className="absolute right-3 top-3 rounded-full bg-fuchsia-300/20 px-2 py-1 text-[10px] font-extrabold text-fuchsia-100">{product.saleLabel}</span>}<div className="flex items-start gap-3"><div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${product.includesPremium ? "bg-amber-300/15 text-amber-100" : "bg-cyan-300/12 text-cyan-100"}`}>{product.includesPremium ? <Crown className="h-5 w-5" /> : <Layers3 className="h-5 w-5" />}</div><div className="min-w-0 flex-1 pr-12"><h2 className="text-sm font-extrabold">{product.name}</h2><p className="mt-1 text-xs leading-5 text-slate-400">{product.description}</p></div></div><div className="mt-4 flex items-end justify-between gap-3"><div>{discounted && <p className="text-xs text-slate-500 line-through">{priceLabel(product.price)}</p>}<p className="text-lg font-black text-amber-100">{priceLabel(currentPrice)}</p></div><button type="button" disabled={buyingId !== null || insufficient} onClick={() => setConfirmProduct(product)} className="rounded-xl bg-cyan-300 px-3 py-2.5 text-xs font-extrabold text-slate-950 disabled:cursor-not-allowed disabled:opacity-45">{product.code === "free_trial" ? "無料で受け取る" : insufficient ? "コイン不足" : "購入する"}</button></div><div className="mt-3 flex flex-wrap gap-1.5">{features.map(feature => <span key={feature} className="inline-flex items-center gap-1 rounded-full bg-white/[.06] px-2 py-1.5 text-[10px] font-semibold text-slate-300"><Check className="h-3 w-3 text-cyan-200" />{feature}</span>)}</div></article>; })}</div>
+      <section className="rounded-2xl border border-violet-200/15 bg-violet-300/[.06] p-4"><div className="flex items-center gap-2"><Crown className="h-4 w-4 text-amber-200" /><h2 className="text-sm font-extrabold">プレミアム機能</h2></div><div className="mt-2 divide-y divide-white/10">{premiumFeatures.map(([title, description], index) => <div key={title}><button type="button" onClick={() => setOpenFeature(openFeature === index ? null : index)} className="flex w-full items-center justify-between py-2.5 text-left text-xs font-bold"><span>・{title}</span><span className="text-cyan-200">{openFeature === index ? "−" : "＋"}</span></button>{openFeature === index && <p className="pb-3 pl-3 text-[11px] leading-5 text-slate-400">{description}</p>}</div>)}</div></section>
+      <p className="px-1 text-[10px] leading-5 text-slate-500">〇〇パックを再購入するとプレミアム期限は現在の期限に加算されます。追加デッキ枠は何度購入しても永続的に積み上がります。コイン購入商品は自動更新されないため、月額契約の解約手続きはありません。</p>
+    </>}
+    {confirmProduct && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4" role="dialog" aria-modal="true"><div className="w-full max-w-sm rounded-2xl border border-cyan-200/20 bg-slate-900 p-5 shadow-2xl"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold text-cyan-200">購入確認</p><h2 className="mt-1 text-lg font-extrabold">{confirmProduct.name}</h2></div><button type="button" aria-label="閉じる" onClick={() => setConfirmProduct(null)} className="rounded-lg p-1 text-slate-400 hover:bg-white/10"><X className="h-4 w-4" /></button></div><p className="mt-3 text-sm text-slate-300">{confirmProduct.description}</p><div className="mt-4 rounded-xl bg-slate-950/35 p-3 text-xs"><div className="flex justify-between"><span>支払額</span><b className="text-amber-100">{priceLabel(confirmProduct.salePrice ?? confirmProduct.price)}</b></div><p className="mt-2 text-slate-500">購入後は期限・追加デッキ枠が反映されます。よろしいですか？</p></div><div className="mt-4 grid grid-cols-2 gap-2"><button type="button" onClick={() => setConfirmProduct(null)} className="rounded-xl border border-white/10 py-3 text-xs font-bold text-slate-300">キャンセル</button><button type="button" disabled={buyingId !== null} onClick={() => void purchase(confirmProduct)} className="rounded-xl bg-cyan-300 py-3 text-xs font-extrabold text-slate-950">{buyingId === confirmProduct.id ? "購入中…" : "確認して購入"}</button></div></div></div>}
+  </div>;
 }
 
 type Draft = {

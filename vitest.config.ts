@@ -14,6 +14,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Integration tests use one shared external DB. Running files in parallel
+    // lets global settings and cleanup rows leak between tests.
+    fileParallelism: false,
     environmentMatchGlobs: [["client/src/**/*.ui.test.tsx", "jsdom"], ["client/src/components/**/*.test.tsx", "jsdom"]],
     include: ["server/**/*.test.ts", "server/**/*.spec.ts", "client/src/**/*.test.ts", "client/src/**/*.spec.ts", "client/src/**/*.test.tsx", "client/src/**/*.spec.tsx"],
   },

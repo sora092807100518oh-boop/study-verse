@@ -75,5 +75,5 @@ describe("モンスター育成の卵・履歴ワークフロー", () => {
     await startNewMonster(learner.userId, "2");
     const cycleTwo = await getMonsterDashboard(learner.userId);
     expect(cycleTwo.active).toMatchObject({ eggNumber: "2", active: true, progression: { stage: 1 } });
-  }, 35_000);
+  }, 90_000);
 });

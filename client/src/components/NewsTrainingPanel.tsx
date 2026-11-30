@@ -14,10 +14,10 @@ export function NewsTrainingPanel({ embedded = false, onClose }: { embedded?: bo
   const newsTraining = trpc.newsTraining;
   if (!newsTraining) return null;
   const today = newsTraining.today.useQuery(undefined, { enabled: open, retry: false, staleTime: 60_000 });
-  const archive = newsTraining.archive.useQuery(undefined, { enabled: open, retry: false, staleTime: 60_000 });
   const [articleId, setArticleId] = useState<number | null>(null);
   const articleQuery = newsTraining.article.useQuery({ articleId: articleId ?? 1 }, { enabled: Boolean(articleId), retry: false });
   const features = trpc.account?.features?.useQuery(undefined, { retry: false });
+  const archive = newsTraining.archive.useQuery(undefined, { enabled: open && features?.data?.premium === true, retry: false, staleTime: 60_000 });
   const studySets = trpc.studySets?.list?.useQuery(undefined, { enabled: Boolean(features?.data?.premium), retry: false });
   const sendToStudySet = newsTraining.sendToStudySet?.useMutation?.();
   const article = articleQuery.data ?? today.data;
@@ -54,7 +54,7 @@ export function NewsTrainingPanel({ embedded = false, onClose }: { embedded?: bo
   };
   if (!open) return <button type="button" onClick={() => setOpen(true)} className="glass-card flex w-full items-center gap-3 rounded-[24px] p-4 text-left"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-cyan-300/15 text-cyan-200"><BookOpenText className="h-5 w-5" /></span><span className="min-w-0 flex-1"><b className="block text-sm">Today's Topic</b><span className="mt-1 block text-xs text-slate-400">ニュースで3段階の英文教材を学びます。</span></span><Sparkles className="h-4 w-4 text-violet-200" /></button>;
   return <section className="glass-card rounded-[26px] p-4">
-    <div className="flex items-start justify-between gap-3"><div><p className="eyebrow">today's topic</p><h2 className="mt-1 text-lg font-extrabold">Today's Topic</h2><p className="mt-1 text-xs text-slate-400">基本・標準・応用を順番に保存。記事を開いた時だけ時間を測ります。</p></div><button type="button" onClick={() => { setOpen(false); onClose?.(); }} className="rounded-xl border border-white/10 px-3 py-2 text-xs">メニューに戻る</button></div>
+    <div className="flex items-start justify-between gap-3"><div><p className="eyebrow">today's topic</p><h2 className="mt-1 text-lg font-extrabold">Today's Topic</h2><p className="mt-1 text-xs text-slate-400">基本・標準・応用を順番に保存。記事を開いた時だけ時間を測ります。</p><p className="mt-2 text-xs font-bold text-cyan-200">{features?.data?.premium ? "今月は無制限" : `今月あと${features?.data?.topicDaysRemaining ?? 0}回`}</p></div><button type="button" onClick={() => { setOpen(false); onClose?.(); }} className="rounded-xl border border-white/10 px-3 py-2 text-xs">メニューに戻る</button></div>
     {today.isLoading ? <p className="mt-4 rounded-2xl bg-slate-950/30 p-4 text-xs text-slate-400">今日の記事と教材を準備しています…</p> : today.isError ? <p className="mt-4 rounded-2xl bg-rose-400/10 p-4 text-xs text-rose-100">教材を取得できません。Gemini APIキー・DB・RSS設定を確認してください。</p> : article && <>
       <div className="mt-4 rounded-2xl border border-cyan-200/15 bg-cyan-300/[.06] p-4"><p className="text-[10px] font-bold text-cyan-200">{article.sourceName} ・ {article.publishDay}</p><h3 className="mt-2 text-base font-extrabold">{article.title}</h3><p className="mt-2 text-xs leading-5 text-slate-300">{article.summary}</p></div>
       <div className="mt-3 grid grid-cols-3 gap-2">{(Object.keys(labels) as Level[]).map(item => <button key={item} type="button" onClick={() => { setLevel(item); setAnswers({}); setSubmitted(false); setStartedAt(Date.now()); }} className={`rounded-xl py-2.5 text-xs font-bold ${level === item ? "bg-cyan-300 text-slate-950" : "bg-white/[.06] text-slate-300"}`}>{labels[item]}</button>)}</div>

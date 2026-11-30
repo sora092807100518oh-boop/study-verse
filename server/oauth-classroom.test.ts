@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { activityLogs, classrooms, oauthClassroomApplications, pinSessions, studentProfiles, users, wordbooks } from "../drizzle/schema";
-import { authenticateWithOAuth, getDb, getOrCreateSiteAdmin, getProfile, requestOAuthClassroomApplication, reviewOAuthClassroomApplication } from "./db";
+import { authenticateWithOAuth, getDb, getOrCreateSiteAdmin, getProfile, requestOAuthClassroomApplication, reviewOAuthClassroomApplication, setOAuthApplicationBypass } from "./db";
 import { withActiveMembership } from "./active-membership";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
@@ -29,6 +29,10 @@ describe("OAuth selected school", () => {
     const db = await getDb();
     if (!db) throw new Error("DATABASE_UNAVAILABLE");
     const admin = await getOrCreateSiteAdmin();
+    // Other integration tests exercise the global bypass switch. Always make
+    // this test's application-gating assumption explicit instead of depending
+    // on suite order or the state left in the shared external database.
+    await setOAuthApplicationBypass(admin.id, false);
     const key = randomUUID().slice(0, 8);
     const created = await db.insert(users).values({ openId: `oauth-school-test-${key}`, name: "OAuth Learner", role: "user", loginMethod: "google" }).$returningId();
     userId = created[0].id;
