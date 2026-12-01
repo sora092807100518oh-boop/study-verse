@@ -8,6 +8,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   lte,
   ne,
   or,
@@ -4796,7 +4797,7 @@ export async function getStudyQuestStatus(userId: number) {
           and(
             eq(focusSessions.userId, row.userId),
             gte(focusSessions.completedAt, period.start),
-            lte(focusSessions.completedAt, period.end),
+            lt(focusSessions.completedAt, period.end),
           ),
         );
       seconds = Number(totals[0]?.seconds ?? 0);
