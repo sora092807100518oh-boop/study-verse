@@ -39,6 +39,8 @@ import {
   getCoinTransferRequest,
   getMarketCoinWallet,
   claimGroupReward,
+  joinStudyQuest,
+  getStudyQuestStatus,
   listMarketCoinTransactions,
   getMaintenanceConfig,
   saveMaintenanceConfig,
@@ -1403,6 +1405,10 @@ export const appRouter = router({
           return toUserMessage(error);
         }
       }),
+    studyQuest: router({
+      status: protectedProcedure.query(({ ctx }) => getStudyQuestStatus(ctx.user.id)),
+      join: protectedProcedure.mutation(({ ctx }) => joinStudyQuest(ctx.user.id)),
+    }),
     createTransfer: protectedProcedure.mutation(async ({ ctx }) => {
       try {
         return await createCoinTransferRequest(ctx.user.id);

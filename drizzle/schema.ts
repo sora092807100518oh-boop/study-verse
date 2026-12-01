@@ -380,6 +380,25 @@ export const focusSessions = mysqlTable(
   ]
 );
 
+export const studyQuestGroups = mysqlTable("studyQuestGroups", {
+  id: int("id").autoincrement().primaryKey(),
+  periodKey: varchar("periodKey", { length: 16 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => [uniqueIndex("study_quest_groups_period_id_unique").on(table.periodKey, table.id)]);
+
+export const studyQuestParticipants = mysqlTable("studyQuestParticipants", {
+  id: int("id").autoincrement().primaryKey(),
+  groupId: int("groupId").notNull(),
+  periodKey: varchar("periodKey", { length: 16 }).notNull(),
+  userId: int("userId"),
+  slot: int("slot").notNull(),
+  isBot: boolean("isBot").default(false).notNull(),
+  joinedAt: timestamp("joinedAt").defaultNow().notNull(),
+}, table => [
+  uniqueIndex("study_quest_participants_period_user_unique").on(table.periodKey, table.userId),
+  uniqueIndex("study_quest_participants_group_slot_unique").on(table.groupId, table.slot),
+]);
+
 export const announcements = mysqlTable("announcements", {
   id: int("id").autoincrement().primaryKey(),
   classroomId: int("classroomId"),

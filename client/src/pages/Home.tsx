@@ -2849,11 +2849,13 @@ function StreakPage({
   highestStreak = 0,
   totalSeconds = 0,
   currentAvatarUrl,
+  currentUserId,
 }: {
   streak?: number;
   highestStreak?: number;
   totalSeconds?: number;
   currentAvatarUrl?: string;
+  currentUserId?: number;
 }) {
   const [currentTime, setCurrentTime] = useState(() => new Date());
   useEffect(() => {
@@ -2902,6 +2904,8 @@ function StreakPage({
   });
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const claimGroupReward = trpc.market.claimGroupReward.useMutation();
+  const studyQuest = trpc.market.studyQuest.status.useQuery(undefined, { retry: false, staleTime: 20_000 });
+  const joinStudyQuest = trpc.market.studyQuest.join.useMutation();
   const utils = trpc.useUtils();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const isAfterMondayDeadline =
@@ -2931,10 +2935,13 @@ function StreakPage({
   const isWaitingForGroupStart = isGroupWaitingWindow && joined;
   // Keep the sheet informative after the Monday deadline instead of leaving
   // only the header visible when this browser has no saved membership.
-  const groupVisible = joined || isGroupWaitingWindow || isAfterMondayDeadline;
+  const groupVisible = true;
   const isLateJoin = joined && !isExistingParticipant && isAfterMondayDeadline;
   const joinGroup = () => {
     const now = Date.now();
+    void joinStudyQuest.mutateAsync().catch(error => {
+      toast.error(error instanceof Error ? error.message : "グループに参加できませんでした。");
+    });
     setJoined(true);
     setGroupExited(false);
     setJoinedAt(now);
@@ -2984,7 +2991,7 @@ function StreakPage({
     )?.imageUrl ??
     monsterDashboard.data?.images?.find(item => item.slotKey === "evolution-1")
       ?.imageUrl;
-  const participants = isLateJoin
+  const fallbackParticipants = isLateJoin
     ? [
         {
           name: "メンバーA",
@@ -3062,6 +3069,18 @@ function StreakPage({
           fallback: "C",
         },
       ];
+  const participants = studyQuest.data?.phase === "active" && studyQuest.data.participants.length > 0
+    ? studyQuest.data.participants.map(member => ({
+        name: member.userId === currentUserId ? "あなた" : member.name,
+        minutes: member.minutes,
+        color: ["#6658e8", "#18a999", "#ed9b28", "#d85b92"][member.slot] ?? "#6658e8",
+        avatarUrl: member.userId === currentUserId ? currentAvatarUrl : undefined,
+        monsterUrl: sharedFirstMonsterUrl,
+        streak: 0,
+        totalSeconds: member.minutes * 60,
+        fallback: member.name,
+      }))
+    : fallbackParticipants;
   const totalMinutes = Math.max(
     1,
     participants.reduce((sum, member) => sum + Math.max(0, member.minutes), 0)
@@ -3464,6 +3483,7 @@ export function HomeView({
   onShowTopTimerChange,
   summary,
   currentAvatarUrl,
+  currentUserId,
   isPersonalUse = false,
 }: {
   setPage: (page: NavKey) => void;
@@ -3488,6 +3508,7 @@ export function HomeView({
   };
   displayName?: string | null;
   currentAvatarUrl?: string;
+  currentUserId?: number;
   isPersonalUse?: boolean;
 }) {
   const [sheet, setSheet] = useState<
@@ -4245,6 +4266,7 @@ export function HomeView({
                   highestStreak={summary?.highestStreak ?? summary?.streak ?? 0}
                   totalSeconds={totalSeconds}
                   currentAvatarUrl={currentAvatarUrl}
+                  currentUserId={currentUserId}
                 />
               )}{" "}
               {sheet === "growth" && <MonsterGrowthPanel />}{" "}
@@ -8742,6 +8764,7 @@ export default function Home() {
                   pinSession.data?.profile.avatarUrl ||
                   undefined
                 }
+                currentUserId={pinSession.data?.profile.userId}
               />
             )}{" "}
             {page === "books" && (

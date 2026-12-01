@@ -49,6 +49,8 @@ import {
   siteSettings,
   smartNotificationSettings,
   smartNotificationSubscriptions,
+  studyQuestGroups,
+  studyQuestParticipants,
   studentProfiles,
   studyRecords,
   teacherAdminSessions,
@@ -4703,6 +4705,106 @@ export async function getMarketCoinWallet(userId: number) {
   )[0];
   if (!account) throw new Error("PROFILE_NOT_FOUND");
   return { balance: account.marketCoins };
+}
+
+function studyQuestPeriod(now = new Date()) {
+  const tokyo = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Tokyo" }));
+  const day = tokyo.getDay();
+  const hour = tokyo.getHours();
+  const monday = new Date(tokyo);
+  monday.setDate(tokyo.getDate() - ((day + 6) % 7));
+  if (day === 0 && hour >= 18) monday.setDate(monday.getDate() + 7);
+  const periodKey = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}`;
+  const start = new Date(`${periodKey}T18:00:00+09:00`);
+  const end = new Date(start.getTime() + 6 * 86_400_000);
+  const waiting = now < start;
+  return { periodKey, start, end, waiting };
+}
+
+export function createStudyQuestBatches<T>(members: T[], random = Math.random) {
+  const shuffled = [...members];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  const batches: T[][] = [];
+  for (let offset = 0; offset < shuffled.length; offset += 4) {
+    batches.push(shuffled.slice(offset, offset + 4));
+  }
+  return batches;
+}
+
+async function finalizeStudyQuestWaiting(tx: any, periodKey: string) {
+  const waiting: Array<{ id: number }> = await tx
+    .select({ id: studyQuestParticipants.id })
+    .from(studyQuestParticipants)
+    .where(
+      and(
+        eq(studyQuestParticipants.periodKey, periodKey),
+        eq(studyQuestParticipants.groupId, 0),
+      ),
+    );
+  if (!waiting.length) return;
+  for (const members of createStudyQuestBatches(waiting)) {
+    const created = await tx.insert(studyQuestGroups).values({ periodKey }).$returningId();
+    const groupId = created[0]?.id;
+    if (!groupId) throw new Error("STUDY_QUEST_GROUP_CREATE_FAILED");
+    for (let index = 0; index < 4; index += 1) {
+      const member = members[index];
+      if (member) {
+        await tx.update(studyQuestParticipants).set({ groupId, slot: index, isBot: false }).where(eq(studyQuestParticipants.id, member.id));
+      } else {
+        await tx.insert(studyQuestParticipants).values({ groupId, periodKey, userId: null, slot: index, isBot: true });
+      }
+    }
+  }
+}
+
+export async function joinStudyQuest(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const period = studyQuestPeriod();
+  if (!period.waiting) throw new Error("STUDY_QUEST_JOIN_CLOSED");
+  await db.transaction(async tx => {
+    const existing = await tx.select().from(studyQuestParticipants).where(and(eq(studyQuestParticipants.periodKey, period.periodKey), eq(studyQuestParticipants.userId, userId))).limit(1);
+    if (existing[0]) return;
+    await tx.insert(studyQuestParticipants).values({ groupId: 0, periodKey: period.periodKey, userId, slot: userId, isBot: false });
+  });
+  return getStudyQuestStatus(userId);
+}
+
+export async function getStudyQuestStatus(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const period = studyQuestPeriod();
+  if (!period.waiting) await db.transaction(async tx => finalizeStudyQuestWaiting(tx, period.periodKey));
+  const own = await db.select().from(studyQuestParticipants).where(and(eq(studyQuestParticipants.periodKey, period.periodKey), eq(studyQuestParticipants.userId, userId))).limit(1);
+  if (period.waiting || !own[0] || own[0].groupId === 0) return { periodKey: period.periodKey, phase: "waiting" as const, joined: Boolean(own[0]), participants: [] };
+  const rows = await db.select().from(studyQuestParticipants).where(eq(studyQuestParticipants.groupId, own[0].groupId));
+  const userIds = rows.flatMap(row => row.userId ? [row.userId] : []);
+  const accounts = userIds.length ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, userIds)) : [];
+  const names = new Map(accounts.map(account => [account.id, account.name || "学習者"]));
+  const participants = await Promise.all(rows.map(async row => {
+    let seconds = 0;
+    if (!row.isBot && row.userId) {
+      const totals = await db
+        .select({
+          seconds: sql<number>`coalesce(sum(${focusSessions.focusSeconds}), 0)`,
+        })
+        .from(focusSessions)
+        .where(
+          and(
+            eq(focusSessions.userId, row.userId),
+            gte(focusSessions.completedAt, period.start),
+            lte(focusSessions.completedAt, period.end),
+          ),
+        );
+      seconds = Number(totals[0]?.seconds ?? 0);
+    }
+    const minutes = row.isBot ? Math.max(15, Math.min(90, Math.floor((Date.now() - period.start.getTime()) / 86_400_000 + 1) * 15)) : Math.floor(seconds / 60);
+    return { userId: row.userId, name: row.isBot ? `メンバー${String.fromCharCode(65 + row.slot)}` : names.get(row.userId!) ?? "学習者", minutes, isBot: row.isBot, slot: row.slot };
+  }));
+  return { periodKey: period.periodKey, phase: "active" as const, joined: true, participants };
 }
 
 export async function claimGroupReward(
