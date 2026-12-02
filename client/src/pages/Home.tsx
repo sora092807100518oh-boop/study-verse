@@ -4490,6 +4490,14 @@ export function BooksView({
     { subject: subject === "英単語" ? "english" : "kanji" },
     { retry: false }
   );
+  const allSavedBooks = trpc.wordbooks.list.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+  });
+  const accountFeatures = trpc.account.features.useQuery(undefined, {
+    retry: false,
+    staleTime: 30_000,
+  });
   const learningDashboard = trpc.learning.dashboard.useQuery(undefined, {
     retry: false,
     staleTime: 30_000,
@@ -4538,6 +4546,10 @@ export function BooksView({
         })),
       }))
     : books[subject];
+  const ownedBookCount = (allSavedBooks.data ?? []).filter(
+    book => book.visibility === "private" && book.canEdit
+  ).length;
+  const bookLimit = 3 + (accountFeatures.data?.extraDeckSlots ?? 0);
   const reviewWordIds = useMemo(
     () =>
       new Set(
@@ -4682,7 +4694,7 @@ export function BooksView({
           <p className="eyebrow">my library</p>
           <h1>単語帳</h1>
         </div>
-        <span>{library.length}冊</span>
+        <span>{ownedBookCount}/{bookLimit}使用中</span>
         <label className="library-search">
           <Search className="h-4 w-4" />
           <input
@@ -8774,6 +8786,7 @@ export default function Home() {
               <CardsWorkspace
                 books={books}
                 premiumAccess={accountFeatures.data?.premium ?? false}
+                deckLimit={3 + (accountFeatures.data?.extraDeckSlots ?? 0)}
                 initialReview={reviewLaunch}
                 onReviewOpened={() => setReviewLaunch(false)}
                 initialResume={continueLaunch}
@@ -8845,9 +8858,12 @@ export default function Home() {
           className="floating-bottom-nav nav-safe fixed inset-x-0 bottom-0 z-30 px-0 pb-1 pt-0"
           aria-label="メインナビゲーション"
         >
-          <div className="floating-bottom-nav-inner mx-auto grid max-w-2xl grid-cols-6">
+          <div
+            className="floating-bottom-nav-inner mx-auto grid max-w-2xl"
+            style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}
+          >
             {navItems
-              .filter(item => !(isPersonalUse && item.key === "admin"))
+              .filter(item => item.key !== "admin")
               .map(item => {
                 const Icon = item.icon;
                 const active = page === item.key;

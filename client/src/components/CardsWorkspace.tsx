@@ -252,6 +252,7 @@ export function CardsWorkspace({
   onResumeOpened,
   resumeStorageKey,
   premiumAccess = true,
+  deckLimit = 3,
 }: {
   books: BookMap;
   initialReview?: boolean;
@@ -260,6 +261,7 @@ export function CardsWorkspace({
   onResumeOpened?: () => void;
   resumeStorageKey?: string;
   premiumAccess?: boolean;
+  deckLimit?: number;
 }) {
   const [subject, setSubject] = useState<Subject>("英単語");
   const [viewMode, setViewMode] = useState<"list" | "grid">(() => {
@@ -2161,6 +2163,8 @@ export function CardsWorkspace({
             .includes(setQuery.trim().toLocaleLowerCase())) &&
         (setFilter === "all" || favoriteSetIds.has(set.id))
     );
+  const cardSetCount = (sets.data ?? []).length;
+  const cardSetLimit = Math.max(3, deckLimit);
   const orderedSets = [...visibleSets].sort((a, b) => {
     const ai = cardSetOrder.indexOf(a.id),
       bi = cardSetOrder.indexOf(b.id);
@@ -2227,7 +2231,7 @@ export function CardsWorkspace({
             <p className="eyebrow">saved learning sets</p>
             <h1>単語カード</h1>
           </div>
-          <span>{visibleSets.length}件</span>
+          <span>{cardSetCount}/{cardSetLimit}使用中</span>
           <label className="library-search">
             <Search className="h-4 w-4" />
             <input
