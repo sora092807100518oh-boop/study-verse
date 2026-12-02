@@ -50,7 +50,8 @@ export async function requestPremiumCancellation(userId: number) {
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const entitlement = (await db.select().from(premiumEntitlements).where(eq(premiumEntitlements.userId, userId)).limit(1))[0];
   if (!entitlement?.premiumUntil || entitlement.premiumUntil <= new Date()) throw new Error("PREMIUM_NOT_ACTIVE");
-  await db.update(premiumEntitlements).set({ cancellationRequestedAt: new Date(), updatedAt: new Date() }).where(eq(premiumEntitlements.userId, userId));
+  const now = new Date();
+  await db.update(premiumEntitlements).set({ premiumUntil: now, aiScanUntil: now, cancellationRequestedAt: now, updatedAt: now }).where(eq(premiumEntitlements.userId, userId));
   return getFeatureAccess(userId);
 }
 
