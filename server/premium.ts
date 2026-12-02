@@ -38,7 +38,20 @@ export async function getFeatureAccess(userId: number) {
   const premium = user?.role === "admin" || Boolean(entitlement?.premiumUntil && entitlement.premiumUntil > now);
   const aiScan = user?.role === "admin" || Boolean(entitlement?.aiScanUntil && entitlement.aiScanUntil > now);
   const usedThisMonth = (await db.select({ id: todayTopicUsage.id }).from(todayTopicUsage).where(and(eq(todayTopicUsage.userId, userId), eq(todayTopicUsage.monthKey, tokyoMonth())))).length;
-  return { premium, aiScan, usedTodayTopicDays: usedThisMonth, topicDaysRemaining: premium ? null : Math.max(0, 7 - usedThisMonth), extraDeckSlots: entitlement?.extraDeckSlots ?? 0, premiumUntil: entitlement?.premiumUntil ?? null, aiScanUntil: entitlement?.aiScanUntil ?? null };
+  const premiumUntil = entitlement?.premiumUntil ?? null;
+  const premiumExpiryNoticeDays = premiumUntil && premiumUntil > now
+    ? Math.ceil((premiumUntil.getTime() - now.getTime()) / 86400000)
+    : null;
+  return { premium, aiScan, usedTodayTopicDays: usedThisMonth, topicDaysRemaining: premium ? null : Math.max(0, 7 - usedThisMonth), extraDeckSlots: entitlement?.extraDeckSlots ?? 0, premiumUntil, aiScanUntil: entitlement?.aiScanUntil ?? null, cancellationRequestedAt: entitlement?.cancellationRequestedAt ?? null, premiumExpiryNoticeDays: [1, 3, 7].includes(premiumExpiryNoticeDays ?? 0) ? premiumExpiryNoticeDays : null };
+}
+
+export async function requestPremiumCancellation(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const entitlement = (await db.select().from(premiumEntitlements).where(eq(premiumEntitlements.userId, userId)).limit(1))[0];
+  if (!entitlement?.premiumUntil || entitlement.premiumUntil <= new Date()) throw new Error("PREMIUM_NOT_ACTIVE");
+  await db.update(premiumEntitlements).set({ cancellationRequestedAt: new Date(), updatedAt: new Date() }).where(eq(premiumEntitlements.userId, userId));
+  return getFeatureAccess(userId);
 }
 
 export async function consumeTodayTopicDay(userId: number) {
@@ -107,7 +120,7 @@ export async function purchaseShopProduct(userId: number, productId: number) {
     const nextPremiumUntil = product.durationDays ? addDays(baseUntil, product.durationDays) : current?.premiumUntil ?? null;
     const baseAiUntil = current?.aiScanUntil && current.aiScanUntil > now ? current.aiScanUntil : now;
     const nextAiUntil = product.includesAiScan && product.durationDays ? addDays(baseAiUntil, product.durationDays) : current?.aiScanUntil ?? null;
-    await tx.insert(premiumEntitlements).values({ userId, premiumUntil: product.includesPremium ? nextPremiumUntil : current?.premiumUntil ?? null, aiScanUntil: product.includesAiScan ? nextAiUntil : current?.aiScanUntil ?? null, extraDeckSlots: (current?.extraDeckSlots ?? 0) + product.deckSlots }).onDuplicateKeyUpdate({ set: { premiumUntil: product.includesPremium ? nextPremiumUntil : current?.premiumUntil ?? null, aiScanUntil: product.includesAiScan ? nextAiUntil : current?.aiScanUntil ?? null, extraDeckSlots: (current?.extraDeckSlots ?? 0) + product.deckSlots, updatedAt: new Date() } });
+    await tx.insert(premiumEntitlements).values({ userId, premiumUntil: product.includesPremium ? nextPremiumUntil : current?.premiumUntil ?? null, cancellationRequestedAt: product.includesPremium ? null : current?.cancellationRequestedAt ?? null, aiScanUntil: product.includesAiScan ? nextAiUntil : current?.aiScanUntil ?? null, extraDeckSlots: (current?.extraDeckSlots ?? 0) + product.deckSlots }).onDuplicateKeyUpdate({ set: { premiumUntil: product.includesPremium ? nextPremiumUntil : current?.premiumUntil ?? null, cancellationRequestedAt: product.includesPremium ? null : current?.cancellationRequestedAt ?? null, aiScanUntil: product.includesAiScan ? nextAiUntil : current?.aiScanUntil ?? null, extraDeckSlots: (current?.extraDeckSlots ?? 0) + product.deckSlots, updatedAt: new Date() } });
     if (product.bonusCoins) await tx.update(users).set({ marketCoins: sql`${users.marketCoins} + ${product.bonusCoins}` }).where(eq(users.id, userId));
     const purchase = await tx.insert(shopPurchases).values({ userId, productId, pricePaid: price, purchaseKey: product.code === "free_trial" ? `free_trial:${userId}:${productId}` : null });
     if (price) {
@@ -122,4 +135,4 @@ export async function purchaseShopProduct(userId: number, productId: number) {
   return getFeatureAccess(userId);
 }
 
-export const premiumErrorMessage = (code: string) => code === "TODAY_TOPIC_LIMIT_REACHED" ? "Today's Topicは通常ユーザーの場合、1か月に7日分まで利用できます。" : code === "MARKET_COIN_INSUFFICIENT" ? "コインが不足しています。" : code === "SHOP_PRODUCT_NOT_FOUND" ? "商品が見つかりません。" : code === "SHOP_ALREADY_PURCHASED" ? "無料お試しパックは1回だけ受け取れます。" : code === "PREMIUM_PACK_ACTIVE" ? "期限付きパックは、現在のプレミアム期限が終了するまで購入できません。" : code === "SHOP_SALE_PRICE_INVALID" ? "セール価格は通常価格より安く設定してください。" : code;
+export const premiumErrorMessage = (code: string) => code === "TODAY_TOPIC_LIMIT_REACHED" ? "Today's Topicは通常ユーザーの場合、1か月に7日分まで利用できます。" : code === "MARKET_COIN_INSUFFICIENT" ? "コインが不足しています。" : code === "SHOP_PRODUCT_NOT_FOUND" ? "商品が見つかりません。" : code === "SHOP_ALREADY_PURCHASED" ? "無料お試しパックは1回だけ受け取れます。" : code === "PREMIUM_PACK_ACTIVE" ? "期限付きパックは、現在のプレミアム期限が終了するまで購入できません。" : code === "PREMIUM_NOT_ACTIVE" ? "現在有効なプレミアム期限がありません。" : code === "SHOP_SALE_PRICE_INVALID" ? "セール価格は通常価格より安く設定してください。" : code;

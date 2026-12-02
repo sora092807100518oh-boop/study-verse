@@ -1,0 +1,1 @@
+ALTER TABLE `premiumEntitlements` ADD `cancellationRequestedAt` timestamp;

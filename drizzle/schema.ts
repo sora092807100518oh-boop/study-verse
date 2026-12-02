@@ -33,6 +33,7 @@ export const premiumEntitlements = mysqlTable("premiumEntitlements", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull().unique(),
   premiumUntil: timestamp("premiumUntil"),
+  cancellationRequestedAt: timestamp("cancellationRequestedAt"),
   aiScanUntil: timestamp("aiScanUntil"),
   extraDeckSlots: int("extraDeckSlots").default(0).notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

@@ -344,6 +344,13 @@
       "when": 1796120826991,
       "tag": "0048_cooing_genesis",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "5",
+      "when": 1796181839491,
+      "tag": "0049_chemical_proteus",
+      "breakpoints": true
     }
   ]
 }

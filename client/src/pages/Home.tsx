@@ -1966,6 +1966,9 @@ export function Header({
   onProfile,
   onSettings,
   onNavigate,
+  onOpenShop,
+  premiumNoticeDays = null,
+  premiumUntil = null,
   timerStripVisible = false,
   timerRunning = false,
   timerElapsed = 0,
@@ -1987,6 +1990,9 @@ export function Header({
   onProfile: () => void;
   onSettings?: () => void;
   onNavigate?: (page: "books" | "cards") => void;
+  onOpenShop?: () => void;
+  premiumNoticeDays?: number | null;
+  premiumUntil?: Date | string | null;
   timerStripVisible?: boolean;
   timerRunning?: boolean;
   timerElapsed?: number;
@@ -2061,6 +2067,11 @@ export function Header({
     )
   );
   const newestAt = Math.max(newestAnnouncementAt, newestTestAt);
+  const premiumNoticeKey = premiumNoticeDays && premiumUntil ? `studyverse-premium-notice-${premiumNoticeDays}-${new Date(premiumUntil).getTime()}` : "";
+  const [premiumNoticeReadKey, setPremiumNoticeReadKey] = useState("");
+  const premiumNoticeSeen = premiumNoticeReadKey === premiumNoticeKey || (() => {
+    try { return premiumNoticeKey ? window.localStorage.getItem(premiumNoticeKey) === "true" : false; } catch { return false; }
+  })();
   const groupNoticeDate = new Date();
   groupNoticeDate.setDate(groupNoticeDate.getDate() - groupNoticeDate.getDay());
   groupNoticeDate.setHours(18, 0, 0, 0);
@@ -2080,7 +2091,8 @@ export function Header({
     }
   });
   const groupNoticeUnread = groupJoinWindow && !groupNoticeSeen;
-  const hasUnread = newestAt > seenUntil || groupNoticeUnread;
+  const premiumNoticeUnread = Boolean(premiumNoticeDays && premiumNoticeKey && !premiumNoticeSeen);
+  const hasUnread = newestAt > seenUntil || groupNoticeUnread || premiumNoticeUnread;
   const openNotices = () => {
     setNoticeOpen(true);
     if (groupNoticeUnread) {
@@ -2102,6 +2114,10 @@ export function Header({
       } catch {
         /* 保存不可の環境ではこの画面表示中のみ既読にする */
       }
+    }
+    if (premiumNoticeUnread && premiumNoticeKey) {
+      setPremiumNoticeReadKey(premiumNoticeKey);
+      try { window.localStorage.setItem(premiumNoticeKey, "true"); } catch { /* optional */ }
     }
   };
   const openCoinHistory = () => {
@@ -2460,6 +2476,13 @@ export function Header({
                 </div>
               ) : (
                 <>
+                  {premiumNoticeDays && premiumUntil && (
+                    <article role="button" tabIndex={0} onClick={() => { setNoticeOpen(false); onOpenShop?.(); }} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setNoticeOpen(false); onOpenShop?.(); } }} className="cursor-pointer rounded-2xl border border-amber-200/30 bg-amber-300/10 p-4">
+                      <h3 className="text-sm font-bold">プレミアム機能の期限があと{premiumNoticeDays}日です</h3>
+                      <p className="mt-2 text-xs leading-5 text-slate-300">期限は{new Date(premiumUntil).toLocaleDateString("ja-JP")}です。ショップで次のパックを確認できます。</p>
+                      <button type="button" onClick={() => { setNoticeOpen(false); onOpenShop?.(); }} className="mt-3 w-full rounded-xl bg-amber-200 py-2.5 text-xs font-extrabold text-slate-950">ショップを見る</button>
+                    </article>
+                  )}
                   {groupJoinWindow && (
                     <article className="rounded-2xl border border-cyan-200/20 bg-cyan-300/10 p-4">
                       <h3 className="text-sm font-bold">
@@ -4680,11 +4703,10 @@ export function BooksView({
       setCreating(false);
       toast.success("単語帳を保存しました。");
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "単語帳を保存できませんでした。"
-      );
+      const message = error instanceof Error ? error.message : "単語帳を保存できませんでした。";
+      if (message.includes("単語帳") && message.includes("ショップ")) {
+        toast.error("単語帳はこれ以上増やせません。ショップで追加枠を解放できます。", { action: { label: "ショップへ", onClick: () => setPage("shop") } });
+      } else toast.error(message);
     }
   };
   return (
@@ -8728,6 +8750,9 @@ export default function Home() {
           onProfile={() => setProfile(true)}
           onSettings={() => setSettingsOpen(true)}
           onNavigate={next => move(next)}
+          onOpenShop={() => move("shop")}
+          premiumNoticeDays={accountFeatures.data?.premiumExpiryNoticeDays ?? null}
+          premiumUntil={accountFeatures.data?.premiumUntil ?? null}
         />
         <AnimatePresence mode="wait">
           <motion.main
@@ -8787,6 +8812,7 @@ export default function Home() {
                 books={books}
                 premiumAccess={accountFeatures.data?.premium ?? false}
                 deckLimit={3 + (accountFeatures.data?.extraDeckSlots ?? 0)}
+                onOpenShop={() => move("shop")}
                 initialReview={reviewLaunch}
                 onReviewOpened={() => setReviewLaunch(false)}
                 initialResume={continueLaunch}

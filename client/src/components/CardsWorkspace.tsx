@@ -253,6 +253,7 @@ export function CardsWorkspace({
   resumeStorageKey,
   premiumAccess = true,
   deckLimit = 3,
+  onOpenShop,
 }: {
   books: BookMap;
   initialReview?: boolean;
@@ -262,6 +263,7 @@ export function CardsWorkspace({
   resumeStorageKey?: string;
   premiumAccess?: boolean;
   deckLimit?: number;
+  onOpenShop?: () => void;
 }) {
   const [subject, setSubject] = useState<Subject>("英単語");
   const [viewMode, setViewMode] = useState<"list" | "grid">(() => {
@@ -1037,9 +1039,10 @@ export function CardsWorkspace({
         "学習セットを保存しました。下のセットをタップして開始できます。"
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "保存できませんでした。"
-      );
+      const message = error instanceof Error ? error.message : "保存できませんでした。";
+      if (message.includes("単語カード") && message.includes("ショップ")) {
+        toast.error("単語カードはこれ以上増やせません。ショップで追加枠を解放できます。", { action: onOpenShop ? { label: "ショップへ", onClick: onOpenShop } : undefined });
+      } else toast.error(message);
     }
   };
   const finish = (

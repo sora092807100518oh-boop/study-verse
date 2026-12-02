@@ -165,6 +165,7 @@ import {
   listShopProducts,
   premiumErrorMessage,
   purchaseShopProduct,
+  requestPremiumCancellation,
   updateShopProduct,
 } from "./premium";
 
@@ -2319,6 +2320,13 @@ export const appRouter = router({
   }),
   account: router({
     features: protectedProcedure.query(({ ctx }) => getFeatureAccess(ctx.user.id)),
+    cancelPremium: protectedProcedure.mutation(async ({ ctx }) => {
+      try {
+        return await requestPremiumCancellation(ctx.user.id);
+      } catch (error) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: premiumErrorMessage(error instanceof Error ? error.message : "解約予約に失敗しました。") });
+      }
+    }),
   }),
   shop: router({
     products: protectedProcedure.query(() => listShopProducts()),
