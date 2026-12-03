@@ -19,6 +19,8 @@ import { drizzle } from "drizzle-orm/mysql2";
 import webpush from "web-push";
 import {
   activityLogs,
+  inviteCodes,
+  inviteRedemptions,
   announcementCoinClaims,
   announcements,
   calendarEvents,
@@ -89,6 +91,7 @@ import { getActiveMembership } from "./active-membership";
 const MONSTER_BACKGROUND_SETTING_KEY = "monster_background_image";
 const MONSTER_PAGE_BACKGROUND_SETTING_KEY = "monster_page_background_image";
 const MISSION_BACKGROUND_SETTING_KEY = "mission_background_image";
+const INVITE_SITE_URL_SETTING_KEY = "invite_site_url";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -1242,15 +1245,22 @@ export async function listVisibleAnnouncements(userId: number) {
   const db = await getDb();
   if (!db) return [];
   const profile = await getProfile(userId);
+  const targetedToUser = or(
+    isNull(announcements.targetUserId),
+    eq(announcements.targetUserId, userId)
+  );
   const visible = profile
-    ? or(
-        eq(announcements.visibility, "global"),
-        and(
-          eq(announcements.visibility, "classroom"),
-          eq(announcements.classroomId, profile.profile.classroomId)
+    ? and(
+        targetedToUser,
+        or(
+          eq(announcements.visibility, "global"),
+          and(
+            eq(announcements.visibility, "classroom"),
+            eq(announcements.classroomId, profile.profile.classroomId)
+          )
         )
       )
-    : eq(announcements.visibility, "global");
+    : and(targetedToUser, eq(announcements.visibility, "global"));
   const availableNow = or(
     isNull(announcements.scheduledAt),
     lte(announcements.scheduledAt, new Date())
@@ -1451,15 +1461,22 @@ export async function claimAnnouncementCoins(
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const profile = await getProfile(userId);
   const now = new Date();
+  const targetedToUser = or(
+    isNull(announcements.targetUserId),
+    eq(announcements.targetUserId, userId)
+  );
   const visible = profile
-    ? or(
-        eq(announcements.visibility, "global"),
-        and(
-          eq(announcements.visibility, "classroom"),
-          eq(announcements.classroomId, profile.profile.classroomId)
+    ? and(
+        targetedToUser,
+        or(
+          eq(announcements.visibility, "global"),
+          and(
+            eq(announcements.visibility, "classroom"),
+            eq(announcements.classroomId, profile.profile.classroomId)
+          )
         )
       )
-    : eq(announcements.visibility, "global");
+    : and(targetedToUser, eq(announcements.visibility, "global"));
   const item = (
     await db
       .select()
@@ -4706,6 +4723,72 @@ export async function getMarketCoinWallet(userId: number) {
   )[0];
   if (!account) throw new Error("PROFILE_NOT_FOUND");
   return { balance: account.marketCoins };
+}
+
+
+export async function getInviteSiteUrl() {
+  const db = await getDb();
+  if (!db) return null;
+  const row = (await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, INVITE_SITE_URL_SETTING_KEY)).limit(1))[0];
+  return row?.value?.trim() || null;
+}
+
+export async function setInviteSiteUrl(userId: number, value: string) {
+  const db = await assertSiteAdmin(userId);
+  const url = value.trim();
+  if (!/^https?:\/\/[^\s]+$/i.test(url)) throw new Error("INVITE_SITE_URL_INVALID");
+  const existing = (await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, INVITE_SITE_URL_SETTING_KEY)).limit(1))[0];
+  if (existing) await db.update(siteSettings).set({ value: url }).where(eq(siteSettings.key, INVITE_SITE_URL_SETTING_KEY));
+  else await db.insert(siteSettings).values({ key: INVITE_SITE_URL_SETTING_KEY, value: url });
+  return { url };
+}
+
+function makeInviteCode() {
+  return `SV-${randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+}
+
+export async function createInviteCode(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const code = makeInviteCode();
+  const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
+  await db.insert(inviteCodes).values({ code, inviterUserId: userId, expiresAt, maxUses: 3, useCount: 0 });
+  return { code, expiresAt, maxUses: 3 };
+}
+
+export async function redeemInviteCode(inviteeUserId: number, rawCode: string) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const code = rawCode.trim().toUpperCase();
+  if (!/^SV-[A-Z0-9]{10}$/.test(code)) throw new Error("INVITE_CODE_INVALID");
+  const now = new Date();
+  let inviterUserId = 0;
+  await db.transaction(async tx => {
+    const invite = (await tx.select().from(inviteCodes).where(eq(inviteCodes.code, code)).limit(1))[0];
+    if (!invite || invite.expiresAt <= now || invite.useCount >= invite.maxUses) throw new Error("INVITE_CODE_EXPIRED_OR_FULL");
+    if (invite.inviterUserId === inviteeUserId) throw new Error("INVITE_SELF_REDEEM");
+    const already = (await tx.select({ id: inviteRedemptions.id }).from(inviteRedemptions).where(and(eq(inviteRedemptions.inviteCodeId, invite.id), eq(inviteRedemptions.inviteeUserId, inviteeUserId))).limit(1))[0];
+    if (already) throw new Error("INVITE_ALREADY_REDEEMED");
+    const updated = await tx.update(inviteCodes).set({ useCount: sql`${inviteCodes.useCount} + 1` }).where(and(eq(inviteCodes.id, invite.id), lt(inviteCodes.useCount, invite.maxUses), gt(inviteCodes.expiresAt, now)));
+    if (Number((updated as { affectedRows?: number }).affectedRows ?? 1) === 0) throw new Error("INVITE_CODE_EXPIRED_OR_FULL");
+    await tx.insert(inviteRedemptions).values({ inviteCodeId: invite.id, inviterUserId: invite.inviterUserId, inviteeUserId });
+    inviterUserId = invite.inviterUserId;
+    const inviterUntil = (await tx.select({ premiumUntil: premiumEntitlements.premiumUntil }).from(premiumEntitlements).where(eq(premiumEntitlements.userId, inviterUserId)).limit(1))[0]?.premiumUntil;
+    const inviteeUntil = (await tx.select({ premiumUntil: premiumEntitlements.premiumUntil }).from(premiumEntitlements).where(eq(premiumEntitlements.userId, inviteeUserId)).limit(1))[0]?.premiumUntil;
+    const inviterStart = inviterUntil && inviterUntil > now ? inviterUntil : now;
+    const inviteeStart = inviteeUntil && inviteeUntil > now ? inviteeUntil : now;
+    const inviterPremiumUntil = new Date(inviterStart.getTime() + 3 * 86_400_000);
+    const inviteePremiumUntil = new Date(inviteeStart.getTime() + 3 * 86_400_000);
+    for (const [targetUserId, premiumUntil] of [[inviterUserId, inviterPremiumUntil], [inviteeUserId, inviteePremiumUntil]] as const) {
+      const current = (await tx.select({ userId: premiumEntitlements.userId }).from(premiumEntitlements).where(eq(premiumEntitlements.userId, targetUserId)).limit(1))[0];
+      if (current) await tx.update(premiumEntitlements).set({ premiumUntil, aiScanUntil: premiumUntil, cancellationRequestedAt: null }).where(eq(premiumEntitlements.userId, targetUserId));
+      else await tx.insert(premiumEntitlements).values({ userId: targetUserId, premiumUntil, aiScanUntil: premiumUntil, extraDeckSlots: 0, cancellationRequestedAt: null });
+      await tx.update(users).set({ marketCoins: sql`${users.marketCoins} + 200` }).where(eq(users.id, targetUserId));
+      await tx.insert(marketCoinTransactions).values({ userId: targetUserId, counterpartyUserId: targetUserId === inviterUserId ? inviteeUserId : inviterUserId, marketItemId: null, amount: 200, type: "admin_grant", referenceKey: `invite:${invite.id}:${targetUserId}` });
+      await tx.insert(announcements).values({ classroomId: null, targetUserId, authorUserId: inviterUserId, visibility: "global", title: "招待が成立しました", body: "友達招待が成立しました。200コインとプレミアム3日間を受け取りました。", grantCoins: 0 });
+    }
+  });
+  return { success: true, inviterUserId } as const;
 }
 
 function studyQuestPeriod(now = new Date()) {

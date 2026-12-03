@@ -2,6 +2,10 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
   acceptMarketTerm,
+  createInviteCode,
+  getInviteSiteUrl,
+  redeemInviteCode,
+  setInviteSiteUrl,
   addPersonalClassroomCode,
   addWordToWordbook,
   authenticateWithOAuth,
@@ -715,6 +719,16 @@ export const appRouter = router({
           return toUserMessage(error);
         }
       }),
+    inviteSiteUrl: publicProcedure.query(() => getInviteSiteUrl()),
+    saveInviteSiteUrl: protectedProcedure
+      .input(z.object({ url: z.string().trim().min(8).max(2048) }))
+      .mutation(async ({ ctx, input }) => {
+        try {
+          return await setInviteSiteUrl(ctx.user.id, input.url);
+        } catch (error) {
+          return toUserMessage(error);
+        }
+      }),
     loginBackground: publicProcedure.query(() => getLoginBackground()),
     maintenance: publicProcedure.query(() => getMaintenanceConfig()),
     uploadLoginBackground: protectedProcedure
@@ -1384,6 +1398,25 @@ export const appRouter = router({
       } catch (error) {
         return toUserMessage(error);
       }
+    }),
+    invite: router({
+      siteUrl: publicProcedure.query(() => getInviteSiteUrl()),
+      create: protectedProcedure.mutation(async ({ ctx }) => {
+        try {
+          return await createInviteCode(ctx.user.id);
+        } catch (error) {
+          return toUserMessage(error);
+        }
+      }),
+      redeem: protectedProcedure
+        .input(z.object({ code: z.string().trim().min(3).max(32) }))
+        .mutation(async ({ ctx, input }) => {
+          try {
+            return await redeemInviteCode(ctx.user.id, input.code);
+          } catch (error) {
+            return toUserMessage(error);
+          }
+        }),
     }),
     history: protectedProcedure.query(async ({ ctx }) => {
       try {

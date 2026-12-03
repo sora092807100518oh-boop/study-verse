@@ -12,6 +12,7 @@ vi.mock("@/lib/trpc", () => ({
       list: { useQuery: () => ({ data: marketItems, isLoading: false, isError: false }) },
       ranking: { useQuery: () => ({ data: marketItems, isLoading: false, isError: false }) },
       wallet: { useQuery: () => ({ data: { balance: 200 }, isLoading: false }) },
+      invite: { siteUrl: { useQuery: () => ({ data: "https://studyverse.example", isLoading: false }) }, create: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) }, redeem: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) } },
       submit: { useMutation: () => ({ mutateAsync: hooks.submit, isPending: false }) },
       download: { useMutation: () => ({ mutateAsync: hooks.download, isPending: false }) },
       review: { useMutation: () => ({ mutateAsync: hooks.review, isPending: false }) },

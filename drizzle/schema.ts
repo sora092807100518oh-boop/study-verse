@@ -29,6 +29,26 @@ export const siteSettings = mysqlTable("siteSettings", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+export const inviteCodes = mysqlTable("inviteCodes", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 32 }).notNull().unique(),
+  inviterUserId: int("inviterUserId").notNull(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  maxUses: int("maxUses").default(3).notNull(),
+  useCount: int("useCount").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const inviteRedemptions = mysqlTable("inviteRedemptions", {
+  id: int("id").autoincrement().primaryKey(),
+  inviteCodeId: int("inviteCodeId").notNull(),
+  inviterUserId: int("inviterUserId").notNull(),
+  inviteeUserId: int("inviteeUserId").notNull(),
+  redeemedAt: timestamp("redeemedAt").defaultNow().notNull(),
+}, table => [
+  uniqueIndex("invite_redemptions_code_invitee_unique").on(table.inviteCodeId, table.inviteeUserId),
+]);
+
 export const premiumEntitlements = mysqlTable("premiumEntitlements", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull().unique(),
@@ -403,6 +423,7 @@ export const studyQuestParticipants = mysqlTable("studyQuestParticipants", {
 export const announcements = mysqlTable("announcements", {
   id: int("id").autoincrement().primaryKey(),
   classroomId: int("classroomId"),
+  targetUserId: int("targetUserId"),
   authorUserId: int("authorUserId").notNull(),
   visibility: mysqlEnum("visibility", ["classroom", "global"])
     .default("classroom")
@@ -435,6 +456,7 @@ export const announcementCoinClaims = mysqlTable(
 export const calendarEvents = mysqlTable("calendarEvents", {
   id: int("id").autoincrement().primaryKey(),
   classroomId: int("classroomId"),
+  targetUserId: int("targetUserId"),
   authorUserId: int("authorUserId").notNull(),
   visibility: mysqlEnum("visibility", ["personal", "classroom", "global"])
     .default("classroom")

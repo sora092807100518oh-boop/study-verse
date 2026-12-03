@@ -23,6 +23,7 @@ import {
   ImagePlus,
   KeyRound,
   LibraryBig,
+  Link2,
   LogOut,
   Menu,
   House,
@@ -1663,6 +1664,9 @@ export function LoginGate({
       return "";
     }
   });
+  const [inviteCode, setInviteCode] = useState(() => {
+    try { return window.localStorage.getItem("studyverse-pending-invite-code") ?? ""; } catch { return ""; }
+  });
   const [showHelp, setShowHelp] = useState(false);
   const [scanning, setScanning] = useState(
     () => new URLSearchParams(window.location.search).get("preview") === "qr"
@@ -1779,6 +1783,11 @@ export function LoginGate({
             <p className="mt-2 text-[11px] leading-5 text-slate-500">
               学校IDがなければ、空欄のまま個人利用を申請できます。
             </p>
+            <label className="mt-4 block">
+              <span className="mb-2 block text-sm font-bold text-slate-700">友達招待コード（任意）</span>
+              <div className="login-field"><Link2 className="h-4 w-4 text-amber-500" /><input aria-label="新規登録時の友達招待コード" value={inviteCode} onChange={event => setInviteCode(event.target.value.toUpperCase())} placeholder="SV-XXXXXXXXXX" /></div>
+              <span className="mt-2 block text-[11px] leading-5 text-slate-500">ログイン完了後にコードが自動適用されます。</span>
+            </label>
           </div>
           {!oauthUser ? (
             <div className="mt-6">
@@ -1799,6 +1808,7 @@ export function LoginGate({
                   }
                   setSubmitting(true);
                   try {
+                    if (inviteCode.trim()) window.localStorage.setItem("studyverse-pending-invite-code", inviteCode.trim());
                     (onGoogleLogin ?? onOAuthLogin)({
                       schoolId: code ? normalizeClassroomCode(code) : undefined,
                     });
@@ -1845,6 +1855,7 @@ export function LoginGate({
                   }
                   setSubmitting(true);
                   try {
+                    if (inviteCode.trim()) window.localStorage.setItem("studyverse-pending-invite-code", inviteCode.trim());
                     onOAuthLogin({
                       schoolId: code ? normalizeClassroomCode(code) : undefined,
                     });
@@ -6152,8 +6163,22 @@ function GeneralSettingsPanel() {
         </button>
       </div>
     </section>
+    <InviteSiteUrlSettingsPanel />
     </>
   );
+}
+
+function InviteSiteUrlSettingsPanel() {
+  const current = trpc.siteConfig.inviteSiteUrl.useQuery(undefined, { retry: false });
+  const save = trpc.siteConfig.saveInviteSiteUrl.useMutation();
+  const [url, setUrl] = useState("");
+  useEffect(() => { if (current.data) setUrl(current.data); }, [current.data]);
+  return <section className="glass-card mt-4 rounded-[26px] border border-amber-200/20 bg-amber-300/[.04] p-4">
+    <p className="eyebrow">invite settings</p>
+    <h2 className="mt-1 text-lg font-bold">友達招待の「サイトはこちら」リンク</h2>
+    <p className="mt-2 text-xs leading-5 text-slate-400">共有文に入れるURLを設定します。未設定の場合は現在開いているサイトのURLが使われます。</p>
+    <div className="mt-4 flex gap-2"><input aria-label="友達招待サイトURL" type="url" value={url} onChange={event => setUrl(event.target.value)} placeholder="https://example.com" className="min-w-0 flex-1 rounded-xl border border-white/12 bg-slate-950/35 px-3 py-3 text-sm" /><button type="button" disabled={save.isPending || !url.trim()} onClick={() => void save.mutateAsync({ url: url.trim() }).then(() => toast.success("招待リンクを保存しました。")).catch(error => toast.error(error instanceof Error ? error.message : "招待リンクを保存できませんでした。"))} className="rounded-xl bg-amber-200 px-3 py-2 text-xs font-extrabold text-slate-950 disabled:opacity-50">{save.isPending ? "保存中…" : "保存"}</button></div>
+  </section>;
 }
 
 function MaintenanceSettingsPanel() {
@@ -8100,6 +8125,7 @@ export default function Home() {
     staleTime: 30_000,
   });
   const oauthClassroomLogin = trpc.auth.oauthClassroomLogin.useMutation();
+  const redeemInvite = trpc.market.invite.redeem.useMutation();
   const authLogout = trpc.auth.logout.useMutation();
   const siteAdminLogout = trpc.siteAdmin.logout.useMutation();
   const teacherAdminLogout = trpc.teacherAdmin.logout.useMutation();
@@ -8326,6 +8352,17 @@ export default function Home() {
         utils.learning.summary.invalidate(),
         utils.monster.dashboard.invalidate(),
       ]);
+      const pendingInvite = window.localStorage.getItem("studyverse-pending-invite-code");
+      if (pendingInvite) {
+        try {
+          await redeemInvite.mutateAsync({ code: pendingInvite });
+          toast.success("招待が成立しました。200コインとプレミアム3日間を受け取りました。");
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : "招待コードを適用できませんでした。");
+        } finally {
+          window.localStorage.removeItem("studyverse-pending-invite-code");
+        }
+      }
       window.localStorage.removeItem("studyverse-pending-school-id");
       window.localStorage.setItem(
         "studyverse-active-classroom",
