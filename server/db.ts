@@ -4750,10 +4750,28 @@ function makeInviteCode() {
 export async function createInviteCode(userId: number) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const now = new Date();
+  const existing = (await db.select({ code: inviteCodes.code, expiresAt: inviteCodes.expiresAt, maxUses: inviteCodes.maxUses })
+    .from(inviteCodes)
+    .where(and(eq(inviteCodes.inviterUserId, userId), gt(inviteCodes.expiresAt, now), lt(inviteCodes.useCount, inviteCodes.maxUses)))
+    .orderBy(desc(inviteCodes.createdAt))
+    .limit(1))[0];
+  if (existing) return existing;
   const code = makeInviteCode();
   const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
   await db.insert(inviteCodes).values({ code, inviterUserId: userId, expiresAt, maxUses: 3, useCount: 0 });
   return { code, expiresAt, maxUses: 3 };
+}
+
+export async function getCurrentInviteCode(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const now = new Date();
+  return (await db.select({ code: inviteCodes.code, expiresAt: inviteCodes.expiresAt, maxUses: inviteCodes.maxUses })
+    .from(inviteCodes)
+    .where(and(eq(inviteCodes.inviterUserId, userId), gt(inviteCodes.expiresAt, now), lt(inviteCodes.useCount, inviteCodes.maxUses)))
+    .orderBy(desc(inviteCodes.createdAt))
+    .limit(1))[0] ?? null;
 }
 
 export async function redeemInviteCode(inviteeUserId: number, rawCode: string) {

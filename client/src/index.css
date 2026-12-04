@@ -6143,6 +6143,25 @@ input:focus-visible {
   align-items: center;
   gap: 8px;
 }
+.gift-invite-button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  color: #5b3a00;
+  background: #facc15;
+  clip-path: polygon(25% 4%, 75% 4%, 96% 25%, 96% 75%, 75% 96%, 25% 96%, 4% 75%, 4% 25%);
+  filter: drop-shadow(0 5px 12px rgba(250, 204, 21, 0.24));
+  transition: transform 160ms ease-out, filter 160ms ease-out;
+}
+.gift-invite-button:hover {
+  filter: drop-shadow(0 7px 16px rgba(250, 204, 21, 0.4));
+  transform: translateY(-1px);
+}
+.gift-invite-button:active {
+  transform: scale(0.97);
+}
 .header-clock-button {
   display: inline-flex;
   align-items: baseline;

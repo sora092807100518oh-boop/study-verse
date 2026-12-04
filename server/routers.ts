@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   acceptMarketTerm,
   createInviteCode,
+  getCurrentInviteCode,
   getInviteSiteUrl,
   redeemInviteCode,
   setInviteSiteUrl,
@@ -1401,6 +1402,13 @@ export const appRouter = router({
     }),
     invite: router({
       siteUrl: publicProcedure.query(() => getInviteSiteUrl()),
+      current: protectedProcedure.query(async ({ ctx }) => {
+        try {
+          return await getCurrentInviteCode(ctx.user.id);
+        } catch (error) {
+          return toUserMessage(error);
+        }
+      }),
       create: protectedProcedure.mutation(async ({ ctx }) => {
         try {
           return await createInviteCode(ctx.user.id);

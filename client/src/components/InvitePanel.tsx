@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { Check, Clipboard, Coins, Crown, Link2, Share2, Sparkles, X } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Check, Clipboard, Coins, Crown, Link2, Share2, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 
@@ -17,11 +17,15 @@ function formatExpiry(value: Date | string) {
 
 export function InvitePanel() {
   const siteUrl = trpc.market.invite.siteUrl.useQuery(undefined, { retry: false, staleTime: 60_000 });
+  const current = trpc.market.invite.current.useQuery(undefined, { retry: false, staleTime: 60_000 });
   const create = trpc.market.invite.create.useMutation();
   const redeem = trpc.market.invite.redeem.useMutation();
   const [issued, setIssued] = useState<{ code: string; expiresAt: Date | string; maxUses: number } | null>(null);
   const [inviteCode, setInviteCode] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
+  useEffect(() => {
+    if (current.data !== undefined) setIssued(current.data ?? null);
+  }, [current.data]);
   const url = useMemo(() => siteUrl.data || (typeof window !== "undefined" ? window.location.origin : ""), [siteUrl.data]);
   const message = issued
     ? `【StudyVerse】への招待が届いています。\n新規登録時に以下のコードを入力すると、招待した方・された方の両方に【${BENEFIT}】が付与されます。\n■ 招待コード：【${issued.code}】\n■ 有効期限：【${formatExpiry(issued.expiresAt)}】まで（1回限り）\n▼ サイトはこちら\n${url}`
@@ -74,5 +78,25 @@ export function InvitePanel() {
       </div>
       <div className="mt-3 flex items-center gap-2 text-[10px] text-slate-500"><Coins className="h-3.5 w-3.5 text-amber-200" />デッキ枠は増えません。招待特典は1コードにつき最大3回です。</div>
     </section>
+  );
+}
+
+export function InvitePage({ onBack }: { onBack: () => void }) {
+  return (
+    <div className="space-y-4 px-4 pb-28 pt-5">
+      <section className="glass-card rounded-[24px] p-4">
+        <div className="flex items-start gap-3">
+          <button type="button" onClick={onBack} aria-label="招待ページを閉じる" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-200">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <div>
+            <p className="eyebrow">invite friends</p>
+            <h1 className="mt-1 text-xl font-extrabold">友達招待</h1>
+            <p className="mt-1 text-xs leading-5 text-slate-400">招待コードを発行して、友達と一緒にStudyVerseを始めよう。</p>
+          </div>
+        </div>
+      </section>
+      <InvitePanel />
+    </div>
   );
 }

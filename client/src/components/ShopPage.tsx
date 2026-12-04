@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Coins, Crown, Layers3, Loader2, Save, ShoppingBag, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
-import { InvitePanel } from "@/components/InvitePanel";
 
 type ShopPageProps = { onBack?: () => void };
 type ShopTab = "other" | "coins";
@@ -69,7 +68,7 @@ export function ShopPage({ onBack }: ShopPageProps) {
   return <div className="space-y-4 px-4 pb-28 pt-5">
     <section className="glass-card market-header rounded-[24px] p-4"><div className="flex items-center justify-between gap-3"><div><p className="eyebrow">study store</p><h1 className="mt-1 text-xl font-extrabold tracking-[-.04em]">ショップ</h1><p className="mt-1 text-[11px] text-slate-400">プレミアムと学習に役立つ商品</p></div><span aria-label={`所持マーケットコイン ${wallet.data?.balance ?? 0}`} className="inline-flex shrink-0 items-center gap-1 rounded-2xl bg-amber-300/15 px-3 py-2 text-xs font-extrabold text-amber-200"><Coins className="h-4 w-4" />{wallet.data?.balance ?? 0}</span></div></section>
     <AccessSummary access={access.data} />
-    <InvitePanel />
+
     {access.data?.premium && access.data?.premiumUntil && <section className="rounded-2xl border border-rose-200/20 bg-rose-50 p-3 text-slate-800"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-extrabold">プレミアムの解約</p><p className="mt-1 text-[11px] leading-5 text-slate-600">解約すると、確認後すぐにプレミアム機能とAI読み取りが停止します。追加デッキ枠は永続購入分として残ります。</p></div><button type="button" disabled={cancelPremium.isPending} onClick={() => setConfirmCancellation(true)} className="rounded-xl border border-rose-300 px-3 py-2 text-xs font-extrabold text-rose-700 disabled:opacity-50">解約する</button></div></section>}
     <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-slate-950/20 p-1"><button type="button" onClick={() => setTab("other")} className={`rounded-xl py-2.5 text-xs font-extrabold ${tab === "other" ? "bg-cyan-300 text-slate-950" : "text-slate-400"}`}><Sparkles className="mr-1 inline h-3.5 w-3.5" />その他</button><button type="button" onClick={() => setTab("coins")} className={`rounded-xl py-2.5 text-xs font-extrabold ${tab === "coins" ? "bg-amber-200 text-slate-950" : "text-slate-400"}`}><Coins className="mr-1 inline h-3.5 w-3.5" />コイン</button></div>
     {tab === "coins" ? <section className="rounded-2xl border border-amber-200/15 bg-amber-300/[.06] p-6 text-center"><Coins className="mx-auto h-8 w-8 text-amber-200" /><h2 className="mt-3 text-base font-extrabold">コイン購入</h2><p className="mt-2 text-xs leading-5 text-slate-400">コイン購入ページを準備中です。購入方法は今後追加します。</p></section> : products.isLoading ? <div className="grid min-h-40 place-items-center rounded-2xl border border-white/10 bg-slate-950/20 text-sm text-slate-400"><Loader2 className="h-5 w-5 animate-spin" /></div> : products.isError ? <div className="rounded-2xl border border-rose-200/20 bg-rose-400/10 p-4 text-sm text-rose-100">商品を読み込めませんでした。</div> : <>

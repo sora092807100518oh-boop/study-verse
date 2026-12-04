@@ -18,6 +18,7 @@ import {
   Crown,
   Dices,
   Flame,
+  Gift,
   GraduationCap,
   Heart,
   ImagePlus,
@@ -113,6 +114,7 @@ import { LearningCalendar } from "@/components/LearningCalendar";
 import { DemoMode } from "@/components/DemoMode";
 import { MarketModerationPanel, MarketPage } from "@/components/MarketPage";
 import { ShopAdminPanel, ShopPage } from "@/components/ShopPage";
+import { InvitePage } from "@/components/InvitePanel";
 import {
   OAUTH_ENTRY_INTENT_KEY,
   readOAuthEntryIntent,
@@ -137,6 +139,7 @@ type NavKey =
   | "cards"
   | "market"
   | "shop"
+  | "invite"
   | "admin"
   | "aiSelect"
   | "online";
@@ -1978,6 +1981,7 @@ export function Header({
   onSettings,
   onNavigate,
   onOpenShop,
+  onOpenInvite,
   premiumNoticeDays = null,
   premiumUntil = null,
   timerStripVisible = false,
@@ -2002,6 +2006,7 @@ export function Header({
   onSettings?: () => void;
   onNavigate?: (page: "books" | "cards") => void;
   onOpenShop?: () => void;
+  onOpenInvite?: () => void;
   premiumNoticeDays?: number | null;
   premiumUntil?: Date | string | null;
   timerStripVisible?: boolean;
@@ -2183,6 +2188,15 @@ export function Header({
             </div>
           </div>
           <div className="header-actions">
+            <button
+              type="button"
+              className="gift-invite-button"
+              onClick={onOpenInvite}
+              aria-label="友達招待を開く"
+              title="友達招待"
+            >
+              <Gift className="h-5 w-5" />
+            </button>
             <button
               type="button"
               className="header-clock-button"
@@ -8678,6 +8692,7 @@ export default function Home() {
     cards: "単語カード",
     market: "マーケット",
     shop: "ショップ",
+    invite: "友達招待",
     admin: activeTeacher ? "先生管理画面" : "管理画面",
     aiSelect: "AIトレーニング",
     online: "オンライン状況",
@@ -8788,6 +8803,7 @@ export default function Home() {
           onSettings={() => setSettingsOpen(true)}
           onNavigate={next => move(next)}
           onOpenShop={() => move("shop")}
+          onOpenInvite={() => move("invite")}
           premiumNoticeDays={accountFeatures.data?.premiumExpiryNoticeDays ?? null}
           premiumUntil={accountFeatures.data?.premiumUntil ?? null}
         />
@@ -8863,6 +8879,7 @@ export default function Home() {
             )}{" "}
             {page === "market" && <MarketPage />}{" "}
             {page === "shop" && <ShopPage />}{" "}
+            {page === "invite" && <InvitePage onBack={() => move("home")} />}{" "}
             {page === "aiSelect" && (
               <AiSelectWorkspace
                 onBack={() => move("home")}
