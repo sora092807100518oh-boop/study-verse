@@ -7713,6 +7713,9 @@ function SmartNotificationControls() {
       <p className="mt-2 text-[10px] text-muted-foreground">
         開始と終了が同じ場合は終日。終了が開始より前の場合は日をまたいで通知します。
       </p>
+      <p className="mt-2 rounded-lg bg-muted/50 px-2.5 py-2 text-[10px] leading-4 text-muted-foreground">
+        iPhoneはiOS 16.4以降で、ホーム画面に追加したStudyVerseから通知を許可してください。Androidは対応ブラウザで通知を許可すると利用できます。
+      </p>
       <button
         type="button"
         role="switch"
@@ -8951,7 +8954,7 @@ export default function Home() {
                   <button
                     key={item.key}
                     onClick={() => move(item.key)}
-                    className={`relative flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[10px] font-semibold transition ${active ? "floating-nav-active" : "text-slate-500 hover:text-slate-300"}`}
+                    className={`relative flex flex-col items-center justify-center gap-1 rounded-2xl py-2 text-[10px] font-semibold transition ${item.key === "cards" ? "floating-nav-cards" : ""} ${active ? "floating-nav-active" : "text-slate-500 hover:text-slate-300"}`}
                     aria-label={item.label}
                     title={item.label}
                   >

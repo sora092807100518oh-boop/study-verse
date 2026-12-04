@@ -1,0 +1,1 @@
+ALTER TABLE `smartNotificationSettings` ADD `nextNotifyAt` timestamp;

@@ -5956,6 +5956,33 @@ input:focus-visible {
   color: #3f5192;
   box-shadow: 0 5px 14px rgba(85, 109, 171, 0.16);
 }
+.floating-bottom-nav-inner > button.floating-nav-cards {
+  position: relative;
+  z-index: 2;
+  width: 68px;
+  height: 68px;
+  justify-self: center;
+  align-self: start;
+  margin-top: -19px;
+  padding: 0;
+  border: 5px solid var(--surface-nav);
+  border-radius: 999px;
+  background: linear-gradient(145deg, #6d5dfc, #a855f7 58%, #ec4899);
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(104, 73, 203, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.3) inset;
+  transform: translateY(-1px);
+}
+.floating-bottom-nav-inner > button.floating-nav-cards:hover {
+  transform: translateY(-3px) scale(1.03);
+}
+.floating-bottom-nav-inner > button.floating-nav-cards.floating-nav-active {
+  background: linear-gradient(145deg, #5b4cf0, #9333ea 58%, #db2777);
+  color: #fff;
+  box-shadow: 0 12px 26px rgba(104, 73, 203, 0.48), 0 0 0 4px rgba(168, 85, 247, 0.2);
+}
+.floating-bottom-nav-inner > button.floating-nav-cards .floating-nav-dot {
+  display: none;
+}
 .floating-nav-dot {
   position: absolute;
   top: 4px;
@@ -6015,6 +6042,12 @@ input:focus-visible {
   }
   .floating-bottom-nav-inner > button {
     padding-block: 8px;
+  }
+  .floating-bottom-nav-inner > button.floating-nav-cards {
+    width: 64px;
+    height: 64px;
+    margin-top: -16px;
+    border-width: 4px;
   }
   .floating-bottom-nav-inner > button:not(.floating-nav-active) span {
     display: none;

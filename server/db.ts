@@ -4549,6 +4549,11 @@ export async function saveSmartNotificationSettings(
   const endTime = input.endTime ?? existing?.endTime ?? "21:00";
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const nextNotifyAt = input.enabled
+    ? existing?.enabled && existing.nextNotifyAt
+      ? existing.nextNotifyAt
+      : new Date(Date.now() + 60 * 60 * 1000)
+    : null;
   const values = {
     userId,
     wordbookId: input.wordbookId,
@@ -4556,6 +4561,7 @@ export async function saveSmartNotificationSettings(
     startTime,
     endTime,
     enabled: input.enabled,
+    nextNotifyAt,
   } as const;
   await db
     .insert(smartNotificationSettings)
@@ -4567,6 +4573,7 @@ export async function saveSmartNotificationSettings(
         startTime,
         endTime,
         enabled: input.enabled,
+        nextNotifyAt,
         updatedAt: new Date(),
       },
     });
@@ -4709,6 +4716,89 @@ export async function sendSmartNotificationNow(userId: number) {
   const settings = await getSmartNotificationSettings(userId);
   if (!settings) return { sent: 0, skipped: "not_found" } as const;
   return sendSmartNotificationForSettings(settings, { ignoreTimeWindow: true });
+}
+
+function tokyoParts(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: NOTIFICATION_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const value = (type: string) =>
+    parts.find(part => part.type === type)?.value ?? "0";
+  return {
+    dateKey: `${value("year")}-${value("month")}-${value("day")}`,
+    hour: Number(value("hour")) % 24,
+    minute: Number(value("minute")),
+  };
+}
+
+function tokyoDateTimeToUtc(dateKey: string, time: string) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const [hour, minute] = time.split(":").map(Number);
+  // Asia/Tokyo is fixed at UTC+09:00, so this is safe year-round.
+  return new Date(Date.UTC(year, month - 1, day, hour - 9, minute));
+}
+
+function nextSmartNotificationWindowStart(now: Date, startTime: string) {
+  const current = tokyoParts(now);
+  const today = tokyoDateTimeToUtc(current.dateKey, startTime);
+  return today.getTime() > now.getTime()
+    ? today
+    : new Date(today.getTime() + 24 * 60 * 60 * 1000);
+}
+
+/** Process all due users in one short-lived Vercel/cron request. */
+export async function processSmartNotificationsCron(now = new Date()) {
+  const db = await getDb();
+  if (!db)
+    return { processed: 0, sent: 0, skipped: 0, error: "database" } as const;
+  const due = await db
+    .select()
+    .from(smartNotificationSettings)
+    .where(
+      and(
+        eq(smartNotificationSettings.enabled, true),
+        isNotNull(smartNotificationSettings.nextNotifyAt),
+        lte(smartNotificationSettings.nextNotifyAt, now)
+      )
+    );
+  let sent = 0;
+  let skipped = 0;
+  for (const settings of due) {
+    const withinWindow = isWithinSmartNotificationWindow(
+      now,
+      settings.startTime,
+      settings.endTime
+    );
+    const nextNotifyAt = withinWindow
+      ? new Date(now.getTime() + 60 * 60 * 1000)
+      : nextSmartNotificationWindowStart(now, settings.startTime);
+    // Reserve the slot before sending so overlapping cron invocations do not
+    // deliver the same notification twice.
+    await db
+      .update(smartNotificationSettings)
+      .set({ nextNotifyAt, updatedAt: new Date() })
+      .where(
+        and(
+          eq(smartNotificationSettings.id, settings.id),
+          eq(smartNotificationSettings.enabled, true),
+          lte(smartNotificationSettings.nextNotifyAt, now)
+        )
+      );
+    if (!withinWindow) {
+      skipped += 1;
+      continue;
+    }
+    const result = await sendSmartNotificationForSettings(settings);
+    sent += result.sent;
+    if (!result.sent) skipped += 1;
+  }
+  return { processed: due.length, sent, skipped } as const;
 }
 
 export async function getMarketCoinWallet(userId: number) {

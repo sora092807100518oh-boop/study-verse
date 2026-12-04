@@ -6,7 +6,8 @@ import { registerGoogleOAuthRoutes } from "./google-oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
-import { sendSmartNotification } from "../db";
+import { processSmartNotificationsCron, sendSmartNotification } from "../db";
+import { ENV } from "./env";
 import { sdk } from "./sdk";
 import { cleanupOldNews, ensureTodayNews } from "../news-training";
 
@@ -34,6 +35,21 @@ export function createApp(): Express {
       return res.status(500).json({ error: String(error), timestamp: new Date().toISOString() });
     }
   });
+  const runSmartNotificationCron = async (req: express.Request, res: express.Response) => {
+    const configuredSecret = ENV.cronSecret.trim();
+    const authorization = req.header("authorization")?.replace(/^Bearer\s+/i, "");
+    if (!configuredSecret || authorization !== configuredSecret) {
+      return res.status(configuredSecret ? 403 : 401).json({ error: "unauthorized" });
+    }
+    try {
+      return res.json({ ok: true, ...(await processSmartNotificationsCron()) });
+    } catch (error) {
+      console.error("[SmartNotification] external cron failed", error);
+      return res.status(500).json({ error: String(error), timestamp: new Date().toISOString() });
+    }
+  };
+  app.get("/api/cron/send-notifications", runSmartNotificationCron);
+  app.post("/api/cron/send-notifications", runSmartNotificationCron);
   app.post("/api/scheduled/news-training", async (req, res) => {
     try {
       const authorization = req.header("authorization")?.replace(/^Bearer\s+/i, "");

@@ -337,6 +337,7 @@ export const smartNotificationSettings = mysqlTable(
     startTime: varchar("startTime", { length: 5 }).default("08:00").notNull(),
     endTime: varchar("endTime", { length: 5 }).default("21:00").notNull(),
     enabled: boolean("enabled").default(false).notNull(),
+    nextNotifyAt: timestamp("nextNotifyAt"),
     scheduleCronTaskUid: varchar("scheduleCronTaskUid", { length: 65 }),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

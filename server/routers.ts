@@ -635,7 +635,9 @@ export const appRouter = router({
           const saved = await saveSmartNotificationSettings(ctx.user.id, input);
           const sessionToken =
             getRequestCookie(ctx.req.headers.cookie, "app_session_id") ?? "";
-          if (input.enabled) {
+          // Manus環境では従来のHeartbeatを利用し、Vercelでは外部Cronが
+          // 一括処理する。組み込みAPIがない環境でも設定保存は成功させる。
+          if (ENV.forgeApiUrl && ENV.forgeApiKey && input.enabled) {
             if (current?.scheduleCronTaskUid)
               await updateHeartbeatJob(
                 current.scheduleCronTaskUid,
@@ -658,7 +660,11 @@ export const appRouter = router({
               );
               await setSmartNotificationTaskUid(ctx.user.id, job.taskUid);
             }
-          } else if (current?.scheduleCronTaskUid)
+          } else if (
+            ENV.forgeApiUrl &&
+            ENV.forgeApiKey &&
+            current?.scheduleCronTaskUid
+          )
             await updateHeartbeatJob(
               current.scheduleCronTaskUid,
               { enable: false },
