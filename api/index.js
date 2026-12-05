@@ -742,6 +742,8 @@ var ENV = {
   isProduction: process.env.NODE_ENV === "production",
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  blobReadWriteToken: process.env.BLOB_READ_WRITE_TOKEN ?? "",
+  blobStoreId: process.env.BLOB_STORE_ID ?? "",
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
   adminPassword: process.env.ADMIN_PASSWORD ?? "",
   cronSecret: process.env.CRON_SECRET ?? "",
@@ -968,6 +970,10 @@ function buildMissionState(input) {
 }
 
 // server/storage.ts
+var import_blob = require("@vercel/blob");
+function useVercelBlob() {
+  return Boolean(ENV.blobReadWriteToken || ENV.blobStoreId);
+}
 function getForgeConfig() {
   const forgeUrl = ENV.forgeApiUrl;
   const forgeKey = ENV.forgeApiKey;
@@ -988,8 +994,18 @@ function appendHashSuffix(relKey) {
   return `${relKey.slice(0, lastDot)}_${hash}${relKey.slice(lastDot)}`;
 }
 async function storagePut(relKey, data, contentType = "application/octet-stream") {
-  const { forgeUrl, forgeKey } = getForgeConfig();
   const key = appendHashSuffix(normalizeKey(relKey));
+  if (useVercelBlob()) {
+    const body = typeof data === "string" ? data : Buffer.isBuffer(data) ? data : Buffer.from(data);
+    const blob2 = await (0, import_blob.put)(key, body, {
+      access: "public",
+      addRandomSuffix: false,
+      contentType,
+      ...ENV.blobReadWriteToken ? { token: ENV.blobReadWriteToken } : {}
+    });
+    return { key: blob2.pathname, url: blob2.url };
+  }
+  const { forgeUrl, forgeKey } = getForgeConfig();
   const presignUrl = new URL("v1/storage/presign/put", forgeUrl + "/");
   presignUrl.searchParams.set("path", key);
   const presignResp = await fetch(presignUrl, {
