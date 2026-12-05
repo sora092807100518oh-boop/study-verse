@@ -1702,7 +1702,7 @@ export function LoginGate({
       }
     : undefined;
   return (
-    <main className="login-canvas" style={backgroundStyle}>
+    <main className="login-canvas login-light" style={backgroundStyle}>
       <div className="login-orb login-orb-one" />
       <div className="login-orb login-orb-two" />
       <div className="login-layout">

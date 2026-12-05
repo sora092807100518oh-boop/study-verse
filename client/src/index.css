@@ -4441,6 +4441,41 @@ input:focus-visible {
   background: rgba(20, 24, 43, 0.78);
 }
 
+/* The first login screen is intentionally light regardless of the scheduled
+   or manually selected app theme. Keep this scope local to the login gate. */
+.login-light {
+  color-scheme: light;
+  color: #25314a;
+}
+.dark .login-light {
+  background:
+    radial-gradient(circle at 6% 8%, #ece4ff 0, transparent 28rem),
+    radial-gradient(circle at 90% 82%, #d9f5e9 0, transparent 25rem), #fdfbf8;
+  color: #25314a;
+}
+.dark .login-light .login-brand h1 {
+  color: #25314a;
+}
+.dark .login-light .login-form {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.66);
+  box-shadow: 0 20px 60px rgba(69, 74, 105, 0.13);
+}
+.dark .login-light .login-form p,
+.dark .login-light .login-form span {
+  color: inherit;
+}
+.dark .login-light .login-form .text-slate-500 {
+  color: #68738a;
+}
+.dark .login-light .login-form .text-slate-700,
+.dark .login-light .login-form .text-slate-800 {
+  color: #25314a;
+}
+.dark .login-light .login-field input {
+  color: #2b3650;
+}
+
 /* Home learning hierarchy: today's recommendation is the wide primary action. */
 .home-grid-item--feature:has(.feature-ai) {
   grid-column: 1 / -1;

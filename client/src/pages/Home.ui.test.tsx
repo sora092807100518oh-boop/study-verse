@@ -475,6 +475,7 @@ describe("OAuthログイン画面", () => {
   it("必要な入力とログイン操作を一つのフォーム内に表示する", () => {
     render(<LoginGate {...gateProps} />);
     expect(screen.getByTestId("login-form")).toBeTruthy();
+    expect(screen.getByTestId("login-form").closest("main")?.className).toContain("login-light");
     expect(
       screen.getByRole("button", { name: "Googleでログイン" })
     ).toBeTruthy();
