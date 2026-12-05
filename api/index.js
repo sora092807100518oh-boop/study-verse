@@ -798,10 +798,11 @@ function canPublishGlobally(input) {
 // server/site-admin-auth.ts
 var import_node_crypto2 = require("node:crypto");
 function verifySiteAdminPassword(candidate) {
-  const expected = process.env.SITE_ADMIN_PASSWORD;
-  if (!expected || !candidate) return false;
+  const expected = process.env.ADMIN_PASSWORD?.trim() ?? "";
+  const submitted = candidate.trim();
+  if (!expected || !submitted) return false;
   const expectedBuffer = Buffer.from(expected, "utf8");
-  const candidateBuffer = Buffer.from(candidate, "utf8");
+  const candidateBuffer = Buffer.from(submitted, "utf8");
   return expectedBuffer.length === candidateBuffer.length && (0, import_node_crypto2.timingSafeEqual)(expectedBuffer, candidateBuffer);
 }
 function createSiteAdminSessionToken() {
