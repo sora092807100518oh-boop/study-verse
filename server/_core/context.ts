@@ -2,7 +2,6 @@ import type { CreateExpressContextOptions } from "@trpc/server/adapters/express"
 import type { User } from "../../drizzle/schema";
 import { getPinSession, getSiteAdminSession, getTeacherAdminSession, getUserById } from "../db";
 import { getGoogleSession } from "../google-auth";
-import { sdk } from "./sdk";
 import type { ActiveMembership } from "../active-membership";
 
 export type TrpcContext = {
@@ -44,10 +43,6 @@ export async function createContext(
         }
       } catch (error) { console.warn("[PIN Auth] Session lookup failed", String(error)); }
     }
-  }
-
-  if (!user) {
-    try { user = await sdk.authenticateRequest(opts.req); } catch { /* OAuth session is optional on the public login screen. */ }
   }
 
   return {

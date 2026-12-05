@@ -403,7 +403,6 @@ describe("OAuthログイン画面", () => {
     oauthUser: null,
     onEnter: vi.fn().mockResolvedValue(undefined),
     onPersonalEnter: vi.fn().mockResolvedValue(undefined),
-    onOAuthLogin: vi.fn(),
     onGoogleLogin: vi.fn(),
     onAdminEnter: vi.fn(),
     onTeacherEnter: vi.fn(),

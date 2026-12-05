@@ -150,8 +150,6 @@ import { createHeartbeatJob, updateHeartbeatJob } from "./_core/heartbeat";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { sdk } from "./_core/sdk";
-import { COOKIE_NAME, OAUTH_STATE_COOKIE } from "../shared/const";
 import { getSiteAdminSession } from "./db";
 import { revokeGoogleSession } from "./google-auth";
 import {
@@ -935,13 +933,7 @@ export const appRouter = router({
   }),
   auth: router({
     me: publicProcedure.query(async ({ ctx }) => {
-      if (getRequestCookie(ctx.req.headers.cookie, "studyverse_google_session"))
-        return ctx.user;
-      try {
-        return await sdk.authenticateRequest(ctx.req);
-      } catch {
-        return null;
-      }
+      return ctx.user;
     }),
     logout: publicProcedure.mutation(async ({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
@@ -975,8 +967,6 @@ export const appRouter = router({
         ...cookieOptions,
         maxAge: -1,
       });
-      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      ctx.res.clearCookie(OAUTH_STATE_COOKIE, { ...cookieOptions, maxAge: -1 });
       return { success: true } as const;
     }),
     pinLogin: publicProcedure
@@ -1027,12 +1017,7 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ ctx, input }) => {
-        const account = getRequestCookie(
-          ctx.req.headers.cookie,
-          "studyverse_google_session"
-        )
-          ? ctx.user
-          : await sdk.authenticateRequest(ctx.req).catch(() => null);
+        const account = ctx.user;
         if (!account)
           throw new TRPCError({
             code: "UNAUTHORIZED",
@@ -1067,12 +1052,7 @@ export const appRouter = router({
           })
         )
         .query(async ({ ctx, input }) => {
-          const account = getRequestCookie(
-            ctx.req.headers.cookie,
-            "studyverse_google_session"
-          )
-            ? ctx.user
-            : await sdk.authenticateRequest(ctx.req).catch(() => null);
+          const account = ctx.user;
           if (!account) return null;
           try {
             return await getOAuthClassroomApplication(
@@ -1096,12 +1076,7 @@ export const appRouter = router({
           })
         )
         .mutation(async ({ ctx, input }) => {
-          const account = getRequestCookie(
-            ctx.req.headers.cookie,
-            "studyverse_google_session"
-          )
-            ? ctx.user
-            : await sdk.authenticateRequest(ctx.req).catch(() => null);
+          const account = ctx.user;
           if (!account)
             throw new TRPCError({
               code: "UNAUTHORIZED",

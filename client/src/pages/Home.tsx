@@ -119,7 +119,6 @@ import {
   OAUTH_ENTRY_INTENT_KEY,
   readOAuthEntryIntent,
   startGoogleLogin,
-  startLogin,
   type OAuthEntryIntent,
 } from "@/const";
 
@@ -1635,7 +1634,6 @@ export function LoginGate({
   backgroundUrl,
   onEnter,
   onPersonalEnter,
-  onOAuthLogin,
   onGoogleLogin,
   onAdminEnter,
   onTeacherEnter,
@@ -1646,8 +1644,7 @@ export function LoginGate({
   backgroundUrl?: string | null;
   onEnter: (classroom: string) => Promise<void>;
   onPersonalEnter: () => Promise<void>;
-  onOAuthLogin: (intent: OAuthEntryIntent) => void;
-  onGoogleLogin?: (intent: OAuthEntryIntent) => void;
+  onGoogleLogin: (intent: OAuthEntryIntent) => void;
   onAdminEnter: () => void;
   onTeacherEnter: (teacher: {
     id: number;
@@ -1812,7 +1809,7 @@ export function LoginGate({
                   setSubmitting(true);
                   try {
                     if (inviteCode.trim()) window.localStorage.setItem("studyverse-pending-invite-code", inviteCode.trim());
-                    (onGoogleLogin ?? onOAuthLogin)({
+                    onGoogleLogin({
                       schoolId: code ? normalizeClassroomCode(code) : undefined,
                     });
                   } catch (error) {
@@ -1845,43 +1842,6 @@ export function LoginGate({
                   ? "認証画面へ移動しています。少しお待ちください。"
                   : "Googleの認証後、このStudyVerseへ戻ります。"}
               </p>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => {
-                  const code = classroom.trim();
-                  if (code && !isValidClassroomCode(code)) {
-                    toast.error(
-                      "学校IDは英数字とハイフンで3〜32文字にしてください。"
-                    );
-                    return;
-                  }
-                  setSubmitting(true);
-                  try {
-                    if (inviteCode.trim()) window.localStorage.setItem("studyverse-pending-invite-code", inviteCode.trim());
-                    onOAuthLogin({
-                      schoolId: code ? normalizeClassroomCode(code) : undefined,
-                    });
-                  } catch (error) {
-                    setSubmitting(false);
-                    toast.error(
-                      error instanceof Error
-                        ? error.message
-                        : "ログインを開始できませんでした。"
-                    );
-                  }
-                }}
-                className="mt-3 w-full rounded-2xl border border-violet-200 bg-white py-3 text-sm font-bold text-violet-700 disabled:cursor-wait disabled:opacity-60"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
-                    認証画面を開いています…
-                  </>
-                ) : (
-                  <>StudyVerse共通認証を使う</>
-                )}
-              </button>
             </div>
           ) : (
             <>
@@ -8649,17 +8609,6 @@ export default function Home() {
         }}
         oauthUser={oauthUser.data}
         backgroundUrl={loginBackground.data?.imageUrl}
-        onOAuthLogin={intent => {
-          try {
-            startLogin(intent);
-          } catch (error) {
-            toast.error(
-              error instanceof Error
-                ? error.message
-                : "OAuthログインを開始できませんでした。"
-            );
-          }
-        }}
         onGoogleLogin={intent => {
           try {
             startGoogleLogin(intent);

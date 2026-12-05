@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appRouter, getRequestCookie } from "./routers";
 import type { TrpcContext } from "./_core/context";
-import { COOKIE_NAME, GOOGLE_SESSION_COOKIE, OAUTH_STATE_COOKIE } from "@shared/const";
+import { GOOGLE_SESSION_COOKIE } from "@shared/const";
 
 type CookieCall = {
   name: string;
@@ -18,7 +18,7 @@ function createAuthContext(): { ctx: TrpcContext; clearedCookies: CookieCall[] }
     openId: "sample-user",
     email: "sample@example.com",
     name: "Sample User",
-    loginMethod: "manus",
+    loginMethod: "google",
     role: "user",
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -53,8 +53,8 @@ describe("auth.logout", () => {
     const result = await caller.auth.logout();
 
     expect(result).toEqual({ success: true });
-    expect(clearedCookies).toHaveLength(6);
-    expect(clearedCookies.map(cookie => cookie.name)).toEqual(["studyverse_pin", "studyverse_admin", "studyverse_teacher", GOOGLE_SESSION_COOKIE, COOKIE_NAME, OAUTH_STATE_COOKIE]);
+    expect(clearedCookies).toHaveLength(4);
+    expect(clearedCookies.map(cookie => cookie.name)).toEqual(["studyverse_pin", "studyverse_admin", "studyverse_teacher", GOOGLE_SESSION_COOKIE]);
     expect(clearedCookies[0]?.options).toMatchObject({
       maxAge: -1,
       secure: true,
