@@ -6177,16 +6177,36 @@ input:focus-visible {
   gap: 8px;
 }
 .gift-invite-button {
+  position: relative;
   display: grid;
   place-items: center;
   width: 42px;
   height: 42px;
-  border: 2px solid var(--primary);
+  border: 0;
   color: var(--primary);
   background: transparent;
-  clip-path: polygon(25% 4%, 75% 4%, 96% 25%, 96% 75%, 75% 96%, 25% 96%, 4% 75%, 4% 25%);
   filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--primary) 22%, transparent));
   transition: transform 160ms ease-out, filter 160ms ease-out;
+}
+.gift-invite-button::before,
+.gift-invite-button::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  clip-path: polygon(25% 4%, 75% 4%, 96% 25%, 96% 75%, 75% 96%, 25% 96%, 4% 75%, 4% 25%);
+}
+.gift-invite-button::before {
+  inset: 0;
+  background: var(--primary);
+}
+.gift-invite-button::after {
+  inset: 2px;
+  background: var(--surface-header);
+  clip-path: polygon(25% 5%, 75% 5%, 95% 25%, 95% 75%, 75% 95%, 25% 95%, 5% 75%, 5% 25%);
+}
+.gift-invite-button > svg {
+  position: relative;
+  z-index: 1;
 }
 .gift-invite-button:hover {
   background: color-mix(in srgb, var(--primary) 8%, transparent);
