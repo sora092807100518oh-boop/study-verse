@@ -1,11 +1,47 @@
+"use strict";
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc3) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc3 = __getOwnPropDesc(from, key)) || desc3.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// server/vercel-entry.ts
+var vercel_entry_exports = {};
+__export(vercel_entry_exports, {
+  default: () => handler
+});
+module.exports = __toCommonJS(vercel_entry_exports);
+
 // server/_core/app.ts
-import "dotenv/config";
-import express from "express";
-import { createExpressMiddleware } from "@trpc/server/adapters/express";
+var import_config = require("dotenv/config");
+var import_express = __toESM(require("express"), 1);
+var import_express2 = require("@trpc/server/adapters/express");
 
 // server/_core/google-oauth.ts
-import { randomUUID as randomUUID2 } from "node:crypto";
-import { parse as parseCookie } from "cookie";
+var import_node_crypto6 = require("node:crypto");
+var import_cookie = require("cookie");
 
 // shared/const.ts
 var ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1e3;
@@ -24,587 +60,562 @@ var decodeOAuthState = (state) => {
 };
 
 // server/db.ts
-import {
-  and,
-  count,
-  desc,
-  eq,
-  gt,
-  gte,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  lte,
-  ne,
-  or,
-  sql
-} from "drizzle-orm";
-import { randomUUID } from "node:crypto";
-import { drizzle } from "drizzle-orm/mysql2";
-import webpush from "web-push";
+var import_drizzle_orm = require("drizzle-orm");
+var import_node_crypto4 = require("node:crypto");
+var import_mysql2 = require("drizzle-orm/mysql2");
+var import_web_push = __toESM(require("web-push"), 1);
 
 // drizzle/schema.ts
-import {
-  boolean,
-  int,
-  mediumtext,
-  mysqlEnum,
-  mysqlTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  varchar
-} from "drizzle-orm/mysql-core";
-var users = mysqlTable("users", {
-  id: int("id").autoincrement().primaryKey(),
-  openId: varchar("openId", { length: 64 }).notNull().unique(),
-  name: text("name"),
-  email: varchar("email", { length: 320 }),
-  loginMethod: varchar("loginMethod", { length: 64 }),
-  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-  lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
-  marketCoins: int("marketCoins").default(0).notNull()
+var import_mysql_core = require("drizzle-orm/mysql-core");
+var users = (0, import_mysql_core.mysqlTable)("users", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  openId: (0, import_mysql_core.varchar)("openId", { length: 64 }).notNull().unique(),
+  name: (0, import_mysql_core.text)("name"),
+  email: (0, import_mysql_core.varchar)("email", { length: 320 }),
+  loginMethod: (0, import_mysql_core.varchar)("loginMethod", { length: 64 }),
+  role: (0, import_mysql_core.mysqlEnum)("role", ["user", "admin"]).default("user").notNull(),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull(),
+  updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull(),
+  lastSignedIn: (0, import_mysql_core.timestamp)("lastSignedIn").defaultNow().notNull(),
+  marketCoins: (0, import_mysql_core.int)("marketCoins").default(0).notNull()
 });
-var siteSettings = mysqlTable("siteSettings", {
-  key: varchar("key", { length: 120 }).primaryKey(),
-  value: mediumtext("value").notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+var siteSettings = (0, import_mysql_core.mysqlTable)("siteSettings", {
+  key: (0, import_mysql_core.varchar)("key", { length: 120 }).primaryKey(),
+  value: (0, import_mysql_core.mediumtext)("value").notNull(),
+  updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
 });
-var inviteCodes = mysqlTable("inviteCodes", {
-  id: int("id").autoincrement().primaryKey(),
-  code: varchar("code", { length: 32 }).notNull().unique(),
-  inviterUserId: int("inviterUserId").notNull(),
-  expiresAt: timestamp("expiresAt").notNull(),
-  maxUses: int("maxUses").default(3).notNull(),
-  useCount: int("useCount").default(0).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+var inviteCodes = (0, import_mysql_core.mysqlTable)("inviteCodes", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  code: (0, import_mysql_core.varchar)("code", { length: 32 }).notNull().unique(),
+  inviterUserId: (0, import_mysql_core.int)("inviterUserId").notNull(),
+  expiresAt: (0, import_mysql_core.timestamp)("expiresAt").notNull(),
+  maxUses: (0, import_mysql_core.int)("maxUses").default(3).notNull(),
+  useCount: (0, import_mysql_core.int)("useCount").default(0).notNull(),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var inviteRedemptions = mysqlTable("inviteRedemptions", {
-  id: int("id").autoincrement().primaryKey(),
-  inviteCodeId: int("inviteCodeId").notNull(),
-  inviterUserId: int("inviterUserId").notNull(),
-  inviteeUserId: int("inviteeUserId").notNull(),
-  redeemedAt: timestamp("redeemedAt").defaultNow().notNull()
+var inviteRedemptions = (0, import_mysql_core.mysqlTable)("inviteRedemptions", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  inviteCodeId: (0, import_mysql_core.int)("inviteCodeId").notNull(),
+  inviterUserId: (0, import_mysql_core.int)("inviterUserId").notNull(),
+  inviteeUserId: (0, import_mysql_core.int)("inviteeUserId").notNull(),
+  redeemedAt: (0, import_mysql_core.timestamp)("redeemedAt").defaultNow().notNull()
 }, (table) => [
-  uniqueIndex("invite_redemptions_code_invitee_unique").on(table.inviteCodeId, table.inviteeUserId)
+  (0, import_mysql_core.uniqueIndex)("invite_redemptions_code_invitee_unique").on(table.inviteCodeId, table.inviteeUserId)
 ]);
-var premiumEntitlements = mysqlTable("premiumEntitlements", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().unique(),
-  premiumUntil: timestamp("premiumUntil"),
-  cancellationRequestedAt: timestamp("cancellationRequestedAt"),
-  aiScanUntil: timestamp("aiScanUntil"),
-  extraDeckSlots: int("extraDeckSlots").default(0).notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+var premiumEntitlements = (0, import_mysql_core.mysqlTable)("premiumEntitlements", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  userId: (0, import_mysql_core.int)("userId").notNull().unique(),
+  premiumUntil: (0, import_mysql_core.timestamp)("premiumUntil"),
+  cancellationRequestedAt: (0, import_mysql_core.timestamp)("cancellationRequestedAt"),
+  aiScanUntil: (0, import_mysql_core.timestamp)("aiScanUntil"),
+  extraDeckSlots: (0, import_mysql_core.int)("extraDeckSlots").default(0).notNull(),
+  updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
 });
-var todayTopicUsage = mysqlTable("todayTopicUsage", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  monthKey: varchar("monthKey", { length: 7 }).notNull(),
-  dayKey: varchar("dayKey", { length: 10 }).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
-}, (table) => [uniqueIndex("today_topic_usage_user_day_unique").on(table.userId, table.dayKey)]);
-var shopProducts = mysqlTable("shopProducts", {
-  id: int("id").autoincrement().primaryKey(),
-  code: varchar("code", { length: 64 }).notNull().unique(),
-  name: varchar("name", { length: 120 }).notNull(),
-  description: text("description").notNull(),
-  price: int("price").notNull(),
-  salePrice: int("salePrice"),
-  saleLabel: varchar("saleLabel", { length: 80 }),
-  durationDays: int("durationDays"),
-  deckSlots: int("deckSlots").default(0).notNull(),
-  bonusCoins: int("bonusCoins").default(0).notNull(),
-  includesPremium: boolean("includesPremium").default(false).notNull(),
-  includesAiScan: boolean("includesAiScan").default(false).notNull(),
-  active: boolean("active").default(true).notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+var todayTopicUsage = (0, import_mysql_core.mysqlTable)("todayTopicUsage", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  monthKey: (0, import_mysql_core.varchar)("monthKey", { length: 7 }).notNull(),
+  dayKey: (0, import_mysql_core.varchar)("dayKey", { length: 10 }).notNull(),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
+}, (table) => [(0, import_mysql_core.uniqueIndex)("today_topic_usage_user_day_unique").on(table.userId, table.dayKey)]);
+var shopProducts = (0, import_mysql_core.mysqlTable)("shopProducts", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  code: (0, import_mysql_core.varchar)("code", { length: 64 }).notNull().unique(),
+  name: (0, import_mysql_core.varchar)("name", { length: 120 }).notNull(),
+  description: (0, import_mysql_core.text)("description").notNull(),
+  price: (0, import_mysql_core.int)("price").notNull(),
+  salePrice: (0, import_mysql_core.int)("salePrice"),
+  saleLabel: (0, import_mysql_core.varchar)("saleLabel", { length: 80 }),
+  durationDays: (0, import_mysql_core.int)("durationDays"),
+  deckSlots: (0, import_mysql_core.int)("deckSlots").default(0).notNull(),
+  bonusCoins: (0, import_mysql_core.int)("bonusCoins").default(0).notNull(),
+  includesPremium: (0, import_mysql_core.boolean)("includesPremium").default(false).notNull(),
+  includesAiScan: (0, import_mysql_core.boolean)("includesAiScan").default(false).notNull(),
+  active: (0, import_mysql_core.boolean)("active").default(true).notNull(),
+  updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
 });
-var shopPurchases = mysqlTable("shopPurchases", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  productId: int("productId").notNull(),
-  pricePaid: int("pricePaid").notNull(),
-  purchaseKey: varchar("purchaseKey", { length: 180 }),
-  purchasedAt: timestamp("purchasedAt").defaultNow().notNull()
+var shopPurchases = (0, import_mysql_core.mysqlTable)("shopPurchases", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  productId: (0, import_mysql_core.int)("productId").notNull(),
+  pricePaid: (0, import_mysql_core.int)("pricePaid").notNull(),
+  purchaseKey: (0, import_mysql_core.varchar)("purchaseKey", { length: 180 }),
+  purchasedAt: (0, import_mysql_core.timestamp)("purchasedAt").defaultNow().notNull()
 }, (table) => [
-  uniqueIndex("shop_purchases_purchase_key_unique").on(table.purchaseKey)
+  (0, import_mysql_core.uniqueIndex)("shop_purchases_purchase_key_unique").on(table.purchaseKey)
 ]);
-var classrooms = mysqlTable(
+var classrooms = (0, import_mysql_core.mysqlTable)(
   "classrooms",
   {
-    id: int("id").autoincrement().primaryKey(),
-    code: varchar("code", { length: 32 }).notNull().unique(),
-    name: varchar("name", { length: 120 }).notNull(),
-    teacherUserId: int("teacherUserId"),
-    createdAt: timestamp("createdAt").defaultNow().notNull(),
-    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    code: (0, import_mysql_core.varchar)("code", { length: 32 }).notNull().unique(),
+    name: (0, import_mysql_core.varchar)("name", { length: 120 }).notNull(),
+    teacherUserId: (0, import_mysql_core.int)("teacherUserId"),
+    createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull(),
+    updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
   },
   (table) => [
-    uniqueIndex("classrooms_teacher_user_id_unique").on(table.teacherUserId)
+    (0, import_mysql_core.uniqueIndex)("classrooms_teacher_user_id_unique").on(table.teacherUserId)
   ]
 );
-var studentProfiles = mysqlTable(
+var studentProfiles = (0, import_mysql_core.mysqlTable)(
   "studentProfiles",
   {
-    id: int("id").autoincrement().primaryKey(),
-    userId: int("userId").notNull(),
-    classroomId: int("classroomId").notNull(),
-    pinHash: varchar("pinHash", { length: 128 }).notNull(),
-    pinLookupHash: varchar("pinLookupHash", { length: 64 }).notNull(),
-    classroomRole: mysqlEnum("classroomRole", ["student", "teacher", "owner"]).default("student").notNull(),
-    displayName: varchar("displayName", { length: 80 }),
-    avatarUrl: varchar("avatarUrl", { length: 2048 }),
-    revivalTickets: int("revivalTickets").default(5).notNull(),
-    createdAt: timestamp("createdAt").defaultNow().notNull(),
-    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    userId: (0, import_mysql_core.int)("userId").notNull(),
+    classroomId: (0, import_mysql_core.int)("classroomId").notNull(),
+    pinHash: (0, import_mysql_core.varchar)("pinHash", { length: 128 }).notNull(),
+    pinLookupHash: (0, import_mysql_core.varchar)("pinLookupHash", { length: 64 }).notNull(),
+    classroomRole: (0, import_mysql_core.mysqlEnum)("classroomRole", ["student", "teacher", "owner"]).default("student").notNull(),
+    displayName: (0, import_mysql_core.varchar)("displayName", { length: 80 }),
+    avatarUrl: (0, import_mysql_core.varchar)("avatarUrl", { length: 2048 }),
+    revivalTickets: (0, import_mysql_core.int)("revivalTickets").default(5).notNull(),
+    createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull(),
+    updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
   },
   (table) => [
-    uniqueIndex("studentProfiles_classroom_pin_lookup_unique").on(
+    (0, import_mysql_core.uniqueIndex)("studentProfiles_classroom_pin_lookup_unique").on(
       table.classroomId,
       table.pinLookupHash
     )
   ]
 );
-var oauthClassroomApplications = mysqlTable(
+var oauthClassroomApplications = (0, import_mysql_core.mysqlTable)(
   "oauthClassroomApplications",
   {
-    id: int("id").autoincrement().primaryKey(),
-    userId: int("userId").notNull(),
-    classroomId: int("classroomId").notNull(),
-    status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
-    requestedAt: timestamp("requestedAt").defaultNow().notNull(),
-    reviewedAt: timestamp("reviewedAt"),
-    reviewedBy: int("reviewedBy")
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    userId: (0, import_mysql_core.int)("userId").notNull(),
+    classroomId: (0, import_mysql_core.int)("classroomId").notNull(),
+    status: (0, import_mysql_core.mysqlEnum)("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
+    requestedAt: (0, import_mysql_core.timestamp)("requestedAt").defaultNow().notNull(),
+    reviewedAt: (0, import_mysql_core.timestamp)("reviewedAt"),
+    reviewedBy: (0, import_mysql_core.int)("reviewedBy")
   },
   (table) => [
-    uniqueIndex("oauth_classroom_applications_user_classroom_unique").on(
+    (0, import_mysql_core.uniqueIndex)("oauth_classroom_applications_user_classroom_unique").on(
       table.userId,
       table.classroomId
     )
   ]
 );
-var pinSessions = mysqlTable("pinSessions", {
-  id: int("id").autoincrement().primaryKey(),
-  tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
-  profileId: int("profileId").notNull(),
-  userId: int("userId").notNull(),
-  classroomId: int("classroomId").notNull(),
-  expiresAt: timestamp("expiresAt").notNull(),
-  lastSeenAt: timestamp("lastSeenAt").defaultNow().notNull(),
-  revokedAt: timestamp("revokedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+var pinSessions = (0, import_mysql_core.mysqlTable)("pinSessions", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  tokenHash: (0, import_mysql_core.varchar)("tokenHash", { length: 64 }).notNull().unique(),
+  profileId: (0, import_mysql_core.int)("profileId").notNull(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  classroomId: (0, import_mysql_core.int)("classroomId").notNull(),
+  expiresAt: (0, import_mysql_core.timestamp)("expiresAt").notNull(),
+  lastSeenAt: (0, import_mysql_core.timestamp)("lastSeenAt").defaultNow().notNull(),
+  revokedAt: (0, import_mysql_core.timestamp)("revokedAt"),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var siteAdminSessions = mysqlTable("siteAdminSessions", {
-  id: int("id").autoincrement().primaryKey(),
-  tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
-  userId: int("userId").notNull(),
-  expiresAt: timestamp("expiresAt").notNull(),
-  lastSeenAt: timestamp("lastSeenAt").defaultNow().notNull(),
-  revokedAt: timestamp("revokedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+var siteAdminSessions = (0, import_mysql_core.mysqlTable)("siteAdminSessions", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  tokenHash: (0, import_mysql_core.varchar)("tokenHash", { length: 64 }).notNull().unique(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  expiresAt: (0, import_mysql_core.timestamp)("expiresAt").notNull(),
+  lastSeenAt: (0, import_mysql_core.timestamp)("lastSeenAt").defaultNow().notNull(),
+  revokedAt: (0, import_mysql_core.timestamp)("revokedAt"),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var teacherAdminSessions = mysqlTable("teacherAdminSessions", {
-  id: int("id").autoincrement().primaryKey(),
-  tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
-  userId: int("userId").notNull(),
-  classroomId: int("classroomId").notNull(),
-  teacherId: int("teacherId").notNull(),
-  expiresAt: timestamp("expiresAt").notNull(),
-  lastSeenAt: timestamp("lastSeenAt").defaultNow().notNull(),
-  revokedAt: timestamp("revokedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+var teacherAdminSessions = (0, import_mysql_core.mysqlTable)("teacherAdminSessions", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  tokenHash: (0, import_mysql_core.varchar)("tokenHash", { length: 64 }).notNull().unique(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  classroomId: (0, import_mysql_core.int)("classroomId").notNull(),
+  teacherId: (0, import_mysql_core.int)("teacherId").notNull(),
+  expiresAt: (0, import_mysql_core.timestamp)("expiresAt").notNull(),
+  lastSeenAt: (0, import_mysql_core.timestamp)("lastSeenAt").defaultNow().notNull(),
+  revokedAt: (0, import_mysql_core.timestamp)("revokedAt"),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var googleSessions = mysqlTable("googleSessions", {
-  id: int("id").autoincrement().primaryKey(),
-  tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
-  userId: int("userId").notNull(),
-  expiresAt: timestamp("expiresAt").notNull(),
-  revokedAt: timestamp("revokedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+var googleSessions = (0, import_mysql_core.mysqlTable)("googleSessions", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  tokenHash: (0, import_mysql_core.varchar)("tokenHash", { length: 64 }).notNull().unique(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  expiresAt: (0, import_mysql_core.timestamp)("expiresAt").notNull(),
+  revokedAt: (0, import_mysql_core.timestamp)("revokedAt"),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var pinLoginAttempts = mysqlTable("pinLoginAttempts", {
-  id: int("id").autoincrement().primaryKey(),
-  attemptKeyHash: varchar("attemptKeyHash", { length: 64 }).notNull(),
-  succeeded: boolean("succeeded").notNull(),
-  attemptedAt: timestamp("attemptedAt").defaultNow().notNull()
+var pinLoginAttempts = (0, import_mysql_core.mysqlTable)("pinLoginAttempts", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  attemptKeyHash: (0, import_mysql_core.varchar)("attemptKeyHash", { length: 64 }).notNull(),
+  succeeded: (0, import_mysql_core.boolean)("succeeded").notNull(),
+  attemptedAt: (0, import_mysql_core.timestamp)("attemptedAt").defaultNow().notNull()
 });
-var journalEntries = mysqlTable("journalEntries", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  classroomId: int("classroomId").notNull(),
-  subject: mysqlEnum("subject", ["english", "kanji"]).notNull(),
-  difficulty: varchar("difficulty", { length: 40 }).notNull(),
-  sourceType: mysqlEnum("sourceType", ["ai", "news"]).notNull(),
-  sourceTitle: varchar("sourceTitle", { length: 500 }),
-  sourceUrl: varchar("sourceUrl", { length: 2048 }),
-  articleTitle: varchar("articleTitle", { length: 240 }).notNull(),
-  articleBody: text("articleBody").notNull(),
-  questionsJson: text("questionsJson").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+var journalEntries = (0, import_mysql_core.mysqlTable)("journalEntries", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  classroomId: (0, import_mysql_core.int)("classroomId").notNull(),
+  subject: (0, import_mysql_core.mysqlEnum)("subject", ["english", "kanji"]).notNull(),
+  difficulty: (0, import_mysql_core.varchar)("difficulty", { length: 40 }).notNull(),
+  sourceType: (0, import_mysql_core.mysqlEnum)("sourceType", ["ai", "news"]).notNull(),
+  sourceTitle: (0, import_mysql_core.varchar)("sourceTitle", { length: 500 }),
+  sourceUrl: (0, import_mysql_core.varchar)("sourceUrl", { length: 2048 }),
+  articleTitle: (0, import_mysql_core.varchar)("articleTitle", { length: 240 }).notNull(),
+  articleBody: (0, import_mysql_core.text)("articleBody").notNull(),
+  questionsJson: (0, import_mysql_core.text)("questionsJson").notNull(),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var newsArticles = mysqlTable(
+var newsArticles = (0, import_mysql_core.mysqlTable)(
   "newsArticles",
   {
-    id: int("id").autoincrement().primaryKey(),
-    publishDay: varchar("publishDay", { length: 10 }).notNull(),
-    sourceName: varchar("sourceName", { length: 80 }).notNull(),
-    sourceUrl: varchar("sourceUrl", { length: 2048 }).notNull(),
-    title: varchar("title", { length: 500 }).notNull(),
-    summary: text("summary").notNull(),
-    topicKey: varchar("topicKey", { length: 240 }).notNull(),
-    createdAt: timestamp("createdAt").defaultNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    publishDay: (0, import_mysql_core.varchar)("publishDay", { length: 10 }).notNull(),
+    sourceName: (0, import_mysql_core.varchar)("sourceName", { length: 80 }).notNull(),
+    sourceUrl: (0, import_mysql_core.varchar)("sourceUrl", { length: 2048 }).notNull(),
+    title: (0, import_mysql_core.varchar)("title", { length: 500 }).notNull(),
+    summary: (0, import_mysql_core.text)("summary").notNull(),
+    topicKey: (0, import_mysql_core.varchar)("topicKey", { length: 240 }).notNull(),
+    createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
   },
-  (table) => [uniqueIndex("newsArticles_source_url_unique").on(table.sourceUrl)]
+  (table) => [(0, import_mysql_core.uniqueIndex)("newsArticles_source_url_unique").on(table.sourceUrl)]
 );
-var newsLessons = mysqlTable(
+var newsLessons = (0, import_mysql_core.mysqlTable)(
   "newsLessons",
   {
-    id: int("id").autoincrement().primaryKey(),
-    articleId: int("articleId").notNull(),
-    level: mysqlEnum("level", ["basic", "standard", "advanced"]).notNull(),
-    body: mediumtext("body").notNull(),
-    translation: mediumtext("translation").notNull(),
-    quizJson: mediumtext("quizJson").notNull(),
-    wordCount: int("wordCount").notNull(),
-    generatedAt: timestamp("generatedAt").defaultNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    articleId: (0, import_mysql_core.int)("articleId").notNull(),
+    level: (0, import_mysql_core.mysqlEnum)("level", ["basic", "standard", "advanced"]).notNull(),
+    body: (0, import_mysql_core.mediumtext)("body").notNull(),
+    translation: (0, import_mysql_core.mediumtext)("translation").notNull(),
+    quizJson: (0, import_mysql_core.mediumtext)("quizJson").notNull(),
+    wordCount: (0, import_mysql_core.int)("wordCount").notNull(),
+    generatedAt: (0, import_mysql_core.timestamp)("generatedAt").defaultNow().notNull()
   },
-  (table) => [uniqueIndex("newsLessons_article_level_unique").on(table.articleId, table.level)]
+  (table) => [(0, import_mysql_core.uniqueIndex)("newsLessons_article_level_unique").on(table.articleId, table.level)]
 );
-var newsRssHistory = mysqlTable("newsRssHistory", {
-  id: int("id").autoincrement().primaryKey(),
-  sourceUrl: varchar("sourceUrl", { length: 2048 }).notNull().unique(),
-  title: varchar("title", { length: 500 }).notNull(),
-  topicKey: varchar("topicKey", { length: 240 }).notNull(),
-  usedAt: timestamp("usedAt").defaultNow().notNull()
+var newsRssHistory = (0, import_mysql_core.mysqlTable)("newsRssHistory", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  sourceUrl: (0, import_mysql_core.varchar)("sourceUrl", { length: 2048 }).notNull().unique(),
+  title: (0, import_mysql_core.varchar)("title", { length: 500 }).notNull(),
+  topicKey: (0, import_mysql_core.varchar)("topicKey", { length: 240 }).notNull(),
+  usedAt: (0, import_mysql_core.timestamp)("usedAt").defaultNow().notNull()
 });
-var newsDictionaryCache = mysqlTable(
+var newsDictionaryCache = (0, import_mysql_core.mysqlTable)(
   "newsDictionaryCache",
   {
-    id: int("id").autoincrement().primaryKey(),
-    lemma: varchar("lemma", { length: 120 }).notNull(),
-    meaning: varchar("meaning", { length: 500 }).notNull(),
-    source: varchar("source", { length: 40 }).notNull().default("free-dictionary"),
-    createdAt: timestamp("createdAt").defaultNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    lemma: (0, import_mysql_core.varchar)("lemma", { length: 120 }).notNull(),
+    meaning: (0, import_mysql_core.varchar)("meaning", { length: 500 }).notNull(),
+    source: (0, import_mysql_core.varchar)("source", { length: 40 }).notNull().default("free-dictionary"),
+    createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
   },
-  (table) => [uniqueIndex("newsDictionaryCache_lemma_unique").on(table.lemma)]
+  (table) => [(0, import_mysql_core.uniqueIndex)("newsDictionaryCache_lemma_unique").on(table.lemma)]
 );
-var newsStudyRecords = mysqlTable("newsStudyRecords", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  articleId: int("articleId").notNull(),
-  level: mysqlEnum("level", ["basic", "standard", "advanced"]).notNull(),
-  elapsedSeconds: int("elapsedSeconds").notNull(),
-  wordCount: int("wordCount").notNull(),
-  wpm: int("wpm").notNull(),
-  correctCount: int("correctCount").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+var newsStudyRecords = (0, import_mysql_core.mysqlTable)("newsStudyRecords", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  articleId: (0, import_mysql_core.int)("articleId").notNull(),
+  level: (0, import_mysql_core.mysqlEnum)("level", ["basic", "standard", "advanced"]).notNull(),
+  elapsedSeconds: (0, import_mysql_core.int)("elapsedSeconds").notNull(),
+  wordCount: (0, import_mysql_core.int)("wordCount").notNull(),
+  wpm: (0, import_mysql_core.int)("wpm").notNull(),
+  correctCount: (0, import_mysql_core.int)("correctCount").notNull(),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var wordbooks = mysqlTable("wordbooks", {
-  id: int("id").autoincrement().primaryKey(),
-  title: varchar("title", { length: 160 }).notNull(),
-  subject: mysqlEnum("subject", ["english", "kanji"]).notNull(),
-  visibility: mysqlEnum("visibility", ["private", "classroom", "global"]).default("private").notNull(),
-  ownerUserId: int("ownerUserId"),
-  classroomId: int("classroomId"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+var wordbooks = (0, import_mysql_core.mysqlTable)("wordbooks", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  title: (0, import_mysql_core.varchar)("title", { length: 160 }).notNull(),
+  subject: (0, import_mysql_core.mysqlEnum)("subject", ["english", "kanji"]).notNull(),
+  visibility: (0, import_mysql_core.mysqlEnum)("visibility", ["private", "classroom", "global"]).default("private").notNull(),
+  ownerUserId: (0, import_mysql_core.int)("ownerUserId"),
+  classroomId: (0, import_mysql_core.int)("classroomId"),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull(),
+  updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
 });
-var vocabularyWords = mysqlTable("vocabularyWords", {
-  id: int("id").autoincrement().primaryKey(),
-  wordbookId: int("wordbookId").notNull(),
-  front: varchar("front", { length: 500 }).notNull(),
-  back: varchar("back", { length: 500 }).notNull(),
-  reading: varchar("reading", { length: 500 }),
-  imageUrl: varchar("imageUrl", { length: 2048 }),
-  exampleSentence: varchar("exampleSentence", { length: 1200 }),
-  exampleTranslation: varchar("exampleTranslation", { length: 1200 }),
-  source: mysqlEnum("source", ["manual", "csv", "admin"]).default("manual").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+var vocabularyWords = (0, import_mysql_core.mysqlTable)("vocabularyWords", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  wordbookId: (0, import_mysql_core.int)("wordbookId").notNull(),
+  front: (0, import_mysql_core.varchar)("front", { length: 500 }).notNull(),
+  back: (0, import_mysql_core.varchar)("back", { length: 500 }).notNull(),
+  reading: (0, import_mysql_core.varchar)("reading", { length: 500 }),
+  imageUrl: (0, import_mysql_core.varchar)("imageUrl", { length: 2048 }),
+  exampleSentence: (0, import_mysql_core.varchar)("exampleSentence", { length: 1200 }),
+  exampleTranslation: (0, import_mysql_core.varchar)("exampleTranslation", { length: 1200 }),
+  source: (0, import_mysql_core.mysqlEnum)("source", ["manual", "csv", "admin"]).default("manual").notNull(),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var vocabularyWordNotes = mysqlTable(
+var vocabularyWordNotes = (0, import_mysql_core.mysqlTable)(
   "vocabularyWordNotes",
   {
-    id: int("id").autoincrement().primaryKey(),
-    userId: int("userId").notNull(),
-    wordId: int("wordId").notNull(),
-    note: varchar("note", { length: 500 }).notNull(),
-    createdAt: timestamp("createdAt").defaultNow().notNull(),
-    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    userId: (0, import_mysql_core.int)("userId").notNull(),
+    wordId: (0, import_mysql_core.int)("wordId").notNull(),
+    note: (0, import_mysql_core.varchar)("note", { length: 500 }).notNull(),
+    createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull(),
+    updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
   },
   (table) => [
-    uniqueIndex("vocabulary_word_notes_user_word_unique").on(
+    (0, import_mysql_core.uniqueIndex)("vocabulary_word_notes_user_word_unique").on(
       table.userId,
       table.wordId
     )
   ]
 );
-var smartNotificationSettings = mysqlTable(
+var smartNotificationSettings = (0, import_mysql_core.mysqlTable)(
   "smartNotificationSettings",
   {
-    id: int("id").autoincrement().primaryKey(),
-    userId: int("userId").notNull().unique(),
-    wordbookId: int("wordbookId").notNull(),
-    direction: mysqlEnum("direction", ["question", "answer"]).default("question").notNull(),
-    startTime: varchar("startTime", { length: 5 }).default("08:00").notNull(),
-    endTime: varchar("endTime", { length: 5 }).default("21:00").notNull(),
-    enabled: boolean("enabled").default(false).notNull(),
-    nextNotifyAt: timestamp("nextNotifyAt"),
-    scheduleCronTaskUid: varchar("scheduleCronTaskUid", { length: 65 }),
-    createdAt: timestamp("createdAt").defaultNow().notNull(),
-    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    userId: (0, import_mysql_core.int)("userId").notNull().unique(),
+    wordbookId: (0, import_mysql_core.int)("wordbookId").notNull(),
+    direction: (0, import_mysql_core.mysqlEnum)("direction", ["question", "answer"]).default("question").notNull(),
+    startTime: (0, import_mysql_core.varchar)("startTime", { length: 5 }).default("08:00").notNull(),
+    endTime: (0, import_mysql_core.varchar)("endTime", { length: 5 }).default("21:00").notNull(),
+    enabled: (0, import_mysql_core.boolean)("enabled").default(false).notNull(),
+    nextNotifyAt: (0, import_mysql_core.timestamp)("nextNotifyAt"),
+    scheduleCronTaskUid: (0, import_mysql_core.varchar)("scheduleCronTaskUid", { length: 65 }),
+    createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull(),
+    updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
   }
 );
-var smartNotificationSubscriptions = mysqlTable(
+var smartNotificationSubscriptions = (0, import_mysql_core.mysqlTable)(
   "smartNotificationSubscriptions",
   {
-    id: int("id").autoincrement().primaryKey(),
-    userId: int("userId").notNull(),
-    endpoint: varchar("endpoint", { length: 2048 }).notNull().unique(),
-    subscriptionJson: text("subscriptionJson").notNull(),
-    createdAt: timestamp("createdAt").defaultNow().notNull(),
-    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    userId: (0, import_mysql_core.int)("userId").notNull(),
+    endpoint: (0, import_mysql_core.varchar)("endpoint", { length: 2048 }).notNull().unique(),
+    subscriptionJson: (0, import_mysql_core.text)("subscriptionJson").notNull(),
+    createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull(),
+    updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
   }
 );
-var studyRecords = mysqlTable("studyRecords", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  classroomId: int("classroomId").notNull(),
-  wordId: int("wordId"),
-  mode: mysqlEnum("mode", [
+var studyRecords = (0, import_mysql_core.mysqlTable)("studyRecords", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  classroomId: (0, import_mysql_core.int)("classroomId").notNull(),
+  wordId: (0, import_mysql_core.int)("wordId"),
+  mode: (0, import_mysql_core.mysqlEnum)("mode", [
     "practice",
     "test",
     "journal",
     "ai_select"
   ]).notNull(),
-  isCorrect: boolean("isCorrect").notNull(),
-  practiceRating: mysqlEnum("practiceRating", [
+  isCorrect: (0, import_mysql_core.boolean)("isCorrect").notNull(),
+  practiceRating: (0, import_mysql_core.mysqlEnum)("practiceRating", [
     "known",
     "review",
     "instant",
     "slow"
   ]).default("known").notNull(),
-  recommendedTestId: int("recommendedTestId"),
-  answeredAt: timestamp("answeredAt").defaultNow().notNull()
+  recommendedTestId: (0, import_mysql_core.int)("recommendedTestId"),
+  answeredAt: (0, import_mysql_core.timestamp)("answeredAt").defaultNow().notNull()
 });
-var focusSessions = mysqlTable(
+var focusSessions = (0, import_mysql_core.mysqlTable)(
   "focusSessions",
   {
-    id: int("id").autoincrement().primaryKey(),
-    userId: int("userId").notNull(),
-    classroomId: int("classroomId").notNull(),
-    clientSessionId: varchar("clientSessionId", { length: 96 }),
-    source: mysqlEnum("source", ["timer", "cards", "ai_select"]).default("timer").notNull(),
-    startedAt: timestamp("startedAt").notNull(),
-    completedAt: timestamp("completedAt").notNull(),
-    focusSeconds: int("focusSeconds").notNull(),
-    createdAt: timestamp("createdAt").defaultNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    userId: (0, import_mysql_core.int)("userId").notNull(),
+    classroomId: (0, import_mysql_core.int)("classroomId").notNull(),
+    clientSessionId: (0, import_mysql_core.varchar)("clientSessionId", { length: 96 }),
+    source: (0, import_mysql_core.mysqlEnum)("source", ["timer", "cards", "ai_select"]).default("timer").notNull(),
+    startedAt: (0, import_mysql_core.timestamp)("startedAt").notNull(),
+    completedAt: (0, import_mysql_core.timestamp)("completedAt").notNull(),
+    focusSeconds: (0, import_mysql_core.int)("focusSeconds").notNull(),
+    createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
   },
   (table) => [
-    uniqueIndex("focus_sessions_client_session_id_unique").on(
+    (0, import_mysql_core.uniqueIndex)("focus_sessions_client_session_id_unique").on(
       table.clientSessionId
     )
   ]
 );
-var studyQuestGroups = mysqlTable("studyQuestGroups", {
-  id: int("id").autoincrement().primaryKey(),
-  periodKey: varchar("periodKey", { length: 16 }).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
-}, (table) => [uniqueIndex("study_quest_groups_period_id_unique").on(table.periodKey, table.id)]);
-var studyQuestParticipants = mysqlTable("studyQuestParticipants", {
-  id: int("id").autoincrement().primaryKey(),
-  groupId: int("groupId").notNull(),
-  periodKey: varchar("periodKey", { length: 16 }).notNull(),
-  userId: int("userId"),
-  slot: int("slot").notNull(),
-  isBot: boolean("isBot").default(false).notNull(),
-  joinedAt: timestamp("joinedAt").defaultNow().notNull()
+var studyQuestGroups = (0, import_mysql_core.mysqlTable)("studyQuestGroups", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  periodKey: (0, import_mysql_core.varchar)("periodKey", { length: 16 }).notNull(),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
+}, (table) => [(0, import_mysql_core.uniqueIndex)("study_quest_groups_period_id_unique").on(table.periodKey, table.id)]);
+var studyQuestParticipants = (0, import_mysql_core.mysqlTable)("studyQuestParticipants", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  groupId: (0, import_mysql_core.int)("groupId").notNull(),
+  periodKey: (0, import_mysql_core.varchar)("periodKey", { length: 16 }).notNull(),
+  userId: (0, import_mysql_core.int)("userId"),
+  slot: (0, import_mysql_core.int)("slot").notNull(),
+  isBot: (0, import_mysql_core.boolean)("isBot").default(false).notNull(),
+  joinedAt: (0, import_mysql_core.timestamp)("joinedAt").defaultNow().notNull()
 }, (table) => [
-  uniqueIndex("study_quest_participants_period_user_unique").on(table.periodKey, table.userId),
-  uniqueIndex("study_quest_participants_group_slot_unique").on(table.groupId, table.slot)
+  (0, import_mysql_core.uniqueIndex)("study_quest_participants_period_user_unique").on(table.periodKey, table.userId),
+  (0, import_mysql_core.uniqueIndex)("study_quest_participants_group_slot_unique").on(table.groupId, table.slot)
 ]);
-var announcements = mysqlTable("announcements", {
-  id: int("id").autoincrement().primaryKey(),
-  classroomId: int("classroomId"),
-  targetUserId: int("targetUserId"),
-  authorUserId: int("authorUserId").notNull(),
-  visibility: mysqlEnum("visibility", ["classroom", "global"]).default("classroom").notNull(),
-  title: varchar("title", { length: 160 }).notNull(),
-  body: text("body").notNull(),
-  grantCoins: int("grantCoins").default(0).notNull(),
-  publishedAt: timestamp("publishedAt").defaultNow().notNull(),
-  scheduledAt: timestamp("scheduledAt"),
-  expiresAt: timestamp("expiresAt")
+var announcements = (0, import_mysql_core.mysqlTable)("announcements", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  classroomId: (0, import_mysql_core.int)("classroomId"),
+  targetUserId: (0, import_mysql_core.int)("targetUserId"),
+  authorUserId: (0, import_mysql_core.int)("authorUserId").notNull(),
+  visibility: (0, import_mysql_core.mysqlEnum)("visibility", ["classroom", "global"]).default("classroom").notNull(),
+  title: (0, import_mysql_core.varchar)("title", { length: 160 }).notNull(),
+  body: (0, import_mysql_core.text)("body").notNull(),
+  grantCoins: (0, import_mysql_core.int)("grantCoins").default(0).notNull(),
+  publishedAt: (0, import_mysql_core.timestamp)("publishedAt").defaultNow().notNull(),
+  scheduledAt: (0, import_mysql_core.timestamp)("scheduledAt"),
+  expiresAt: (0, import_mysql_core.timestamp)("expiresAt")
 });
-var announcementCoinClaims = mysqlTable(
+var announcementCoinClaims = (0, import_mysql_core.mysqlTable)(
   "announcementCoinClaims",
   {
-    id: int("id").autoincrement().primaryKey(),
-    announcementId: int("announcementId").notNull(),
-    userId: int("userId").notNull(),
-    amount: int("amount").notNull(),
-    claimedAt: timestamp("claimedAt").defaultNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    announcementId: (0, import_mysql_core.int)("announcementId").notNull(),
+    userId: (0, import_mysql_core.int)("userId").notNull(),
+    amount: (0, import_mysql_core.int)("amount").notNull(),
+    claimedAt: (0, import_mysql_core.timestamp)("claimedAt").defaultNow().notNull()
   },
   (table) => [
-    uniqueIndex("announcement_coin_claims_announcement_user_unique").on(
+    (0, import_mysql_core.uniqueIndex)("announcement_coin_claims_announcement_user_unique").on(
       table.announcementId,
       table.userId
     )
   ]
 );
-var calendarEvents = mysqlTable("calendarEvents", {
-  id: int("id").autoincrement().primaryKey(),
-  classroomId: int("classroomId"),
-  targetUserId: int("targetUserId"),
-  authorUserId: int("authorUserId").notNull(),
-  visibility: mysqlEnum("visibility", ["personal", "classroom", "global"]).default("classroom").notNull(),
-  title: varchar("title", { length: 160 }).notNull(),
-  startsAt: timestamp("startsAt").notNull(),
-  endsAt: timestamp("endsAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+var calendarEvents = (0, import_mysql_core.mysqlTable)("calendarEvents", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  classroomId: (0, import_mysql_core.int)("classroomId"),
+  targetUserId: (0, import_mysql_core.int)("targetUserId"),
+  authorUserId: (0, import_mysql_core.int)("authorUserId").notNull(),
+  visibility: (0, import_mysql_core.mysqlEnum)("visibility", ["personal", "classroom", "global"]).default("classroom").notNull(),
+  title: (0, import_mysql_core.varchar)("title", { length: 160 }).notNull(),
+  startsAt: (0, import_mysql_core.timestamp)("startsAt").notNull(),
+  endsAt: (0, import_mysql_core.timestamp)("endsAt"),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var recommendedTests = mysqlTable("recommendedTests", {
-  id: int("id").autoincrement().primaryKey(),
-  classroomId: int("classroomId").notNull(),
-  authorUserId: int("authorUserId").notNull(),
-  wordbookId: int("wordbookId").notNull(),
-  rangeStart: int("rangeStart").notNull(),
-  rangeEnd: int("rangeEnd").notNull(),
-  questionCount: int("questionCount").notNull(),
-  deliveryMode: mysqlEnum("deliveryMode", ["normal", "announcement"]).default("normal").notNull(),
-  deliveryType: mysqlEnum("deliveryType", ["test", "wordbook"]).default("test").notNull(),
-  availableFrom: timestamp("availableFrom").defaultNow().notNull(),
-  availableUntil: timestamp("availableUntil"),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+var recommendedTests = (0, import_mysql_core.mysqlTable)("recommendedTests", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  classroomId: (0, import_mysql_core.int)("classroomId").notNull(),
+  authorUserId: (0, import_mysql_core.int)("authorUserId").notNull(),
+  wordbookId: (0, import_mysql_core.int)("wordbookId").notNull(),
+  rangeStart: (0, import_mysql_core.int)("rangeStart").notNull(),
+  rangeEnd: (0, import_mysql_core.int)("rangeEnd").notNull(),
+  questionCount: (0, import_mysql_core.int)("questionCount").notNull(),
+  deliveryMode: (0, import_mysql_core.mysqlEnum)("deliveryMode", ["normal", "announcement"]).default("normal").notNull(),
+  deliveryType: (0, import_mysql_core.mysqlEnum)("deliveryType", ["test", "wordbook"]).default("test").notNull(),
+  availableFrom: (0, import_mysql_core.timestamp)("availableFrom").defaultNow().notNull(),
+  availableUntil: (0, import_mysql_core.timestamp)("availableUntil"),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var recommendedTestClaims = mysqlTable(
+var recommendedTestClaims = (0, import_mysql_core.mysqlTable)(
   "recommendedTestClaims",
   {
-    id: int("id").autoincrement().primaryKey(),
-    recommendedTestId: int("recommendedTestId").notNull(),
-    userId: int("userId").notNull(),
-    receivedWordbookId: int("receivedWordbookId").notNull(),
-    claimedAt: timestamp("claimedAt").defaultNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    recommendedTestId: (0, import_mysql_core.int)("recommendedTestId").notNull(),
+    userId: (0, import_mysql_core.int)("userId").notNull(),
+    receivedWordbookId: (0, import_mysql_core.int)("receivedWordbookId").notNull(),
+    claimedAt: (0, import_mysql_core.timestamp)("claimedAt").defaultNow().notNull()
   },
   (table) => [
-    uniqueIndex("recommended_test_claims_test_user_unique").on(
+    (0, import_mysql_core.uniqueIndex)("recommended_test_claims_test_user_unique").on(
       table.recommendedTestId,
       table.userId
     )
   ]
 );
-var savedStudySets = mysqlTable("savedStudySets", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  wordbookId: int("wordbookId").notNull(),
-  rangeStart: int("rangeStart").notNull(),
-  rangeEnd: int("rangeEnd").notNull(),
-  extraWordIds: text("extraWordIds"),
-  label: varchar("label", { length: 160 }).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+var savedStudySets = (0, import_mysql_core.mysqlTable)("savedStudySets", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  wordbookId: (0, import_mysql_core.int)("wordbookId").notNull(),
+  rangeStart: (0, import_mysql_core.int)("rangeStart").notNull(),
+  rangeEnd: (0, import_mysql_core.int)("rangeEnd").notNull(),
+  extraWordIds: (0, import_mysql_core.text)("extraWordIds"),
+  label: (0, import_mysql_core.varchar)("label", { length: 160 }).notNull(),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull(),
+  updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
 });
-var marketItems = mysqlTable("marketItems", {
-  id: int("id").autoincrement().primaryKey(),
-  ownerUserId: int("ownerUserId").notNull(),
-  wordbookId: int("wordbookId").notNull(),
-  name: varchar("name", { length: 160 }).notNull(),
-  imageUrl: varchar("imageUrl", { length: 2048 }).notNull(),
-  price: int("price").default(0).notNull(),
-  salePrice: int("salePrice"),
-  freeFrom: timestamp("freeFrom"),
-  freeUntil: timestamp("freeUntil"),
-  isOfficial: boolean("isOfficial").default(false).notNull(),
-  status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
-  reviewNote: varchar("reviewNote", { length: 500 }),
-  targetGrade: varchar("targetGrade", { length: 120 }),
-  difficulty: varchar("difficulty", { length: 80 }),
-  catalogWordCount: int("catalogWordCount"),
-  description: varchar("description", { length: 100 }),
-  reviewedAt: timestamp("reviewedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+var marketItems = (0, import_mysql_core.mysqlTable)("marketItems", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  ownerUserId: (0, import_mysql_core.int)("ownerUserId").notNull(),
+  wordbookId: (0, import_mysql_core.int)("wordbookId").notNull(),
+  name: (0, import_mysql_core.varchar)("name", { length: 160 }).notNull(),
+  imageUrl: (0, import_mysql_core.varchar)("imageUrl", { length: 2048 }).notNull(),
+  price: (0, import_mysql_core.int)("price").default(0).notNull(),
+  salePrice: (0, import_mysql_core.int)("salePrice"),
+  freeFrom: (0, import_mysql_core.timestamp)("freeFrom"),
+  freeUntil: (0, import_mysql_core.timestamp)("freeUntil"),
+  isOfficial: (0, import_mysql_core.boolean)("isOfficial").default(false).notNull(),
+  status: (0, import_mysql_core.mysqlEnum)("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
+  reviewNote: (0, import_mysql_core.varchar)("reviewNote", { length: 500 }),
+  targetGrade: (0, import_mysql_core.varchar)("targetGrade", { length: 120 }),
+  difficulty: (0, import_mysql_core.varchar)("difficulty", { length: 80 }),
+  catalogWordCount: (0, import_mysql_core.int)("catalogWordCount"),
+  description: (0, import_mysql_core.varchar)("description", { length: 100 }),
+  reviewedAt: (0, import_mysql_core.timestamp)("reviewedAt"),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull(),
+  updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
 });
-var marketTerms = mysqlTable("marketTerms", {
-  id: int("id").autoincrement().primaryKey(),
-  title: varchar("title", { length: 160 }).notNull(),
-  fileName: varchar("fileName", { length: 255 }).notNull(),
-  fileUrl: varchar("fileUrl", { length: 2048 }).notNull(),
-  storageKey: varchar("storageKey", { length: 512 }).notNull(),
-  mimeType: varchar("mimeType", { length: 120 }).notNull(),
-  uploadedBy: int("uploadedBy").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+var marketTerms = (0, import_mysql_core.mysqlTable)("marketTerms", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  title: (0, import_mysql_core.varchar)("title", { length: 160 }).notNull(),
+  fileName: (0, import_mysql_core.varchar)("fileName", { length: 255 }).notNull(),
+  fileUrl: (0, import_mysql_core.varchar)("fileUrl", { length: 2048 }).notNull(),
+  storageKey: (0, import_mysql_core.varchar)("storageKey", { length: 512 }).notNull(),
+  mimeType: (0, import_mysql_core.varchar)("mimeType", { length: 120 }).notNull(),
+  uploadedBy: (0, import_mysql_core.int)("uploadedBy").notNull(),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var marketTermConsents = mysqlTable(
+var marketTermConsents = (0, import_mysql_core.mysqlTable)(
   "marketTermConsents",
   {
-    id: int("id").autoincrement().primaryKey(),
-    termId: int("termId").notNull(),
-    userId: int("userId").notNull(),
-    acceptedAt: timestamp("acceptedAt").defaultNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    termId: (0, import_mysql_core.int)("termId").notNull(),
+    userId: (0, import_mysql_core.int)("userId").notNull(),
+    acceptedAt: (0, import_mysql_core.timestamp)("acceptedAt").defaultNow().notNull()
   },
   (table) => [
-    uniqueIndex("market_term_consents_term_user_unique").on(
+    (0, import_mysql_core.uniqueIndex)("market_term_consents_term_user_unique").on(
       table.termId,
       table.userId
     )
   ]
 );
-var marketDownloads = mysqlTable(
+var marketDownloads = (0, import_mysql_core.mysqlTable)(
   "marketDownloads",
   {
-    id: int("id").autoincrement().primaryKey(),
-    marketItemId: int("marketItemId").notNull(),
-    userId: int("userId").notNull(),
-    sellerUserId: int("sellerUserId"),
-    pricePaid: int("pricePaid").default(0).notNull(),
-    downloadedWordbookId: int("downloadedWordbookId").notNull(),
-    downloadedAt: timestamp("downloadedAt").defaultNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    marketItemId: (0, import_mysql_core.int)("marketItemId").notNull(),
+    userId: (0, import_mysql_core.int)("userId").notNull(),
+    sellerUserId: (0, import_mysql_core.int)("sellerUserId"),
+    pricePaid: (0, import_mysql_core.int)("pricePaid").default(0).notNull(),
+    downloadedWordbookId: (0, import_mysql_core.int)("downloadedWordbookId").notNull(),
+    downloadedAt: (0, import_mysql_core.timestamp)("downloadedAt").defaultNow().notNull()
   },
   (table) => [
-    uniqueIndex("market_downloads_item_user_unique").on(
+    (0, import_mysql_core.uniqueIndex)("market_downloads_item_user_unique").on(
       table.marketItemId,
       table.userId
     )
   ]
 );
-var marketReports = mysqlTable("marketReports", {
-  id: int("id").autoincrement().primaryKey(),
-  marketItemId: int("marketItemId").notNull(),
-  reporterUserId: int("reporterUserId").notNull(),
-  ownerUserId: int("ownerUserId").notNull(),
-  message: varchar("message", { length: 2e3 }).notNull(),
-  status: mysqlEnum("status", ["open", "resolved"]).default("open").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  resolvedAt: timestamp("resolvedAt")
+var marketReports = (0, import_mysql_core.mysqlTable)("marketReports", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  marketItemId: (0, import_mysql_core.int)("marketItemId").notNull(),
+  reporterUserId: (0, import_mysql_core.int)("reporterUserId").notNull(),
+  ownerUserId: (0, import_mysql_core.int)("ownerUserId").notNull(),
+  message: (0, import_mysql_core.varchar)("message", { length: 2e3 }).notNull(),
+  status: (0, import_mysql_core.mysqlEnum)("status", ["open", "resolved"]).default("open").notNull(),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull(),
+  resolvedAt: (0, import_mysql_core.timestamp)("resolvedAt")
 });
-var marketReviews = mysqlTable(
+var marketReviews = (0, import_mysql_core.mysqlTable)(
   "marketReviews",
   {
-    id: int("id").autoincrement().primaryKey(),
-    marketItemId: int("marketItemId").notNull(),
-    userId: int("userId").notNull(),
-    stars: int("stars").notNull(),
-    createdAt: timestamp("createdAt").defaultNow().notNull(),
-    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    marketItemId: (0, import_mysql_core.int)("marketItemId").notNull(),
+    userId: (0, import_mysql_core.int)("userId").notNull(),
+    stars: (0, import_mysql_core.int)("stars").notNull(),
+    createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull(),
+    updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
   },
   (table) => [
-    uniqueIndex("market_reviews_item_user_unique").on(
+    (0, import_mysql_core.uniqueIndex)("market_reviews_item_user_unique").on(
       table.marketItemId,
       table.userId
     )
   ]
 );
-var marketCoinTransactions = mysqlTable("marketCoinTransactions", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  counterpartyUserId: int("counterpartyUserId"),
-  marketItemId: int("marketItemId"),
-  amount: int("amount").notNull(),
-  type: mysqlEnum("type", [
+var marketCoinTransactions = (0, import_mysql_core.mysqlTable)("marketCoinTransactions", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  counterpartyUserId: (0, import_mysql_core.int)("counterpartyUserId"),
+  marketItemId: (0, import_mysql_core.int)("marketItemId"),
+  amount: (0, import_mysql_core.int)("amount").notNull(),
+  type: (0, import_mysql_core.mysqlEnum)("type", [
     "welcome",
     "market_purchase",
     "market_sale",
@@ -613,109 +624,109 @@ var marketCoinTransactions = mysqlTable("marketCoinTransactions", {
     "admin_grant",
     "announcement_grant"
   ]).notNull(),
-  referenceKey: varchar("referenceKey", { length: 160 }).notNull().unique(),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+  referenceKey: (0, import_mysql_core.varchar)("referenceKey", { length: 160 }).notNull().unique(),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var marketCoinTransfers = mysqlTable("marketCoinTransfers", {
-  id: int("id").autoincrement().primaryKey(),
-  token: varchar("token", { length: 80 }).notNull().unique(),
-  senderUserId: int("senderUserId").notNull(),
-  recipientUserId: int("recipientUserId"),
-  status: mysqlEnum("status", [
+var marketCoinTransfers = (0, import_mysql_core.mysqlTable)("marketCoinTransfers", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  token: (0, import_mysql_core.varchar)("token", { length: 80 }).notNull().unique(),
+  senderUserId: (0, import_mysql_core.int)("senderUserId").notNull(),
+  recipientUserId: (0, import_mysql_core.int)("recipientUserId"),
+  status: (0, import_mysql_core.mysqlEnum)("status", [
     "pending",
     "recipient_confirmed",
     "completed",
     "cancelled",
     "expired"
   ]).default("pending").notNull(),
-  expiresAt: timestamp("expiresAt").notNull(),
-  completedAt: timestamp("completedAt"),
+  expiresAt: (0, import_mysql_core.timestamp)("expiresAt").notNull(),
+  completedAt: (0, import_mysql_core.timestamp)("completedAt"),
   // The stage unlocked by the learner; null keeps legacy profiles compatible.
-  evolutionStage: int("evolutionStage"),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+  evolutionStage: (0, import_mysql_core.int)("evolutionStage"),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var revivalDays = mysqlTable(
+var revivalDays = (0, import_mysql_core.mysqlTable)(
   "revivalDays",
   {
-    id: int("id").autoincrement().primaryKey(),
-    userId: int("userId").notNull(),
-    dateKey: varchar("dateKey", { length: 10 }).notNull(),
-    usedAt: timestamp("usedAt").defaultNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    userId: (0, import_mysql_core.int)("userId").notNull(),
+    dateKey: (0, import_mysql_core.varchar)("dateKey", { length: 10 }).notNull(),
+    usedAt: (0, import_mysql_core.timestamp)("usedAt").defaultNow().notNull()
   },
   (table) => [
-    uniqueIndex("revival_days_user_date_unique").on(
+    (0, import_mysql_core.uniqueIndex)("revival_days_user_date_unique").on(
       table.userId,
       table.dateKey
     )
   ]
 );
-var activityLogs = mysqlTable("activityLogs", {
-  id: int("id").autoincrement().primaryKey(),
-  actorUserId: int("actorUserId").notNull(),
-  classroomId: int("classroomId"),
-  category: mysqlEnum("category", [
+var activityLogs = (0, import_mysql_core.mysqlTable)("activityLogs", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  actorUserId: (0, import_mysql_core.int)("actorUserId").notNull(),
+  classroomId: (0, import_mysql_core.int)("classroomId"),
+  category: (0, import_mysql_core.mysqlEnum)("category", [
     "classroom",
     "member",
     "learning",
     "journal"
   ]).notNull(),
-  action: varchar("action", { length: 80 }).notNull(),
-  details: text("details"),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+  action: (0, import_mysql_core.varchar)("action", { length: 80 }).notNull(),
+  details: (0, import_mysql_core.text)("details"),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var monsterImageSettings = mysqlTable(
+var monsterImageSettings = (0, import_mysql_core.mysqlTable)(
   "monsterImageSettings",
   {
-    id: int("id").autoincrement().primaryKey(),
-    slotKey: varchar("slotKey", { length: 32 }).notNull(),
-    imageType: mysqlEnum("imageType", ["egg", "evolution"]).notNull(),
-    eggNumber: int("eggNumber"),
-    evolutionStage: int("evolutionStage"),
-    imageUrl: varchar("imageUrl", { length: 2048 }).notNull(),
-    updatedByUserId: int("updatedByUserId").notNull(),
-    updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    slotKey: (0, import_mysql_core.varchar)("slotKey", { length: 32 }).notNull(),
+    imageType: (0, import_mysql_core.mysqlEnum)("imageType", ["egg", "evolution"]).notNull(),
+    eggNumber: (0, import_mysql_core.int)("eggNumber"),
+    evolutionStage: (0, import_mysql_core.int)("evolutionStage"),
+    imageUrl: (0, import_mysql_core.varchar)("imageUrl", { length: 2048 }).notNull(),
+    updatedByUserId: (0, import_mysql_core.int)("updatedByUserId").notNull(),
+    updatedAt: (0, import_mysql_core.timestamp)("updatedAt").defaultNow().onUpdateNow().notNull()
   },
   (table) => [
-    uniqueIndex("monster_image_settings_slot_key_unique").on(table.slotKey)
+    (0, import_mysql_core.uniqueIndex)("monster_image_settings_slot_key_unique").on(table.slotKey)
   ]
 );
-var monsterProfiles = mysqlTable("monsterProfiles", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  eggNumber: mysqlEnum("eggNumber", ["1", "2", "3"]).notNull(),
-  active: boolean("active").default(true).notNull(),
-  startedAt: timestamp("startedAt").defaultNow().notNull(),
-  completedAt: timestamp("completedAt"),
-  evolutionStage: int("evolutionStage"),
-  createdAt: timestamp("createdAt").defaultNow().notNull()
+var monsterProfiles = (0, import_mysql_core.mysqlTable)("monsterProfiles", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  eggNumber: (0, import_mysql_core.mysqlEnum)("eggNumber", ["1", "2", "3"]).notNull(),
+  active: (0, import_mysql_core.boolean)("active").default(true).notNull(),
+  startedAt: (0, import_mysql_core.timestamp)("startedAt").defaultNow().notNull(),
+  completedAt: (0, import_mysql_core.timestamp)("completedAt"),
+  evolutionStage: (0, import_mysql_core.int)("evolutionStage"),
+  createdAt: (0, import_mysql_core.timestamp)("createdAt").defaultNow().notNull()
 });
-var monsterEggs = mysqlTable("monsterEggs", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  eggNumber: mysqlEnum("eggNumber", ["1", "2", "3"]).notNull(),
-  source: mysqlEnum("source", [
+var monsterEggs = (0, import_mysql_core.mysqlTable)("monsterEggs", {
+  id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+  userId: (0, import_mysql_core.int)("userId").notNull(),
+  eggNumber: (0, import_mysql_core.mysqlEnum)("eggNumber", ["1", "2", "3"]).notNull(),
+  source: (0, import_mysql_core.mysqlEnum)("source", [
     "starter",
     "focus_260",
     "focus_520",
     "completion"
   ]).notNull(),
-  acquiredAt: timestamp("acquiredAt").defaultNow().notNull(),
-  consumedAt: timestamp("consumedAt"),
-  monsterProfileId: int("monsterProfileId")
+  acquiredAt: (0, import_mysql_core.timestamp)("acquiredAt").defaultNow().notNull(),
+  consumedAt: (0, import_mysql_core.timestamp)("consumedAt"),
+  monsterProfileId: (0, import_mysql_core.int)("monsterProfileId")
 });
-var monsterMissionClaims = mysqlTable(
+var monsterMissionClaims = (0, import_mysql_core.mysqlTable)(
   "monsterMissionClaims",
   {
-    id: int("id").autoincrement().primaryKey(),
-    userId: int("userId").notNull(),
-    missionKey: varchar("missionKey", { length: 96 }).notNull(),
-    periodKey: varchar("periodKey", { length: 16 }).notNull(),
-    points: int("points").notNull(),
-    coins: int("coins").default(0).notNull(),
-    claimedAt: timestamp("claimedAt").defaultNow().notNull()
+    id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
+    userId: (0, import_mysql_core.int)("userId").notNull(),
+    missionKey: (0, import_mysql_core.varchar)("missionKey", { length: 96 }).notNull(),
+    periodKey: (0, import_mysql_core.varchar)("periodKey", { length: 16 }).notNull(),
+    points: (0, import_mysql_core.int)("points").notNull(),
+    coins: (0, import_mysql_core.int)("coins").default(0).notNull(),
+    claimedAt: (0, import_mysql_core.timestamp)("claimedAt").defaultNow().notNull()
   },
   (table) => [
-    uniqueIndex("monster_mission_claims_user_mission_period_unique").on(
+    (0, import_mysql_core.uniqueIndex)("monster_mission_claims_user_mission_period_unique").on(
       table.userId,
       table.missionKey,
       table.periodKey
@@ -743,15 +754,15 @@ var ENV = {
 };
 
 // server/pin-auth.ts
-import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
-var scrypt = promisify(scryptCallback);
+var import_node_crypto = require("node:crypto");
+var import_node_util = require("node:util");
+var scrypt = (0, import_node_util.promisify)(import_node_crypto.scrypt);
 var KEY_LENGTH = 32;
 function digest(value) {
-  return createHash("sha256").update(value).digest("hex");
+  return (0, import_node_crypto.createHash)("sha256").update(value).digest("hex");
 }
 async function hashPin(pin) {
-  const salt = randomBytes(16).toString("hex");
+  const salt = (0, import_node_crypto.randomBytes)(16).toString("hex");
   const derived = await scrypt(pin, salt, KEY_LENGTH);
   return `${salt}:${derived.toString("hex")}`;
 }
@@ -760,7 +771,7 @@ async function verifyPin(pin, storedHash) {
   if (!salt || !expectedHex) return false;
   const actual = await scrypt(pin, salt, KEY_LENGTH);
   const expected = Buffer.from(expectedHex, "hex");
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
+  return expected.length === actual.length && (0, import_node_crypto.timingSafeEqual)(expected, actual);
 }
 function getPinLookupHash(classroomId, pin, pepper) {
   return digest(`studyverse:pin-lookup:v1:${classroomId}:${pin}:${pepper}`);
@@ -769,7 +780,7 @@ function getAttemptKeyHash(classroomCode, clientFingerprint, pepper) {
   return digest(`studyverse:login-attempt:v1:${classroomCode}:${clientFingerprint}:${pepper}`);
 }
 function createSessionToken() {
-  return randomBytes(32).toString("base64url");
+  return (0, import_node_crypto.randomBytes)(32).toString("base64url");
 }
 function getSessionTokenHash(token, pepper) {
   return digest(`studyverse:pin-session:v1:${token}:${pepper}`);
@@ -785,28 +796,28 @@ function canPublishGlobally(input) {
 }
 
 // server/site-admin-auth.ts
-import { createHash as createHash2, randomBytes as randomBytes2, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+var import_node_crypto2 = require("node:crypto");
 function verifySiteAdminPassword(candidate) {
   const expected = process.env.SITE_ADMIN_PASSWORD;
   if (!expected || !candidate) return false;
   const expectedBuffer = Buffer.from(expected, "utf8");
   const candidateBuffer = Buffer.from(candidate, "utf8");
-  return expectedBuffer.length === candidateBuffer.length && timingSafeEqual2(expectedBuffer, candidateBuffer);
+  return expectedBuffer.length === candidateBuffer.length && (0, import_node_crypto2.timingSafeEqual)(expectedBuffer, candidateBuffer);
 }
 function createSiteAdminSessionToken() {
-  return randomBytes2(32).toString("base64url");
+  return (0, import_node_crypto2.randomBytes)(32).toString("base64url");
 }
 function getSiteAdminSessionTokenHash(token) {
-  return createHash2("sha256").update(`studyverse:site-admin-session:v1:${token}:${process.env.JWT_SECRET ?? ""}`).digest("hex");
+  return (0, import_node_crypto2.createHash)("sha256").update(`studyverse:site-admin-session:v1:${token}:${process.env.JWT_SECRET ?? ""}`).digest("hex");
 }
 
 // server/teacher-admin-auth.ts
-import { createHash as createHash3, randomBytes as randomBytes3 } from "node:crypto";
+var import_node_crypto3 = require("node:crypto");
 function createTeacherAdminSessionToken() {
-  return randomBytes3(32).toString("base64url");
+  return (0, import_node_crypto3.randomBytes)(32).toString("base64url");
 }
 function getTeacherAdminSessionTokenHash(token) {
-  return createHash3("sha256").update(`studyverse:teacher-admin-session:v1:${token}:${process.env.JWT_SECRET ?? ""}`).digest("hex");
+  return (0, import_node_crypto3.createHash)("sha256").update(`studyverse:teacher-admin-session:v1:${token}:${process.env.JWT_SECRET ?? ""}`).digest("hex");
 }
 
 // server/studyverse.utils.ts
@@ -1002,8 +1013,8 @@ async function storagePut(relKey, data, contentType = "application/octet-stream"
 }
 
 // server/active-membership.ts
-import { AsyncLocalStorage } from "node:async_hooks";
-var memberships = new AsyncLocalStorage();
+var import_node_async_hooks = require("node:async_hooks");
+var memberships = new import_node_async_hooks.AsyncLocalStorage();
 function withActiveMembership(membership, operation) {
   return memberships.run(membership, operation);
 }
@@ -1021,7 +1032,7 @@ var _db = null;
 async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
-      _db = drizzle(process.env.DATABASE_URL);
+      _db = (0, import_mysql2.drizzle)(process.env.DATABASE_URL);
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
       _db = null;
@@ -1053,13 +1064,13 @@ async function upsertUser(user) {
 async function getUserByOpenId(openId) {
   const db = await getDb();
   if (!db) return void 0;
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const result = await db.select().from(users).where((0, import_drizzle_orm.eq)(users.openId, openId)).limit(1);
   return result[0];
 }
 async function getUserById(userId) {
   const db = await getDb();
   if (!db) return void 0;
-  const result = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  const result = await db.select().from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   return result[0];
 }
 var SITE_ADMIN_OPEN_ID = "site-admin";
@@ -1095,28 +1106,28 @@ async function createSiteAdminSession() {
 async function getSiteAdminSession(token) {
   const db = await getDb();
   if (!db) return void 0;
-  const rows = await db.select({ session: siteAdminSessions, user: users }).from(siteAdminSessions).innerJoin(users, eq(siteAdminSessions.userId, users.id)).where(
-    and(
-      eq(siteAdminSessions.tokenHash, getSiteAdminSessionTokenHash(token)),
-      isNull(siteAdminSessions.revokedAt),
-      gt(siteAdminSessions.expiresAt, /* @__PURE__ */ new Date())
+  const rows = await db.select({ session: siteAdminSessions, user: users }).from(siteAdminSessions).innerJoin(users, (0, import_drizzle_orm.eq)(siteAdminSessions.userId, users.id)).where(
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(siteAdminSessions.tokenHash, getSiteAdminSessionTokenHash(token)),
+      (0, import_drizzle_orm.isNull)(siteAdminSessions.revokedAt),
+      (0, import_drizzle_orm.gt)(siteAdminSessions.expiresAt, /* @__PURE__ */ new Date())
     )
   ).limit(1);
   if (rows[0])
-    await db.update(siteAdminSessions).set({ lastSeenAt: /* @__PURE__ */ new Date() }).where(eq(siteAdminSessions.id, rows[0].session.id));
+    await db.update(siteAdminSessions).set({ lastSeenAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm.eq)(siteAdminSessions.id, rows[0].session.id));
   return rows[0];
 }
 async function revokeSiteAdminSession(token) {
   const db = await getDb();
   if (!db) return;
   await db.update(siteAdminSessions).set({ revokedAt: /* @__PURE__ */ new Date() }).where(
-    eq(siteAdminSessions.tokenHash, getSiteAdminSessionTokenHash(token))
+    (0, import_drizzle_orm.eq)(siteAdminSessions.tokenHash, getSiteAdminSessionTokenHash(token))
   );
 }
 async function createTeacherAdminSession(teacherId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const classroom = (await db.select().from(classrooms).where(eq(classrooms.teacherUserId, teacherId)).limit(1))[0];
+  const classroom = (await db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.teacherUserId, teacherId)).limit(1))[0];
   if (!classroom) throw new Error("TEACHER_ID_NOT_FOUND");
   const teacherOpenId = `teacher-admin:${teacherId}`;
   await db.insert(users).values({
@@ -1129,13 +1140,13 @@ async function createTeacherAdminSession(teacherId) {
   const user = await getUserByOpenId(teacherOpenId);
   if (!user) throw new Error("TEACHER_SESSION_UNAVAILABLE");
   const profile = (await db.select().from(studentProfiles).where(
-    and(
-      eq(studentProfiles.userId, user.id),
-      eq(studentProfiles.classroomId, classroom.id)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(studentProfiles.userId, user.id),
+      (0, import_drizzle_orm.eq)(studentProfiles.classroomId, classroom.id)
     )
   ).limit(1))[0];
   if (!profile) {
-    const internalPin = `teacher:${teacherId}:${randomUUID()}`;
+    const internalPin = `teacher:${teacherId}:${(0, import_node_crypto4.randomUUID)()}`;
     await db.insert(studentProfiles).values({
       userId: user.id,
       classroomId: classroom.id,
@@ -1163,43 +1174,43 @@ async function getTeacherAdminSession(token) {
     session: teacherAdminSessions,
     user: users,
     classroom: classrooms
-  }).from(teacherAdminSessions).innerJoin(users, eq(teacherAdminSessions.userId, users.id)).innerJoin(
+  }).from(teacherAdminSessions).innerJoin(users, (0, import_drizzle_orm.eq)(teacherAdminSessions.userId, users.id)).innerJoin(
     classrooms,
-    and(
-      eq(classrooms.id, teacherAdminSessions.classroomId),
-      eq(classrooms.teacherUserId, teacherAdminSessions.teacherId)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(classrooms.id, teacherAdminSessions.classroomId),
+      (0, import_drizzle_orm.eq)(classrooms.teacherUserId, teacherAdminSessions.teacherId)
     )
   ).where(
-    and(
-      eq(
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(
         teacherAdminSessions.tokenHash,
         getTeacherAdminSessionTokenHash(token)
       ),
-      isNull(teacherAdminSessions.revokedAt),
-      gt(teacherAdminSessions.expiresAt, /* @__PURE__ */ new Date())
+      (0, import_drizzle_orm.isNull)(teacherAdminSessions.revokedAt),
+      (0, import_drizzle_orm.gt)(teacherAdminSessions.expiresAt, /* @__PURE__ */ new Date())
     )
   ).limit(1);
   if (rows[0])
-    await db.update(teacherAdminSessions).set({ lastSeenAt: /* @__PURE__ */ new Date() }).where(eq(teacherAdminSessions.id, rows[0].session.id));
+    await db.update(teacherAdminSessions).set({ lastSeenAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm.eq)(teacherAdminSessions.id, rows[0].session.id));
   return rows[0];
 }
 async function revokeTeacherAdminSession(token) {
   const db = await getDb();
   if (!db) return;
   await db.update(teacherAdminSessions).set({ revokedAt: /* @__PURE__ */ new Date() }).where(
-    eq(teacherAdminSessions.tokenHash, getTeacherAdminSessionTokenHash(token))
+    (0, import_drizzle_orm.eq)(teacherAdminSessions.tokenHash, getTeacherAdminSessionTokenHash(token))
   );
 }
 async function getProfile(userId) {
   const db = await getDb();
   if (!db) return void 0;
   const active = getActiveMembership(userId);
-  const rows = await db.select({ profile: studentProfiles, classroom: classrooms }).from(studentProfiles).innerJoin(classrooms, eq(studentProfiles.classroomId, classrooms.id)).where(
-    active ? and(
-      eq(studentProfiles.userId, userId),
-      eq(studentProfiles.id, active.profileId),
-      eq(studentProfiles.classroomId, active.classroomId)
-    ) : eq(studentProfiles.userId, userId)
+  const rows = await db.select({ profile: studentProfiles, classroom: classrooms }).from(studentProfiles).innerJoin(classrooms, (0, import_drizzle_orm.eq)(studentProfiles.classroomId, classrooms.id)).where(
+    active ? (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(studentProfiles.userId, userId),
+      (0, import_drizzle_orm.eq)(studentProfiles.id, active.profileId),
+      (0, import_drizzle_orm.eq)(studentProfiles.classroomId, active.classroomId)
+    ) : (0, import_drizzle_orm.eq)(studentProfiles.userId, userId)
   ).limit(1);
   return rows[0];
 }
@@ -1223,7 +1234,7 @@ async function writeActivity(input) {
 async function createPinAccount(actorUserId, input) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, actorUserId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, actorUserId)).limit(1);
   const membership = await getProfile(actorUserId);
   const permissionInput = {
     siteRole: account[0]?.role,
@@ -1237,7 +1248,7 @@ async function createPinAccount(actorUserId, input) {
     throw new Error("CLASSROOM_MANAGER_REQUIRED");
   if (!canPublishGlobally(permissionInput) && input.classroomRole && input.classroomRole !== "student")
     throw new Error("GLOBAL_MANAGER_REQUIRED");
-  const classroom = await db.select().from(classrooms).where(eq(classrooms.id, input.classroomId)).limit(1);
+  const classroom = await db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.id, input.classroomId)).limit(1);
   if (!classroom[0]) throw new Error("CLASSROOM_NOT_FOUND");
   const pinHash = await hashPin(input.pin);
   const pinLookupHash = getPinLookupHash(
@@ -1246,7 +1257,7 @@ async function createPinAccount(actorUserId, input) {
     getPinPepper()
   );
   const createdUser = await db.insert(users).values({
-    openId: `pin:${input.classroomId}:${randomUUID()}`,
+    openId: `pin:${input.classroomId}:${(0, import_node_crypto4.randomUUID)()}`,
     name: input.displayName,
     loginMethod: "pin",
     role: "user"
@@ -1264,16 +1275,16 @@ async function createPinAccount(actorUserId, input) {
     }).$returningId();
     return { profileId: created[0]?.id, userId };
   } catch (error) {
-    await db.delete(users).where(eq(users.id, userId));
+    await db.delete(users).where((0, import_drizzle_orm.eq)(users.id, userId));
     throw error;
   }
 }
 async function resetPinForProfile(actorUserId, input) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const target = await db.select().from(studentProfiles).where(eq(studentProfiles.id, input.profileId)).limit(1);
+  const target = await db.select().from(studentProfiles).where((0, import_drizzle_orm.eq)(studentProfiles.id, input.profileId)).limit(1);
   if (!target[0]) throw new Error("PROFILE_NOT_FOUND");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, actorUserId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, actorUserId)).limit(1);
   const membership = await getProfile(actorUserId);
   const permissionInput = {
     siteRole: account[0]?.role,
@@ -1291,11 +1302,11 @@ async function resetPinForProfile(actorUserId, input) {
     input.pin,
     getPinPepper()
   );
-  await db.update(studentProfiles).set({ pinHash, pinLookupHash }).where(eq(studentProfiles.id, input.profileId));
+  await db.update(studentProfiles).set({ pinHash, pinLookupHash }).where((0, import_drizzle_orm.eq)(studentProfiles.id, input.profileId));
   await db.update(pinSessions).set({ revokedAt: /* @__PURE__ */ new Date() }).where(
-    and(
-      eq(pinSessions.profileId, input.profileId),
-      isNull(pinSessions.revokedAt)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(pinSessions.profileId, input.profileId),
+      (0, import_drizzle_orm.isNull)(pinSessions.revokedAt)
     )
   );
   await writeActivity({
@@ -1321,31 +1332,31 @@ async function authenticateWithPin(input) {
   );
   const after = new Date(Date.now() - PIN_ATTEMPT_WINDOW_MS);
   const recent = await db.select().from(pinLoginAttempts).where(
-    and(
-      eq(pinLoginAttempts.attemptKeyHash, attemptKeyHash),
-      gte(pinLoginAttempts.attemptedAt, after)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(pinLoginAttempts.attemptKeyHash, attemptKeyHash),
+      (0, import_drizzle_orm.gte)(pinLoginAttempts.attemptedAt, after)
     )
   );
   if (recent.filter((attempt) => !attempt.succeeded).length >= MAX_PIN_ATTEMPTS)
     throw new Error("PIN_RATE_LIMITED");
-  let classroom = await db.select().from(classrooms).where(eq(classrooms.code, isolatedCode)).limit(1);
+  let classroom = await db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.code, isolatedCode)).limit(1);
   if (!classroom[0] && isPersonalCode) {
     const created = await db.insert(classrooms).values({ code: isolatedCode, name: "\u500B\u4EBA\u5229\u7528", teacherUserId: null }).$returningId();
     if (created[0]?.id)
-      classroom = await db.select().from(classrooms).where(eq(classrooms.id, created[0].id)).limit(1);
+      classroom = await db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.id, created[0].id)).limit(1);
   }
   const lookupHash = classroom[0] ? getPinLookupHash(classroom[0].id, input.pin, getPinPepper()) : "";
   let profile = classroom[0] ? await db.select().from(studentProfiles).where(
-    and(
-      eq(studentProfiles.classroomId, classroom[0].id),
-      eq(studentProfiles.pinLookupHash, lookupHash)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(studentProfiles.classroomId, classroom[0].id),
+      (0, import_drizzle_orm.eq)(studentProfiles.pinLookupHash, lookupHash)
     )
   ).limit(1) : [];
   let valid = !!profile[0] && await verifyPin(input.pin, profile[0].pinHash);
   if (!profile[0] && classroom[0]) {
     const pinHash = await hashPin(input.pin);
     const createdUser = await db.insert(users).values({
-      openId: `pin:${classroom[0].code}:${randomUUID()}`,
+      openId: `pin:${classroom[0].code}:${(0, import_node_crypto4.randomUUID)()}`,
       name: "\u5B66\u7FD2\u8005",
       loginMethod: "pin-auto",
       role: "user"
@@ -1362,7 +1373,7 @@ async function authenticateWithPin(input) {
         classroomRole: "student"
       }).$returningId();
       const profileId = createdProfile[0]?.id;
-      profile = profileId ? await db.select().from(studentProfiles).where(eq(studentProfiles.id, profileId)).limit(1) : [];
+      profile = profileId ? await db.select().from(studentProfiles).where((0, import_drizzle_orm.eq)(studentProfiles.id, profileId)).limit(1) : [];
       valid = !!profile[0];
       if (profile[0])
         await writeActivity({
@@ -1373,11 +1384,11 @@ async function authenticateWithPin(input) {
           details: `profile:${profile[0].id}`
         });
     } catch (error) {
-      await db.delete(users).where(eq(users.id, userId));
+      await db.delete(users).where((0, import_drizzle_orm.eq)(users.id, userId));
       profile = await db.select().from(studentProfiles).where(
-        and(
-          eq(studentProfiles.classroomId, classroom[0].id),
-          eq(studentProfiles.pinLookupHash, lookupHash)
+        (0, import_drizzle_orm.and)(
+          (0, import_drizzle_orm.eq)(studentProfiles.classroomId, classroom[0].id),
+          (0, import_drizzle_orm.eq)(studentProfiles.pinLookupHash, lookupHash)
         )
       ).limit(1);
       valid = !!profile[0] && await verifyPin(input.pin, profile[0].pinHash);
@@ -1428,22 +1439,22 @@ async function getPinSession(token) {
     session: pinSessions,
     profile: studentProfiles,
     classroom: classrooms
-  }).from(pinSessions).innerJoin(studentProfiles, eq(pinSessions.profileId, studentProfiles.id)).innerJoin(classrooms, eq(pinSessions.classroomId, classrooms.id)).where(
-    and(
-      eq(pinSessions.tokenHash, tokenHash),
-      isNull(pinSessions.revokedAt),
-      gt(pinSessions.expiresAt, /* @__PURE__ */ new Date())
+  }).from(pinSessions).innerJoin(studentProfiles, (0, import_drizzle_orm.eq)(pinSessions.profileId, studentProfiles.id)).innerJoin(classrooms, (0, import_drizzle_orm.eq)(pinSessions.classroomId, classrooms.id)).where(
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(pinSessions.tokenHash, tokenHash),
+      (0, import_drizzle_orm.isNull)(pinSessions.revokedAt),
+      (0, import_drizzle_orm.gt)(pinSessions.expiresAt, /* @__PURE__ */ new Date())
     )
   ).limit(1);
   if (rows[0]) {
     const now = /* @__PURE__ */ new Date();
-    await db.update(pinSessions).set({ lastSeenAt: now }).where(eq(pinSessions.id, rows[0].session.id));
+    await db.update(pinSessions).set({ lastSeenAt: now }).where((0, import_drizzle_orm.eq)(pinSessions.id, rows[0].session.id));
     const dayStart = /* @__PURE__ */ new Date(`${tokyoDay(now)}T00:00:00+09:00`);
     const todayLogin = await db.select({ id: activityLogs.id }).from(activityLogs).where(
-      and(
-        eq(activityLogs.actorUserId, rows[0].session.userId),
-        eq(activityLogs.action, "login.success"),
-        gte(activityLogs.createdAt, dayStart)
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(activityLogs.actorUserId, rows[0].session.userId),
+        (0, import_drizzle_orm.eq)(activityLogs.action, "login.success"),
+        (0, import_drizzle_orm.gte)(activityLogs.createdAt, dayStart)
       )
     ).limit(1);
     if (!todayLogin[0])
@@ -1461,7 +1472,7 @@ async function revokePinSession(token) {
   const db = await getDb();
   if (!db) return;
   await db.update(pinSessions).set({ revokedAt: /* @__PURE__ */ new Date() }).where(
-    eq(pinSessions.tokenHash, getSessionTokenHash(token, getPinPepper()))
+    (0, import_drizzle_orm.eq)(pinSessions.tokenHash, getSessionTokenHash(token, getPinPepper()))
   );
 }
 async function requireClassroomManager(userId) {
@@ -1474,7 +1485,7 @@ async function requireClassroomManager(userId) {
 async function listClassroomMembers(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   const fields = {
     id: studentProfiles.id,
     userId: studentProfiles.userId,
@@ -1486,22 +1497,22 @@ async function listClassroomMembers(userId) {
     createdAt: studentProfiles.createdAt
   };
   if (account[0]?.role === "admin")
-    return db.select(fields).from(studentProfiles).innerJoin(classrooms, eq(studentProfiles.classroomId, classrooms.id)).where(eq(studentProfiles.classroomRole, "student"));
+    return db.select(fields).from(studentProfiles).innerJoin(classrooms, (0, import_drizzle_orm.eq)(studentProfiles.classroomId, classrooms.id)).where((0, import_drizzle_orm.eq)(studentProfiles.classroomRole, "student"));
   const manager = await requireClassroomManager(userId);
-  return db.select(fields).from(studentProfiles).innerJoin(classrooms, eq(studentProfiles.classroomId, classrooms.id)).where(
-    and(
-      eq(studentProfiles.classroomId, manager.profile.classroomId),
-      eq(studentProfiles.classroomRole, "student")
+  return db.select(fields).from(studentProfiles).innerJoin(classrooms, (0, import_drizzle_orm.eq)(studentProfiles.classroomId, classrooms.id)).where(
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(studentProfiles.classroomId, manager.profile.classroomId),
+      (0, import_drizzle_orm.eq)(studentProfiles.classroomRole, "student")
     )
   );
 }
 async function getClassroomMemberDetail(actorUserId, profileId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const target = (await db.select({ profile: studentProfiles, classroom: classrooms }).from(studentProfiles).innerJoin(classrooms, eq(studentProfiles.classroomId, classrooms.id)).where(eq(studentProfiles.id, profileId)).limit(1))[0];
+  const target = (await db.select({ profile: studentProfiles, classroom: classrooms }).from(studentProfiles).innerJoin(classrooms, (0, import_drizzle_orm.eq)(studentProfiles.classroomId, classrooms.id)).where((0, import_drizzle_orm.eq)(studentProfiles.id, profileId)).limit(1))[0];
   if (!target || target.profile.classroomRole !== "student")
     throw new Error("MEMBER_NOT_FOUND");
-  const account = (await db.select({ role: users.role }).from(users).where(eq(users.id, actorUserId)).limit(1))[0];
+  const account = (await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, actorUserId)).limit(1))[0];
   if (account?.role !== "admin") {
     const manager = await requireClassroomManager(actorUserId);
     if (manager.profile.classroomId !== target.profile.classroomId)
@@ -1525,12 +1536,12 @@ async function getClassroomMemberDetail(actorUserId, profileId) {
       mode: studyRecords.mode,
       isCorrect: studyRecords.isCorrect,
       answeredAt: studyRecords.answeredAt
-    }).from(studyRecords).where(eq(studyRecords.userId, target.profile.userId)).orderBy(desc(studyRecords.answeredAt), desc(studyRecords.id)).limit(8),
+    }).from(studyRecords).where((0, import_drizzle_orm.eq)(studyRecords.userId, target.profile.userId)).orderBy((0, import_drizzle_orm.desc)(studyRecords.answeredAt), (0, import_drizzle_orm.desc)(studyRecords.id)).limit(8),
     db.select({
       completedAt: focusSessions.completedAt,
       focusSeconds: focusSessions.focusSeconds
-    }).from(focusSessions).where(eq(focusSessions.userId, target.profile.userId)).orderBy(desc(focusSessions.completedAt)).limit(5),
-    db.select({ dateKey: revivalDays.dateKey, usedAt: revivalDays.usedAt }).from(revivalDays).where(eq(revivalDays.userId, target.profile.userId)).orderBy(desc(revivalDays.usedAt)).limit(10)
+    }).from(focusSessions).where((0, import_drizzle_orm.eq)(focusSessions.userId, target.profile.userId)).orderBy((0, import_drizzle_orm.desc)(focusSessions.completedAt)).limit(5),
+    db.select({ dateKey: revivalDays.dateKey, usedAt: revivalDays.usedAt }).from(revivalDays).where((0, import_drizzle_orm.eq)(revivalDays.userId, target.profile.userId)).orderBy((0, import_drizzle_orm.desc)(revivalDays.usedAt)).limit(10)
   ]);
   return {
     profile: {
@@ -1567,7 +1578,7 @@ async function getClassroomMemberDetail(actorUserId, profileId) {
 async function requireGlobalAdmin(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   const profile = await getProfile(userId);
   if (account[0]?.role !== "admin" && profile?.profile.classroomRole !== "owner")
     throw new Error("GLOBAL_MANAGER_REQUIRED");
@@ -1589,7 +1600,7 @@ function parsePersonalClassroomCodes(value) {
   }
 }
 async function getPersonalClassroomCodes(db) {
-  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, PERSONAL_CLASSROOM_CODES_SETTING_KEY)).limit(1);
+  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, PERSONAL_CLASSROOM_CODES_SETTING_KEY)).limit(1);
   return parsePersonalClassroomCodes(row[0]?.value);
 }
 async function listPersonalClassroomCodes(userId) {
@@ -1605,14 +1616,14 @@ async function addPersonalClassroomCode(userId, code) {
   const normalized = code.trim().toUpperCase();
   if (!/^[A-Z0-9-]{3,32}$/.test(normalized))
     throw new Error("INVALID_CLASSROOM_CODE");
-  const existingClassroom = await db.select({ id: classrooms.id }).from(classrooms).where(eq(classrooms.code, normalized)).limit(1);
+  const existingClassroom = await db.select({ id: classrooms.id }).from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.code, normalized)).limit(1);
   if (existingClassroom[0]) throw new Error("CLASSROOM_CODE_ALREADY_USED");
   const codes = await getPersonalClassroomCodes(db);
   if (codes.includes(normalized)) return { code: normalized, codes };
   const nextCodes = [...codes, normalized];
-  const row = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, PERSONAL_CLASSROOM_CODES_SETTING_KEY)).limit(1);
+  const row = await db.select({ key: siteSettings.key }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, PERSONAL_CLASSROOM_CODES_SETTING_KEY)).limit(1);
   if (row[0])
-    await db.update(siteSettings).set({ value: JSON.stringify(nextCodes) }).where(eq(siteSettings.key, PERSONAL_CLASSROOM_CODES_SETTING_KEY));
+    await db.update(siteSettings).set({ value: JSON.stringify(nextCodes) }).where((0, import_drizzle_orm.eq)(siteSettings.key, PERSONAL_CLASSROOM_CODES_SETTING_KEY));
   else
     await db.insert(siteSettings).values({
       key: PERSONAL_CLASSROOM_CODES_SETTING_KEY,
@@ -1628,24 +1639,24 @@ async function removePersonalClassroomCode(userId, code) {
   const nextCodes = (await getPersonalClassroomCodes(db)).filter(
     (item) => item !== normalized
   );
-  const row = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, PERSONAL_CLASSROOM_CODES_SETTING_KEY)).limit(1);
+  const row = await db.select({ key: siteSettings.key }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, PERSONAL_CLASSROOM_CODES_SETTING_KEY)).limit(1);
   if (row[0])
-    await db.update(siteSettings).set({ value: JSON.stringify(nextCodes) }).where(eq(siteSettings.key, PERSONAL_CLASSROOM_CODES_SETTING_KEY));
+    await db.update(siteSettings).set({ value: JSON.stringify(nextCodes) }).where((0, import_drizzle_orm.eq)(siteSettings.key, PERSONAL_CLASSROOM_CODES_SETTING_KEY));
   return { codes: nextCodes };
 }
 async function getWordbookCreationPolicy() {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, WORD_BOOK_CREATION_SETTING_KEY)).limit(1);
+  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, WORD_BOOK_CREATION_SETTING_KEY)).limit(1);
   return { disabled: row[0]?.value === "true" };
 }
 async function setWordbookCreationDisabled(userId, disabled) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   await requireGlobalAdmin(userId);
-  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, WORD_BOOK_CREATION_SETTING_KEY)).limit(1);
+  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, WORD_BOOK_CREATION_SETTING_KEY)).limit(1);
   if (existing[0])
-    await db.update(siteSettings).set({ value: disabled ? "true" : "false" }).where(eq(siteSettings.key, WORD_BOOK_CREATION_SETTING_KEY));
+    await db.update(siteSettings).set({ value: disabled ? "true" : "false" }).where((0, import_drizzle_orm.eq)(siteSettings.key, WORD_BOOK_CREATION_SETTING_KEY));
   else
     await db.insert(siteSettings).values({
       key: WORD_BOOK_CREATION_SETTING_KEY,
@@ -1656,10 +1667,10 @@ async function setWordbookCreationDisabled(userId, disabled) {
 async function listClassroomsForUser(userId, query) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   const profile = await getProfile(userId);
   const broadAccess = account[0]?.role === "admin" || profile?.profile.classroomRole === "owner";
-  const base = broadAccess ? db.select().from(classrooms).orderBy(desc(classrooms.createdAt)) : profile ? db.select().from(classrooms).where(eq(classrooms.id, profile.profile.classroomId)) : [];
+  const base = broadAccess ? db.select().from(classrooms).orderBy((0, import_drizzle_orm.desc)(classrooms.createdAt)) : profile ? db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.id, profile.profile.classroomId)) : [];
   const rows = await base;
   const normalized = query?.trim().toLocaleLowerCase();
   return normalized ? rows.filter(
@@ -1690,7 +1701,7 @@ async function updateClassroom(userId, classroomId, input) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   await requireGlobalAdmin(userId);
-  await db.update(classrooms).set(input).where(eq(classrooms.id, classroomId));
+  await db.update(classrooms).set(input).where((0, import_drizzle_orm.eq)(classrooms.id, classroomId));
   await writeActivity({
     actorUserId: userId,
     classroomId,
@@ -1702,45 +1713,45 @@ async function updateClassroom(userId, classroomId, input) {
 async function deleteClassroom(userId, classroomId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const actor = (await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1))[0];
+  const actor = (await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1))[0];
   if (actor?.role !== "admin") throw new Error("GLOBAL_MANAGER_REQUIRED");
-  const classroom = (await db.select().from(classrooms).where(eq(classrooms.id, classroomId)).limit(1))[0];
+  const classroom = (await db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.id, classroomId)).limit(1))[0];
   if (!classroom) throw new Error("CLASSROOM_NOT_FOUND");
-  const profiles = await db.select({ userId: studentProfiles.userId }).from(studentProfiles).where(eq(studentProfiles.classroomId, classroomId));
+  const profiles = await db.select({ userId: studentProfiles.userId }).from(studentProfiles).where((0, import_drizzle_orm.eq)(studentProfiles.classroomId, classroomId));
   const memberUserIds = profiles.map((profile) => profile.userId);
-  const books = await db.select({ id: wordbooks.id }).from(wordbooks).where(eq(wordbooks.classroomId, classroomId));
+  const books = await db.select({ id: wordbooks.id }).from(wordbooks).where((0, import_drizzle_orm.eq)(wordbooks.classroomId, classroomId));
   const wordbookIds = books.map((book) => book.id);
   await db.transaction(async (tx) => {
     if (wordbookIds.length) {
-      await tx.delete(savedStudySets).where(inArray(savedStudySets.wordbookId, wordbookIds));
-      await tx.delete(vocabularyWords).where(inArray(vocabularyWords.wordbookId, wordbookIds));
-      await tx.delete(wordbooks).where(inArray(wordbooks.id, wordbookIds));
+      await tx.delete(savedStudySets).where((0, import_drizzle_orm.inArray)(savedStudySets.wordbookId, wordbookIds));
+      await tx.delete(vocabularyWords).where((0, import_drizzle_orm.inArray)(vocabularyWords.wordbookId, wordbookIds));
+      await tx.delete(wordbooks).where((0, import_drizzle_orm.inArray)(wordbooks.id, wordbookIds));
     }
-    await tx.delete(recommendedTests).where(eq(recommendedTests.classroomId, classroomId));
-    await tx.delete(announcements).where(eq(announcements.classroomId, classroomId));
-    await tx.delete(calendarEvents).where(eq(calendarEvents.classroomId, classroomId));
-    await tx.delete(studyRecords).where(eq(studyRecords.classroomId, classroomId));
-    await tx.delete(focusSessions).where(eq(focusSessions.classroomId, classroomId));
-    await tx.delete(journalEntries).where(eq(journalEntries.classroomId, classroomId));
-    await tx.delete(teacherAdminSessions).where(eq(teacherAdminSessions.classroomId, classroomId));
-    await tx.delete(pinSessions).where(eq(pinSessions.classroomId, classroomId));
-    await tx.delete(activityLogs).where(eq(activityLogs.classroomId, classroomId));
+    await tx.delete(recommendedTests).where((0, import_drizzle_orm.eq)(recommendedTests.classroomId, classroomId));
+    await tx.delete(announcements).where((0, import_drizzle_orm.eq)(announcements.classroomId, classroomId));
+    await tx.delete(calendarEvents).where((0, import_drizzle_orm.eq)(calendarEvents.classroomId, classroomId));
+    await tx.delete(studyRecords).where((0, import_drizzle_orm.eq)(studyRecords.classroomId, classroomId));
+    await tx.delete(focusSessions).where((0, import_drizzle_orm.eq)(focusSessions.classroomId, classroomId));
+    await tx.delete(journalEntries).where((0, import_drizzle_orm.eq)(journalEntries.classroomId, classroomId));
+    await tx.delete(teacherAdminSessions).where((0, import_drizzle_orm.eq)(teacherAdminSessions.classroomId, classroomId));
+    await tx.delete(pinSessions).where((0, import_drizzle_orm.eq)(pinSessions.classroomId, classroomId));
+    await tx.delete(activityLogs).where((0, import_drizzle_orm.eq)(activityLogs.classroomId, classroomId));
     if (memberUserIds.length) {
-      await tx.delete(savedStudySets).where(inArray(savedStudySets.userId, memberUserIds));
-      await tx.delete(revivalDays).where(inArray(revivalDays.userId, memberUserIds));
-      await tx.delete(vocabularyWordNotes).where(inArray(vocabularyWordNotes.userId, memberUserIds));
-      await tx.delete(smartNotificationSubscriptions).where(inArray(smartNotificationSubscriptions.userId, memberUserIds));
-      await tx.delete(smartNotificationSettings).where(inArray(smartNotificationSettings.userId, memberUserIds));
-      await tx.delete(monsterMissionClaims).where(inArray(monsterMissionClaims.userId, memberUserIds));
-      await tx.delete(monsterEggs).where(inArray(monsterEggs.userId, memberUserIds));
-      await tx.delete(monsterProfiles).where(inArray(monsterProfiles.userId, memberUserIds));
-      await tx.delete(calendarEvents).where(inArray(calendarEvents.authorUserId, memberUserIds));
-      await tx.delete(journalEntries).where(inArray(journalEntries.userId, memberUserIds));
-      await tx.delete(activityLogs).where(inArray(activityLogs.actorUserId, memberUserIds));
-      await tx.delete(studentProfiles).where(eq(studentProfiles.classroomId, classroomId));
-      await tx.delete(users).where(inArray(users.id, memberUserIds));
+      await tx.delete(savedStudySets).where((0, import_drizzle_orm.inArray)(savedStudySets.userId, memberUserIds));
+      await tx.delete(revivalDays).where((0, import_drizzle_orm.inArray)(revivalDays.userId, memberUserIds));
+      await tx.delete(vocabularyWordNotes).where((0, import_drizzle_orm.inArray)(vocabularyWordNotes.userId, memberUserIds));
+      await tx.delete(smartNotificationSubscriptions).where((0, import_drizzle_orm.inArray)(smartNotificationSubscriptions.userId, memberUserIds));
+      await tx.delete(smartNotificationSettings).where((0, import_drizzle_orm.inArray)(smartNotificationSettings.userId, memberUserIds));
+      await tx.delete(monsterMissionClaims).where((0, import_drizzle_orm.inArray)(monsterMissionClaims.userId, memberUserIds));
+      await tx.delete(monsterEggs).where((0, import_drizzle_orm.inArray)(monsterEggs.userId, memberUserIds));
+      await tx.delete(monsterProfiles).where((0, import_drizzle_orm.inArray)(monsterProfiles.userId, memberUserIds));
+      await tx.delete(calendarEvents).where((0, import_drizzle_orm.inArray)(calendarEvents.authorUserId, memberUserIds));
+      await tx.delete(journalEntries).where((0, import_drizzle_orm.inArray)(journalEntries.userId, memberUserIds));
+      await tx.delete(activityLogs).where((0, import_drizzle_orm.inArray)(activityLogs.actorUserId, memberUserIds));
+      await tx.delete(studentProfiles).where((0, import_drizzle_orm.eq)(studentProfiles.classroomId, classroomId));
+      await tx.delete(users).where((0, import_drizzle_orm.inArray)(users.id, memberUserIds));
     }
-    await tx.delete(classrooms).where(eq(classrooms.id, classroomId));
+    await tx.delete(classrooms).where((0, import_drizzle_orm.eq)(classrooms.id, classroomId));
   });
   await writeActivity({
     actorUserId: userId,
@@ -1758,30 +1769,30 @@ async function listVisibleAnnouncements(userId) {
   const db = await getDb();
   if (!db) return [];
   const profile = await getProfile(userId);
-  const targetedToUser = or(
-    isNull(announcements.targetUserId),
-    eq(announcements.targetUserId, userId)
+  const targetedToUser = (0, import_drizzle_orm.or)(
+    (0, import_drizzle_orm.isNull)(announcements.targetUserId),
+    (0, import_drizzle_orm.eq)(announcements.targetUserId, userId)
   );
-  const visible = profile ? and(
+  const visible = profile ? (0, import_drizzle_orm.and)(
     targetedToUser,
-    or(
-      eq(announcements.visibility, "global"),
-      and(
-        eq(announcements.visibility, "classroom"),
-        eq(announcements.classroomId, profile.profile.classroomId)
+    (0, import_drizzle_orm.or)(
+      (0, import_drizzle_orm.eq)(announcements.visibility, "global"),
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(announcements.visibility, "classroom"),
+        (0, import_drizzle_orm.eq)(announcements.classroomId, profile.profile.classroomId)
       )
     )
-  ) : and(targetedToUser, eq(announcements.visibility, "global"));
-  const availableNow = or(
-    isNull(announcements.scheduledAt),
-    lte(announcements.scheduledAt, /* @__PURE__ */ new Date())
+  ) : (0, import_drizzle_orm.and)(targetedToUser, (0, import_drizzle_orm.eq)(announcements.visibility, "global"));
+  const availableNow = (0, import_drizzle_orm.or)(
+    (0, import_drizzle_orm.isNull)(announcements.scheduledAt),
+    (0, import_drizzle_orm.lte)(announcements.scheduledAt, /* @__PURE__ */ new Date())
   );
-  const notExpired = or(
-    isNull(announcements.expiresAt),
-    gte(announcements.expiresAt, /* @__PURE__ */ new Date())
+  const notExpired = (0, import_drizzle_orm.or)(
+    (0, import_drizzle_orm.isNull)(announcements.expiresAt),
+    (0, import_drizzle_orm.gte)(announcements.expiresAt, /* @__PURE__ */ new Date())
   );
-  const rows = await db.select().from(announcements).where(and(visible, availableNow, notExpired)).orderBy(desc(announcements.publishedAt));
-  const claims = await db.select({ announcementId: announcementCoinClaims.announcementId }).from(announcementCoinClaims).where(eq(announcementCoinClaims.userId, userId));
+  const rows = await db.select().from(announcements).where((0, import_drizzle_orm.and)(visible, availableNow, notExpired)).orderBy((0, import_drizzle_orm.desc)(announcements.publishedAt));
+  const claims = await db.select({ announcementId: announcementCoinClaims.announcementId }).from(announcementCoinClaims).where((0, import_drizzle_orm.eq)(announcementCoinClaims.userId, userId));
   const claimed = new Set(claims.map((item) => item.announcementId));
   return rows.map((item) => ({
     ...item,
@@ -1791,7 +1802,7 @@ async function listVisibleAnnouncements(userId) {
 async function getAnnouncementManagementScope(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   const profile = await getProfile(userId);
   const isAdmin = account[0]?.role === "admin";
   const isManager = profile?.profile.classroomRole === "teacher" || profile?.profile.classroomRole === "owner";
@@ -1810,7 +1821,7 @@ async function resolveAnnouncementClassroomId(scope, visibility, requestedClassr
   if (scope.isAdmin) {
     if (requestedClassroomId) return requestedClassroomId;
     const db = await getDb();
-    const latestClassroom = db ? (await db.select({ id: classrooms.id }).from(classrooms).orderBy(desc(classrooms.createdAt)).limit(1))[0] : void 0;
+    const latestClassroom = db ? (await db.select({ id: classrooms.id }).from(classrooms).orderBy((0, import_drizzle_orm.desc)(classrooms.createdAt)).limit(1))[0] : void 0;
     if (!latestClassroom) throw new Error("CLASSROOM_REQUIRED");
     return latestClassroom.id;
   }
@@ -1820,11 +1831,11 @@ async function listManageableAnnouncements(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const scope = await getAnnouncementManagementScope(userId);
-  const where = scope.isAdmin ? void 0 : or(
-    eq(announcements.classroomId, scope.profile.profile.classroomId),
-    eq(announcements.authorUserId, userId)
+  const where = scope.isAdmin ? void 0 : (0, import_drizzle_orm.or)(
+    (0, import_drizzle_orm.eq)(announcements.classroomId, scope.profile.profile.classroomId),
+    (0, import_drizzle_orm.eq)(announcements.authorUserId, userId)
   );
-  const query = db.select().from(announcements).orderBy(desc(announcements.publishedAt));
+  const query = db.select().from(announcements).orderBy((0, import_drizzle_orm.desc)(announcements.publishedAt));
   return where ? query.where(where) : query;
 }
 async function listAnnouncementHistory(userId) {
@@ -1835,7 +1846,7 @@ async function listAnnouncementHistory(userId) {
     log: activityLogs,
     actorName: users.name,
     classroomName: classrooms.name
-  }).from(activityLogs).leftJoin(users, eq(activityLogs.actorUserId, users.id)).leftJoin(classrooms, eq(activityLogs.classroomId, classrooms.id)).orderBy(desc(activityLogs.createdAt)).limit(120);
+  }).from(activityLogs).leftJoin(users, (0, import_drizzle_orm.eq)(activityLogs.actorUserId, users.id)).leftJoin(classrooms, (0, import_drizzle_orm.eq)(activityLogs.classroomId, classrooms.id)).orderBy((0, import_drizzle_orm.desc)(activityLogs.createdAt)).limit(120);
   return rows.filter(
     (row) => row.log.category === "classroom" && row.log.action.startsWith("announcement.") && (scope.isAdmin || row.log.classroomId === scope.profile?.profile.classroomId)
   ).slice(0, 30).map((row) => ({
@@ -1850,7 +1861,7 @@ async function listAnnouncementHistory(userId) {
 async function requireAnnouncementEditor(userId, announcementId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const row = await db.select().from(announcements).where(eq(announcements.id, announcementId)).limit(1);
+  const row = await db.select().from(announcements).where((0, import_drizzle_orm.eq)(announcements.id, announcementId)).limit(1);
   if (!row[0]) throw new Error("ANNOUNCEMENT_NOT_FOUND");
   const scope = await getAnnouncementManagementScope(userId);
   if (!scope.isAdmin && row[0].classroomId !== scope.profile?.profile.classroomId && row[0].authorUserId !== userId)
@@ -1894,38 +1905,38 @@ async function claimAnnouncementCoins(userId, announcementId) {
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const profile = await getProfile(userId);
   const now = /* @__PURE__ */ new Date();
-  const targetedToUser = or(
-    isNull(announcements.targetUserId),
-    eq(announcements.targetUserId, userId)
+  const targetedToUser = (0, import_drizzle_orm.or)(
+    (0, import_drizzle_orm.isNull)(announcements.targetUserId),
+    (0, import_drizzle_orm.eq)(announcements.targetUserId, userId)
   );
-  const visible = profile ? and(
+  const visible = profile ? (0, import_drizzle_orm.and)(
     targetedToUser,
-    or(
-      eq(announcements.visibility, "global"),
-      and(
-        eq(announcements.visibility, "classroom"),
-        eq(announcements.classroomId, profile.profile.classroomId)
+    (0, import_drizzle_orm.or)(
+      (0, import_drizzle_orm.eq)(announcements.visibility, "global"),
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(announcements.visibility, "classroom"),
+        (0, import_drizzle_orm.eq)(announcements.classroomId, profile.profile.classroomId)
       )
     )
-  ) : and(targetedToUser, eq(announcements.visibility, "global"));
+  ) : (0, import_drizzle_orm.and)(targetedToUser, (0, import_drizzle_orm.eq)(announcements.visibility, "global"));
   const item = (await db.select().from(announcements).where(
-    and(
-      eq(announcements.id, announcementId),
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(announcements.id, announcementId),
       visible,
-      lte(announcements.publishedAt, now),
-      or(
-        isNull(announcements.scheduledAt),
-        lte(announcements.scheduledAt, now)
+      (0, import_drizzle_orm.lte)(announcements.publishedAt, now),
+      (0, import_drizzle_orm.or)(
+        (0, import_drizzle_orm.isNull)(announcements.scheduledAt),
+        (0, import_drizzle_orm.lte)(announcements.scheduledAt, now)
       ),
-      or(isNull(announcements.expiresAt), gte(announcements.expiresAt, now))
+      (0, import_drizzle_orm.or)((0, import_drizzle_orm.isNull)(announcements.expiresAt), (0, import_drizzle_orm.gte)(announcements.expiresAt, now))
     )
   ).limit(1))[0];
   if (!item || item.grantCoins <= 0)
     throw new Error("ANNOUNCEMENT_COINS_NOT_AVAILABLE");
   const existing = (await db.select().from(announcementCoinClaims).where(
-    and(
-      eq(announcementCoinClaims.announcementId, announcementId),
-      eq(announcementCoinClaims.userId, userId)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(announcementCoinClaims.announcementId, announcementId),
+      (0, import_drizzle_orm.eq)(announcementCoinClaims.userId, userId)
     )
   ).limit(1))[0];
   if (existing)
@@ -1936,7 +1947,7 @@ async function claimAnnouncementCoins(userId, announcementId) {
     };
   await db.transaction(async (tx) => {
     await tx.insert(announcementCoinClaims).values({ announcementId, userId, amount: item.grantCoins });
-    await tx.update(users).set({ marketCoins: sql`${users.marketCoins} + ${item.grantCoins}` }).where(eq(users.id, userId));
+    await tx.update(users).set({ marketCoins: import_drizzle_orm.sql`${users.marketCoins} + ${item.grantCoins}` }).where((0, import_drizzle_orm.eq)(users.id, userId));
     await tx.insert(marketCoinTransactions).values({
       userId,
       counterpartyUserId: item.authorUserId,
@@ -1958,20 +1969,20 @@ async function grantCoinsToMember(actorUserId, profileId, amount) {
   const value = Math.floor(amount);
   if (!Number.isInteger(value) || value < 1 || value > 1e5)
     throw new Error("COIN_AMOUNT_INVALID");
-  const target = (await db.select({ profile: studentProfiles, classroom: classrooms }).from(studentProfiles).innerJoin(classrooms, eq(studentProfiles.classroomId, classrooms.id)).where(eq(studentProfiles.id, profileId)).limit(1))[0];
+  const target = (await db.select({ profile: studentProfiles, classroom: classrooms }).from(studentProfiles).innerJoin(classrooms, (0, import_drizzle_orm.eq)(studentProfiles.classroomId, classrooms.id)).where((0, import_drizzle_orm.eq)(studentProfiles.id, profileId)).limit(1))[0];
   if (!target || target.profile.classroomRole !== "student")
     throw new Error("MEMBER_NOT_FOUND");
-  const account = (await db.select({ role: users.role }).from(users).where(eq(users.id, actorUserId)).limit(1))[0];
+  const account = (await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, actorUserId)).limit(1))[0];
   if (account?.role !== "admin") throw new Error("SITE_ADMIN_REQUIRED");
   await db.transaction(async (tx) => {
-    await tx.update(users).set({ marketCoins: sql`${users.marketCoins} + ${value}` }).where(eq(users.id, target.profile.userId));
+    await tx.update(users).set({ marketCoins: import_drizzle_orm.sql`${users.marketCoins} + ${value}` }).where((0, import_drizzle_orm.eq)(users.id, target.profile.userId));
     await tx.insert(marketCoinTransactions).values({
       userId: target.profile.userId,
       counterpartyUserId: actorUserId,
       marketItemId: null,
       amount: value,
       type: "admin_grant",
-      referenceKey: `admin-grant:${actorUserId}:${target.profile.userId}:${randomUUID()}`
+      referenceKey: `admin-grant:${actorUserId}:${target.profile.userId}:${(0, import_node_crypto4.randomUUID)()}`
     });
   });
   return {
@@ -1998,7 +2009,7 @@ async function updateAnnouncement(userId, announcementId, input) {
     classroomId,
     scheduledAt: input.scheduledAt,
     expiresAt: input.expiresAt
-  }).where(eq(announcements.id, announcementId));
+  }).where((0, import_drizzle_orm.eq)(announcements.id, announcementId));
   await writeActivity({
     actorUserId: userId,
     classroomId: classroomId ?? void 0,
@@ -2012,7 +2023,7 @@ async function deleteAnnouncement(userId, announcementId) {
     userId,
     announcementId
   );
-  await db.delete(announcements).where(eq(announcements.id, announcementId));
+  await db.delete(announcements).where((0, import_drizzle_orm.eq)(announcements.id, announcementId));
   await writeActivity({
     actorUserId: userId,
     classroomId: announcement.classroomId ?? void 0,
@@ -2025,19 +2036,19 @@ async function listVisibleCalendarEvents(userId) {
   const db = await getDb();
   if (!db) return [];
   const profile = await getProfile(userId);
-  const personal = and(
-    eq(calendarEvents.visibility, "personal"),
-    eq(calendarEvents.authorUserId, userId)
+  const personal = (0, import_drizzle_orm.and)(
+    (0, import_drizzle_orm.eq)(calendarEvents.visibility, "personal"),
+    (0, import_drizzle_orm.eq)(calendarEvents.authorUserId, userId)
   );
-  const visible = profile ? or(
+  const visible = profile ? (0, import_drizzle_orm.or)(
     personal,
-    eq(calendarEvents.visibility, "global"),
-    and(
-      eq(calendarEvents.visibility, "classroom"),
-      eq(calendarEvents.classroomId, profile.profile.classroomId)
+    (0, import_drizzle_orm.eq)(calendarEvents.visibility, "global"),
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(calendarEvents.visibility, "classroom"),
+      (0, import_drizzle_orm.eq)(calendarEvents.classroomId, profile.profile.classroomId)
     )
-  ) : or(personal, eq(calendarEvents.visibility, "global"));
-  return db.select().from(calendarEvents).where(visible).orderBy(desc(calendarEvents.startsAt));
+  ) : (0, import_drizzle_orm.or)(personal, (0, import_drizzle_orm.eq)(calendarEvents.visibility, "global"));
+  return db.select().from(calendarEvents).where(visible).orderBy((0, import_drizzle_orm.desc)(calendarEvents.startsAt));
 }
 async function createCalendarEvent(userId, input) {
   const db = await getDb();
@@ -2065,7 +2076,7 @@ async function createCalendarEvent(userId, input) {
 async function updatePersonalCalendarEvent(userId, calendarEventId, input) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const event = (await db.select().from(calendarEvents).where(eq(calendarEvents.id, calendarEventId)).limit(1))[0];
+  const event = (await db.select().from(calendarEvents).where((0, import_drizzle_orm.eq)(calendarEvents.id, calendarEventId)).limit(1))[0];
   if (!event) throw new Error("CALENDAR_EVENT_NOT_FOUND");
   if (event.visibility !== "personal" || event.authorUserId !== userId)
     throw new Error("CALENDAR_EVENT_FORBIDDEN");
@@ -2076,29 +2087,29 @@ async function updatePersonalCalendarEvent(userId, calendarEventId, input) {
     title: input.title ?? event.title,
     startsAt,
     endsAt: input.endsAt === void 0 ? event.endsAt : input.endsAt
-  }).where(eq(calendarEvents.id, calendarEventId));
+  }).where((0, import_drizzle_orm.eq)(calendarEvents.id, calendarEventId));
 }
 async function deletePersonalCalendarEvent(userId, calendarEventId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const event = (await db.select().from(calendarEvents).where(eq(calendarEvents.id, calendarEventId)).limit(1))[0];
+  const event = (await db.select().from(calendarEvents).where((0, import_drizzle_orm.eq)(calendarEvents.id, calendarEventId)).limit(1))[0];
   if (!event) throw new Error("CALENDAR_EVENT_NOT_FOUND");
   if (event.visibility !== "personal" || event.authorUserId !== userId)
     throw new Error("CALENDAR_EVENT_FORBIDDEN");
-  await db.delete(calendarEvents).where(eq(calendarEvents.id, calendarEventId));
+  await db.delete(calendarEvents).where((0, import_drizzle_orm.eq)(calendarEvents.id, calendarEventId));
 }
 async function getRecommendedTestClassroomIds(userId, requestedClassroomId, allClassrooms = false) {
   const scope = await getAnnouncementManagementScope(userId);
   if (!scope.isAdmin) return [scope.profile.profile.classroomId];
   if (allClassrooms) {
     const db2 = await getDb();
-    const targets = db2 ? await db2.select({ id: classrooms.id }).from(classrooms).orderBy(desc(classrooms.createdAt)) : [];
+    const targets = db2 ? await db2.select({ id: classrooms.id }).from(classrooms).orderBy((0, import_drizzle_orm.desc)(classrooms.createdAt)) : [];
     if (!targets.length) throw new Error("CLASSROOM_REQUIRED");
     return targets.map((target) => target.id);
   }
   if (requestedClassroomId) return [requestedClassroomId];
   const db = await getDb();
-  const latest = db ? (await db.select({ id: classrooms.id }).from(classrooms).orderBy(desc(classrooms.createdAt)).limit(1))[0] : void 0;
+  const latest = db ? (await db.select({ id: classrooms.id }).from(classrooms).orderBy((0, import_drizzle_orm.desc)(classrooms.createdAt)).limit(1))[0] : void 0;
   if (!latest) throw new Error("CLASSROOM_REQUIRED");
   return [latest.id];
 }
@@ -2111,13 +2122,13 @@ async function createRecommendedTest(userId, input) {
     input.allClassrooms
   );
   const scope = await getAnnouncementManagementScope(userId);
-  const book = (await db.select().from(wordbooks).where(eq(wordbooks.id, input.wordbookId)).limit(1))[0];
+  const book = (await db.select().from(wordbooks).where((0, import_drizzle_orm.eq)(wordbooks.id, input.wordbookId)).limit(1))[0];
   if (!book) throw new Error("WORD_BOOK_NOT_FOUND");
   if (!scope.isAdmin && book.classroomId !== classroomIds[0] && book.ownerUserId !== userId)
     throw new Error("WORD_BOOK_FORBIDDEN");
   if (classroomIds.length > 1 && book.visibility !== "global")
     throw new Error("WORD_BOOK_FORBIDDEN");
-  const words2 = await db.select({ id: vocabularyWords.id }).from(vocabularyWords).where(eq(vocabularyWords.wordbookId, book.id)).orderBy(vocabularyWords.id);
+  const words2 = await db.select({ id: vocabularyWords.id }).from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, book.id)).orderBy(vocabularyWords.id);
   if (input.rangeStart < 1 || input.rangeEnd < input.rangeStart || input.rangeEnd > words2.length)
     throw new Error("TEST_RANGE_INVALID");
   const rangeLength = input.rangeEnd - input.rangeStart + 1;
@@ -2162,9 +2173,9 @@ async function decorateRecommendedTests(rows) {
   if (!db) return [];
   return Promise.all(
     rows.map(async (item) => {
-      const book = (await db.select().from(wordbooks).where(eq(wordbooks.id, item.wordbookId)).limit(1))[0];
+      const book = (await db.select().from(wordbooks).where((0, import_drizzle_orm.eq)(wordbooks.id, item.wordbookId)).limit(1))[0];
       if (!book) return null;
-      const words2 = await db.select().from(vocabularyWords).where(eq(vocabularyWords.wordbookId, item.wordbookId)).orderBy(vocabularyWords.id);
+      const words2 = await db.select().from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, item.wordbookId)).orderBy(vocabularyWords.id);
       const ranged = words2.slice(item.rangeStart - 1, item.rangeEnd);
       const shuffled = [...ranged];
       let seed = item.id * 1103515245 + 12345 >>> 0;
@@ -2178,10 +2189,10 @@ async function decorateRecommendedTests(rows) {
         userId: studyRecords.userId,
         userName: users.name,
         isCorrect: studyRecords.isCorrect
-      }).from(studyRecords).leftJoin(users, eq(users.id, studyRecords.userId)).where(
-        and(
-          eq(studyRecords.recommendedTestId, item.id),
-          eq(studyRecords.mode, "test")
+      }).from(studyRecords).leftJoin(users, (0, import_drizzle_orm.eq)(users.id, studyRecords.userId)).where(
+        (0, import_drizzle_orm.and)(
+          (0, import_drizzle_orm.eq)(studyRecords.recommendedTestId, item.id),
+          (0, import_drizzle_orm.eq)(studyRecords.mode, "test")
         )
       );
       const attemptMap = /* @__PURE__ */ new Map();
@@ -2220,21 +2231,21 @@ async function listRecommendedTestsForLearner(userId) {
   if (!profile) return [];
   const now = /* @__PURE__ */ new Date();
   const rows = await db.select().from(recommendedTests).where(
-    and(
-      eq(recommendedTests.classroomId, profile.profile.classroomId),
-      eq(recommendedTests.deliveryMode, "normal"),
-      lte(recommendedTests.availableFrom, now),
-      or(
-        isNull(recommendedTests.availableUntil),
-        gte(recommendedTests.availableUntil, now)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(recommendedTests.classroomId, profile.profile.classroomId),
+      (0, import_drizzle_orm.eq)(recommendedTests.deliveryMode, "normal"),
+      (0, import_drizzle_orm.lte)(recommendedTests.availableFrom, now),
+      (0, import_drizzle_orm.or)(
+        (0, import_drizzle_orm.isNull)(recommendedTests.availableUntil),
+        (0, import_drizzle_orm.gte)(recommendedTests.availableUntil, now)
       )
     )
-  ).orderBy(desc(recommendedTests.createdAt));
+  ).orderBy((0, import_drizzle_orm.desc)(recommendedTests.createdAt));
   const decorated = await decorateRecommendedTests(rows);
   const claims = await db.select({
     recommendedTestId: recommendedTestClaims.recommendedTestId,
     receivedWordbookId: recommendedTestClaims.receivedWordbookId
-  }).from(recommendedTestClaims).where(eq(recommendedTestClaims.userId, userId));
+  }).from(recommendedTestClaims).where((0, import_drizzle_orm.eq)(recommendedTestClaims.userId, userId));
   const claimByTest = new Map(
     claims.map((claim) => [claim.recommendedTestId, claim.receivedWordbookId])
   );
@@ -2251,21 +2262,21 @@ async function listAnnouncementRecommendedTests(userId) {
   if (!profile) return [];
   const now = /* @__PURE__ */ new Date();
   const rows = await db.select().from(recommendedTests).where(
-    and(
-      eq(recommendedTests.classroomId, profile.profile.classroomId),
-      eq(recommendedTests.deliveryMode, "announcement"),
-      lte(recommendedTests.availableFrom, now),
-      or(
-        isNull(recommendedTests.availableUntil),
-        gte(recommendedTests.availableUntil, now)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(recommendedTests.classroomId, profile.profile.classroomId),
+      (0, import_drizzle_orm.eq)(recommendedTests.deliveryMode, "announcement"),
+      (0, import_drizzle_orm.lte)(recommendedTests.availableFrom, now),
+      (0, import_drizzle_orm.or)(
+        (0, import_drizzle_orm.isNull)(recommendedTests.availableUntil),
+        (0, import_drizzle_orm.gte)(recommendedTests.availableUntil, now)
       )
     )
-  ).orderBy(desc(recommendedTests.createdAt));
+  ).orderBy((0, import_drizzle_orm.desc)(recommendedTests.createdAt));
   const decorated = await decorateRecommendedTests(rows);
   const claims = await db.select({
     recommendedTestId: recommendedTestClaims.recommendedTestId,
     receivedWordbookId: recommendedTestClaims.receivedWordbookId
-  }).from(recommendedTestClaims).where(eq(recommendedTestClaims.userId, userId));
+  }).from(recommendedTestClaims).where((0, import_drizzle_orm.eq)(recommendedTestClaims.userId, userId));
   const claimByTest = new Map(
     claims.map((claim) => [claim.recommendedTestId, claim.receivedWordbookId])
   );
@@ -2281,9 +2292,9 @@ async function claimAnnouncementRecommendedTest(userId, recommendedTestId) {
   const profile = await getProfile(userId);
   if (!profile) throw new Error("CLASSROOM_REQUIRED");
   const existing = (await db.select().from(recommendedTestClaims).where(
-    and(
-      eq(recommendedTestClaims.recommendedTestId, recommendedTestId),
-      eq(recommendedTestClaims.userId, userId)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(recommendedTestClaims.recommendedTestId, recommendedTestId),
+      (0, import_drizzle_orm.eq)(recommendedTestClaims.userId, userId)
     )
   ).limit(1))[0];
   if (existing)
@@ -2293,21 +2304,21 @@ async function claimAnnouncementRecommendedTest(userId, recommendedTestId) {
     };
   const now = /* @__PURE__ */ new Date();
   const item = (await db.select().from(recommendedTests).where(
-    and(
-      eq(recommendedTests.id, recommendedTestId),
-      eq(recommendedTests.classroomId, profile.profile.classroomId),
-      eq(recommendedTests.deliveryMode, "announcement"),
-      lte(recommendedTests.availableFrom, now),
-      or(
-        isNull(recommendedTests.availableUntil),
-        gte(recommendedTests.availableUntil, now)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(recommendedTests.id, recommendedTestId),
+      (0, import_drizzle_orm.eq)(recommendedTests.classroomId, profile.profile.classroomId),
+      (0, import_drizzle_orm.eq)(recommendedTests.deliveryMode, "announcement"),
+      (0, import_drizzle_orm.lte)(recommendedTests.availableFrom, now),
+      (0, import_drizzle_orm.or)(
+        (0, import_drizzle_orm.isNull)(recommendedTests.availableUntil),
+        (0, import_drizzle_orm.gte)(recommendedTests.availableUntil, now)
       )
     )
   ).limit(1))[0];
   if (!item) throw new Error("RECOMMENDED_TEST_NOT_AVAILABLE");
-  const sourceBook = (await db.select().from(wordbooks).where(eq(wordbooks.id, item.wordbookId)).limit(1))[0];
+  const sourceBook = (await db.select().from(wordbooks).where((0, import_drizzle_orm.eq)(wordbooks.id, item.wordbookId)).limit(1))[0];
   if (!sourceBook) throw new Error("WORD_BOOK_NOT_FOUND");
-  const sourceWords = await db.select().from(vocabularyWords).where(eq(vocabularyWords.wordbookId, item.wordbookId)).orderBy(vocabularyWords.id);
+  const sourceWords = await db.select().from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, item.wordbookId)).orderBy(vocabularyWords.id);
   const selectedWords = sourceWords.slice(item.rangeStart - 1, item.rangeEnd);
   if (!selectedWords.length) throw new Error("TEST_RANGE_INVALID");
   const insertedBook = await db.insert(wordbooks).values({
@@ -2346,9 +2357,9 @@ async function claimRecommendedWordbook(userId, recommendedTestId) {
   const profile = await getProfile(userId);
   if (!profile) throw new Error("CLASSROOM_REQUIRED");
   const existing = (await db.select().from(recommendedTestClaims).where(
-    and(
-      eq(recommendedTestClaims.recommendedTestId, recommendedTestId),
-      eq(recommendedTestClaims.userId, userId)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(recommendedTestClaims.recommendedTestId, recommendedTestId),
+      (0, import_drizzle_orm.eq)(recommendedTestClaims.userId, userId)
     )
   ).limit(1))[0];
   if (existing)
@@ -2358,21 +2369,21 @@ async function claimRecommendedWordbook(userId, recommendedTestId) {
     };
   const now = /* @__PURE__ */ new Date();
   const item = (await db.select().from(recommendedTests).where(
-    and(
-      eq(recommendedTests.id, recommendedTestId),
-      eq(recommendedTests.classroomId, profile.profile.classroomId),
-      eq(recommendedTests.deliveryType, "wordbook"),
-      lte(recommendedTests.availableFrom, now),
-      or(
-        isNull(recommendedTests.availableUntil),
-        gte(recommendedTests.availableUntil, now)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(recommendedTests.id, recommendedTestId),
+      (0, import_drizzle_orm.eq)(recommendedTests.classroomId, profile.profile.classroomId),
+      (0, import_drizzle_orm.eq)(recommendedTests.deliveryType, "wordbook"),
+      (0, import_drizzle_orm.lte)(recommendedTests.availableFrom, now),
+      (0, import_drizzle_orm.or)(
+        (0, import_drizzle_orm.isNull)(recommendedTests.availableUntil),
+        (0, import_drizzle_orm.gte)(recommendedTests.availableUntil, now)
       )
     )
   ).limit(1))[0];
   if (!item) throw new Error("RECOMMENDED_WORD_BOOK_NOT_AVAILABLE");
-  const sourceBook = (await db.select().from(wordbooks).where(eq(wordbooks.id, item.wordbookId)).limit(1))[0];
+  const sourceBook = (await db.select().from(wordbooks).where((0, import_drizzle_orm.eq)(wordbooks.id, item.wordbookId)).limit(1))[0];
   if (!sourceBook) throw new Error("WORD_BOOK_NOT_FOUND");
-  const sourceWords = await db.select().from(vocabularyWords).where(eq(vocabularyWords.wordbookId, item.wordbookId)).orderBy(vocabularyWords.id);
+  const sourceWords = await db.select().from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, item.wordbookId)).orderBy(vocabularyWords.id);
   const selectedWords = sourceWords.slice(item.rangeStart - 1, item.rangeEnd);
   if (!selectedWords.length) throw new Error("TEST_RANGE_INVALID");
   const insertedBook = await db.insert(wordbooks).values({
@@ -2409,21 +2420,21 @@ async function listManageableRecommendedTests(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const scope = await getAnnouncementManagementScope(userId);
-  const query = db.select().from(recommendedTests).orderBy(desc(recommendedTests.createdAt));
+  const query = db.select().from(recommendedTests).orderBy((0, import_drizzle_orm.desc)(recommendedTests.createdAt));
   const rows = scope.isAdmin ? await query : await query.where(
-    eq(recommendedTests.classroomId, scope.profile.profile.classroomId)
+    (0, import_drizzle_orm.eq)(recommendedTests.classroomId, scope.profile.profile.classroomId)
   );
   return decorateRecommendedTests(rows);
 }
 async function deleteRecommendedTest(userId, recommendedTestId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const item = (await db.select().from(recommendedTests).where(eq(recommendedTests.id, recommendedTestId)).limit(1))[0];
+  const item = (await db.select().from(recommendedTests).where((0, import_drizzle_orm.eq)(recommendedTests.id, recommendedTestId)).limit(1))[0];
   if (!item) throw new Error("RECOMMENDED_TEST_NOT_FOUND");
   const scope = await getAnnouncementManagementScope(userId);
   if (!scope.isAdmin && item.classroomId !== scope.profile?.profile.classroomId)
     throw new Error("CLASSROOM_MANAGER_REQUIRED");
-  await db.delete(recommendedTests).where(eq(recommendedTests.id, recommendedTestId));
+  await db.delete(recommendedTests).where((0, import_drizzle_orm.eq)(recommendedTests.id, recommendedTestId));
   await writeActivity({
     actorUserId: userId,
     classroomId: item.classroomId,
@@ -2436,22 +2447,22 @@ async function listVisibleWordbooks(userId, subject) {
   const db = await getDb();
   if (!db) return [];
   const membership = await getProfile(userId);
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   const isAdmin = account[0]?.role === "admin";
-  const visibility = membership ? or(
-    eq(wordbooks.visibility, "global"),
-    eq(wordbooks.ownerUserId, userId),
-    and(
-      eq(wordbooks.visibility, "classroom"),
-      eq(wordbooks.classroomId, membership.profile.classroomId)
+  const visibility = membership ? (0, import_drizzle_orm.or)(
+    (0, import_drizzle_orm.eq)(wordbooks.visibility, "global"),
+    (0, import_drizzle_orm.eq)(wordbooks.ownerUserId, userId),
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(wordbooks.visibility, "classroom"),
+      (0, import_drizzle_orm.eq)(wordbooks.classroomId, membership.profile.classroomId)
     )
-  ) : or(eq(wordbooks.visibility, "global"), eq(wordbooks.ownerUserId, userId));
+  ) : (0, import_drizzle_orm.or)((0, import_drizzle_orm.eq)(wordbooks.visibility, "global"), (0, import_drizzle_orm.eq)(wordbooks.ownerUserId, userId));
   const rows = await db.select().from(wordbooks).where(
-    subject ? and(visibility, eq(wordbooks.subject, subject)) : visibility
-  ).orderBy(desc(wordbooks.updatedAt));
+    subject ? (0, import_drizzle_orm.and)(visibility, (0, import_drizzle_orm.eq)(wordbooks.subject, subject)) : visibility
+  ).orderBy((0, import_drizzle_orm.desc)(wordbooks.updatedAt));
   return Promise.all(
     rows.map(async (book) => {
-      const words2 = await db.select().from(vocabularyWords).where(eq(vocabularyWords.wordbookId, book.id));
+      const words2 = await db.select().from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, book.id));
       const canManageClassroomMaterial = (membership?.profile.classroomRole === "teacher" || membership?.profile.classroomRole === "owner") && book.classroomId === membership.profile.classroomId;
       const canEdit = isAdmin || (book.visibility === "private" ? book.ownerUserId === userId : canManageClassroomMaterial);
       return { ...book, wordCount: words2.length, words: words2, canEdit };
@@ -2461,9 +2472,9 @@ async function listVisibleWordbooks(userId, subject) {
 async function getWordbookEditor(userId, wordbookId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const book = await db.select().from(wordbooks).where(eq(wordbooks.id, wordbookId)).limit(1);
+  const book = await db.select().from(wordbooks).where((0, import_drizzle_orm.eq)(wordbooks.id, wordbookId)).limit(1);
   if (!book[0]) throw new Error("WORD_BOOK_NOT_FOUND");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   const profile = await getProfile(userId);
   const isClassroomMaterial = book[0].visibility === "classroom" || book[0].visibility === "global";
   const canManageClassroomMaterial = (profile?.profile.classroomRole === "teacher" || profile?.profile.classroomRole === "owner") && book[0].classroomId === profile.profile.classroomId;
@@ -2478,12 +2489,12 @@ async function createWordbook(userId, input) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const profile = await getProfile(userId);
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   const isAdmin = account[0]?.role === "admin";
   const isManager = profile?.profile.classroomRole === "teacher" || profile?.profile.classroomRole === "owner";
   if (!isAdmin && !isManager) {
-    const ownedCount = (await db.select({ total: count(wordbooks.id) }).from(wordbooks).where(eq(wordbooks.ownerUserId, userId)))[0]?.total ?? 0;
-    const entitlement = (await db.select({ extraDeckSlots: premiumEntitlements.extraDeckSlots }).from(premiumEntitlements).where(eq(premiumEntitlements.userId, userId)).limit(1))[0];
+    const ownedCount = (await db.select({ total: (0, import_drizzle_orm.count)(wordbooks.id) }).from(wordbooks).where((0, import_drizzle_orm.eq)(wordbooks.ownerUserId, userId)))[0]?.total ?? 0;
+    const entitlement = (await db.select({ extraDeckSlots: premiumEntitlements.extraDeckSlots }).from(premiumEntitlements).where((0, import_drizzle_orm.eq)(premiumEntitlements.userId, userId)).limit(1))[0];
     if (ownedCount >= 3 + (entitlement?.extraDeckSlots ?? 0)) throw new Error("WORDBOOK_LIMIT_REACHED");
   }
   const creationPolicy = await getWordbookCreationPolicy();
@@ -2535,7 +2546,7 @@ async function addWordToWordbook(userId, input) {
 async function getVocabularyWordEditor(userId, vocabularyWordId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const row = await db.select().from(vocabularyWords).where(eq(vocabularyWords.id, vocabularyWordId)).limit(1);
+  const row = await db.select().from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.id, vocabularyWordId)).limit(1);
   if (!row[0]) throw new Error("WORD_BOOK_NOT_FOUND");
   const editor = await getWordbookEditor(userId, row[0].wordbookId);
   return { ...editor, vocabularyWord: row[0] };
@@ -2545,7 +2556,7 @@ async function updateVocabularyWord(userId, vocabularyWordId, input) {
     userId,
     vocabularyWordId
   );
-  await db.update(vocabularyWords).set(input).where(eq(vocabularyWords.id, vocabularyWordId));
+  await db.update(vocabularyWords).set(input).where((0, import_drizzle_orm.eq)(vocabularyWords.id, vocabularyWordId));
   await writeActivity({
     actorUserId: userId,
     classroomId: book.classroomId ?? void 0,
@@ -2568,7 +2579,7 @@ async function uploadVocabularyWordImage(userId, vocabularyWordId, dataUrl) {
     buffer,
     contentType
   );
-  await db.update(vocabularyWords).set({ imageUrl: uploaded.url }).where(eq(vocabularyWords.id, vocabularyWordId));
+  await db.update(vocabularyWords).set({ imageUrl: uploaded.url }).where((0, import_drizzle_orm.eq)(vocabularyWords.id, vocabularyWordId));
   await writeActivity({
     actorUserId: userId,
     classroomId: book.classroomId ?? void 0,
@@ -2583,9 +2594,9 @@ async function deleteVocabularyWord(userId, vocabularyWordId) {
     userId,
     vocabularyWordId
   );
-  await db.delete(vocabularyWordNotes).where(eq(vocabularyWordNotes.wordId, vocabularyWordId));
-  await db.delete(studyRecords).where(eq(studyRecords.wordId, vocabularyWordId));
-  await db.delete(vocabularyWords).where(eq(vocabularyWords.id, vocabularyWordId));
+  await db.delete(vocabularyWordNotes).where((0, import_drizzle_orm.eq)(vocabularyWordNotes.wordId, vocabularyWordId));
+  await db.delete(studyRecords).where((0, import_drizzle_orm.eq)(studyRecords.wordId, vocabularyWordId));
+  await db.delete(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.id, vocabularyWordId));
   await writeActivity({
     actorUserId: userId,
     classroomId: book.classroomId ?? void 0,
@@ -2597,7 +2608,7 @@ async function deleteVocabularyWord(userId, vocabularyWordId) {
 async function previewWordbookCsv(userId, input) {
   const { db } = await getWordbookEditor(userId, input.wordbookId);
   const [existing, parsed] = await Promise.all([
-    db.select({ front: vocabularyWords.front, back: vocabularyWords.back }).from(vocabularyWords).where(eq(vocabularyWords.wordbookId, input.wordbookId)),
+    db.select({ front: vocabularyWords.front, back: vocabularyWords.back }).from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, input.wordbookId)),
     Promise.resolve(previewVocabularyRows(input.csvText))
   ]);
   const knownPairs = new Set(
@@ -2648,7 +2659,7 @@ async function exportWordbookCsv(userId, wordbookId) {
     front: vocabularyWords.front,
     back: vocabularyWords.back,
     reading: vocabularyWords.reading
-  }).from(vocabularyWords).where(eq(vocabularyWords.wordbookId, wordbookId)).orderBy(vocabularyWords.id);
+  }).from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, wordbookId)).orderBy(vocabularyWords.id);
   return { title: book.title, words: words2 };
 }
 async function downloadVisibleWordbookCsv(userId, wordbookId) {
@@ -2668,37 +2679,37 @@ async function downloadVisibleWordbookCsv(userId, wordbookId) {
 async function listManageableWordbooks(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   const profile = await getProfile(userId);
   const canManage = account[0]?.role === "admin" || profile?.profile.classroomRole === "teacher" || profile?.profile.classroomRole === "owner";
   if (!canManage)
     throw new Error(
       profile ? "CLASSROOM_MANAGER_REQUIRED" : "CLASSROOM_REQUIRED"
     );
-  const where = account[0]?.role === "admin" ? or(
-    eq(wordbooks.visibility, "classroom"),
-    eq(wordbooks.visibility, "global"),
-    and(
-      eq(wordbooks.visibility, "private"),
-      eq(wordbooks.ownerUserId, userId)
+  const where = account[0]?.role === "admin" ? (0, import_drizzle_orm.or)(
+    (0, import_drizzle_orm.eq)(wordbooks.visibility, "classroom"),
+    (0, import_drizzle_orm.eq)(wordbooks.visibility, "global"),
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(wordbooks.visibility, "private"),
+      (0, import_drizzle_orm.eq)(wordbooks.ownerUserId, userId)
     )
-  ) : and(
-    or(
-      and(
-        eq(wordbooks.visibility, "classroom"),
-        eq(wordbooks.classroomId, profile.profile.classroomId)
+  ) : (0, import_drizzle_orm.and)(
+    (0, import_drizzle_orm.or)(
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(wordbooks.visibility, "classroom"),
+        (0, import_drizzle_orm.eq)(wordbooks.classroomId, profile.profile.classroomId)
       ),
-      and(
-        eq(wordbooks.visibility, "global"),
-        eq(wordbooks.classroomId, profile.profile.classroomId)
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(wordbooks.visibility, "global"),
+        (0, import_drizzle_orm.eq)(wordbooks.classroomId, profile.profile.classroomId)
       ),
-      and(
-        eq(wordbooks.visibility, "private"),
-        eq(wordbooks.ownerUserId, userId)
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(wordbooks.visibility, "private"),
+        (0, import_drizzle_orm.eq)(wordbooks.ownerUserId, userId)
       )
     )
   );
-  const query = db.select().from(wordbooks).orderBy(desc(wordbooks.updatedAt));
+  const query = db.select().from(wordbooks).orderBy((0, import_drizzle_orm.desc)(wordbooks.updatedAt));
   const rows = where ? await query.where(where) : await query;
   return Promise.all(
     rows.map(async (book) => {
@@ -2710,7 +2721,7 @@ async function listManageableWordbooks(userId) {
         imageUrl: vocabularyWords.imageUrl,
         exampleSentence: vocabularyWords.exampleSentence,
         exampleTranslation: vocabularyWords.exampleTranslation
-      }).from(vocabularyWords).where(eq(vocabularyWords.wordbookId, book.id)).orderBy(vocabularyWords.id);
+      }).from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, book.id)).orderBy(vocabularyWords.id);
       return { ...book, wordCount: words2.length, words: words2 };
     })
   );
@@ -2722,7 +2733,7 @@ async function updateWordbook(userId, wordbookId, input) {
   );
   if (input.visibility === "classroom" && !isAdmin && profile?.profile.classroomRole !== "teacher" && profile?.profile.classroomRole !== "owner")
     throw new Error("CLASSROOM_MANAGER_REQUIRED");
-  await db.update(wordbooks).set({ title: input.title, visibility: input.visibility }).where(eq(wordbooks.id, wordbookId));
+  await db.update(wordbooks).set({ title: input.title, visibility: input.visibility }).where((0, import_drizzle_orm.eq)(wordbooks.id, wordbookId));
   await writeActivity({
     actorUserId: userId,
     classroomId: book.classroomId ?? void 0,
@@ -2733,14 +2744,14 @@ async function updateWordbook(userId, wordbookId, input) {
 }
 async function deleteWordbook(userId, wordbookId) {
   const { db, book } = await getWordbookEditor(userId, wordbookId);
-  const wordIds = await db.select({ id: vocabularyWords.id }).from(vocabularyWords).where(eq(vocabularyWords.wordbookId, wordbookId));
+  const wordIds = await db.select({ id: vocabularyWords.id }).from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, wordbookId));
   if (wordIds.length) {
     const ids = wordIds.map((word) => word.id);
-    await db.delete(vocabularyWordNotes).where(inArray(vocabularyWordNotes.wordId, ids));
-    await db.delete(studyRecords).where(inArray(studyRecords.wordId, ids));
+    await db.delete(vocabularyWordNotes).where((0, import_drizzle_orm.inArray)(vocabularyWordNotes.wordId, ids));
+    await db.delete(studyRecords).where((0, import_drizzle_orm.inArray)(studyRecords.wordId, ids));
   }
-  await db.delete(vocabularyWords).where(eq(vocabularyWords.wordbookId, wordbookId));
-  await db.delete(wordbooks).where(eq(wordbooks.id, wordbookId));
+  await db.delete(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, wordbookId));
+  await db.delete(wordbooks).where((0, import_drizzle_orm.eq)(wordbooks.id, wordbookId));
   await writeActivity({
     actorUserId: userId,
     classroomId: book.classroomId ?? void 0,
@@ -2781,7 +2792,7 @@ async function listReviewWords(userId) {
     isCorrect: studyRecords.isCorrect,
     practiceRating: studyRecords.practiceRating,
     answeredAt: studyRecords.answeredAt
-  }).from(studyRecords).where(and(eq(studyRecords.userId, userId), isNotNull(studyRecords.wordId))).orderBy(desc(studyRecords.answeredAt), desc(studyRecords.id)).limit(300);
+  }).from(studyRecords).where((0, import_drizzle_orm.and)((0, import_drizzle_orm.eq)(studyRecords.userId, userId), (0, import_drizzle_orm.isNotNull)(studyRecords.wordId))).orderBy((0, import_drizzle_orm.desc)(studyRecords.answeredAt), (0, import_drizzle_orm.desc)(studyRecords.id)).limit(300);
   const latestByWord = /* @__PURE__ */ new Map();
   for (const record of records)
     if (record.wordId !== null && !latestByWord.has(record.wordId))
@@ -2841,8 +2852,8 @@ async function getLearningDashboard(userId) {
       practiceRating: studyRecords.practiceRating,
       answeredAt: studyRecords.answeredAt
     }).from(studyRecords).where(
-      and(eq(studyRecords.userId, userId), isNotNull(studyRecords.wordId))
-    ).orderBy(desc(studyRecords.answeredAt), desc(studyRecords.id)).limit(1e3)
+      (0, import_drizzle_orm.and)((0, import_drizzle_orm.eq)(studyRecords.userId, userId), (0, import_drizzle_orm.isNotNull)(studyRecords.wordId))
+    ).orderBy((0, import_drizzle_orm.desc)(studyRecords.answeredAt), (0, import_drizzle_orm.desc)(studyRecords.id)).limit(1e3)
   ]);
   const latestByWord = /* @__PURE__ */ new Map();
   const latestPracticeRatingByWord = /* @__PURE__ */ new Map();
@@ -2941,7 +2952,7 @@ async function recordFocusSession(userId, input) {
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const profile = await getProfile(userId);
   if (!profile) throw new Error("CLASSROOM_REQUIRED");
-  const existing = await db.select({ userId: focusSessions.userId }).from(focusSessions).where(eq(focusSessions.clientSessionId, input.clientSessionId)).limit(1);
+  const existing = await db.select({ userId: focusSessions.userId }).from(focusSessions).where((0, import_drizzle_orm.eq)(focusSessions.clientSessionId, input.clientSessionId)).limit(1);
   if (existing[0]) {
     if (existing[0].userId !== userId)
       throw new Error("FOCUS_SESSION_CONFLICT");
@@ -2967,7 +2978,7 @@ async function recordLearningSession(userId, input) {
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const profile = await getProfile(userId);
   if (!profile) throw new Error("CLASSROOM_REQUIRED");
-  const existing = await db.select({ userId: focusSessions.userId }).from(focusSessions).where(eq(focusSessions.clientSessionId, input.clientSessionId)).limit(1);
+  const existing = await db.select({ userId: focusSessions.userId }).from(focusSessions).where((0, import_drizzle_orm.eq)(focusSessions.clientSessionId, input.clientSessionId)).limit(1);
   if (existing[0]) {
     if (existing[0].userId !== userId)
       throw new Error("FOCUS_SESSION_CONFLICT");
@@ -2994,9 +3005,9 @@ async function getLearningSummary(userId) {
       records: 0
     };
   const [sessions, records, restored] = await Promise.all([
-    db.select().from(focusSessions).where(eq(focusSessions.userId, userId)),
-    db.select().from(studyRecords).where(eq(studyRecords.userId, userId)).orderBy(desc(studyRecords.answeredAt)).limit(120),
-    db.select({ dateKey: revivalDays.dateKey }).from(revivalDays).where(eq(revivalDays.userId, userId))
+    db.select().from(focusSessions).where((0, import_drizzle_orm.eq)(focusSessions.userId, userId)),
+    db.select().from(studyRecords).where((0, import_drizzle_orm.eq)(studyRecords.userId, userId)).orderBy((0, import_drizzle_orm.desc)(studyRecords.answeredAt)).limit(120),
+    db.select({ dateKey: revivalDays.dateKey }).from(revivalDays).where((0, import_drizzle_orm.eq)(revivalDays.userId, userId))
   ]);
   const totalFocusSeconds = sessions.filter((session) => session.source !== "timer").reduce((sum, session) => sum + session.focusSeconds, 0);
   const retention = records.length ? Math.round(
@@ -3045,13 +3056,13 @@ async function createInitialMonsterProfile(userId) {
   const profileId = profile[0]?.id;
   if (!profileId) throw new Error("MONSTER_PROFILE_CREATE_FAILED");
   if (egg[0]?.id)
-    await db.update(monsterEggs).set({ monsterProfileId: profileId }).where(eq(monsterEggs.id, egg[0].id));
-  return (await db.select().from(monsterProfiles).where(eq(monsterProfiles.id, profileId)).limit(1))[0];
+    await db.update(monsterEggs).set({ monsterProfileId: profileId }).where((0, import_drizzle_orm.eq)(monsterEggs.id, egg[0].id));
+  return (await db.select().from(monsterProfiles).where((0, import_drizzle_orm.eq)(monsterProfiles.id, profileId)).limit(1))[0];
 }
 async function ensureMonsterEgg(userId, eggNumber, source) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const existing = await db.select().from(monsterEggs).where(and(eq(monsterEggs.userId, userId), eq(monsterEggs.source, source))).limit(1);
+  const existing = await db.select().from(monsterEggs).where((0, import_drizzle_orm.and)((0, import_drizzle_orm.eq)(monsterEggs.userId, userId), (0, import_drizzle_orm.eq)(monsterEggs.source, source))).limit(1);
   if (!existing[0])
     await db.insert(monsterEggs).values({ userId, eggNumber, source });
 }
@@ -3059,15 +3070,15 @@ async function getMonsterDashboard(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const [sessions, records, activities, claims, profiles] = await Promise.all([
-    db.select().from(focusSessions).where(eq(focusSessions.userId, userId)),
-    db.select().from(studyRecords).where(eq(studyRecords.userId, userId)).orderBy(desc(studyRecords.answeredAt)),
+    db.select().from(focusSessions).where((0, import_drizzle_orm.eq)(focusSessions.userId, userId)),
+    db.select().from(studyRecords).where((0, import_drizzle_orm.eq)(studyRecords.userId, userId)).orderBy((0, import_drizzle_orm.desc)(studyRecords.answeredAt)),
     db.select({
       action: activityLogs.action,
       details: activityLogs.details,
       createdAt: activityLogs.createdAt
-    }).from(activityLogs).where(eq(activityLogs.actorUserId, userId)).orderBy(desc(activityLogs.createdAt)),
-    db.select().from(monsterMissionClaims).where(eq(monsterMissionClaims.userId, userId)),
-    db.select().from(monsterProfiles).where(eq(monsterProfiles.userId, userId)).orderBy(desc(monsterProfiles.createdAt))
+    }).from(activityLogs).where((0, import_drizzle_orm.eq)(activityLogs.actorUserId, userId)).orderBy((0, import_drizzle_orm.desc)(activityLogs.createdAt)),
+    db.select().from(monsterMissionClaims).where((0, import_drizzle_orm.eq)(monsterMissionClaims.userId, userId)),
+    db.select().from(monsterProfiles).where((0, import_drizzle_orm.eq)(monsterProfiles.userId, userId)).orderBy((0, import_drizzle_orm.desc)(monsterProfiles.createdAt))
   ]);
   const totalFocusSeconds = sessions.filter((session) => session.source !== "timer").reduce((sum, session) => sum + session.focusSeconds, 0);
   if (totalFocusSeconds >= 260 * 60 * 60)
@@ -3108,9 +3119,9 @@ async function getMonsterDashboard(userId) {
       null
     );
     activeCompletedAt = latestFocusCompletedAt && latestFocusCompletedAt > now ? latestFocusCompletedAt : now;
-    await db.update(monsterProfiles).set({ completedAt: activeCompletedAt }).where(eq(monsterProfiles.id, active.id));
+    await db.update(monsterProfiles).set({ completedAt: activeCompletedAt }).where((0, import_drizzle_orm.eq)(monsterProfiles.id, active.id));
   }
-  const eggs = await db.select().from(monsterEggs).where(eq(monsterEggs.userId, userId)).orderBy(desc(monsterEggs.acquiredAt));
+  const eggs = await db.select().from(monsterEggs).where((0, import_drizzle_orm.eq)(monsterEggs.userId, userId)).orderBy((0, import_drizzle_orm.desc)(monsterEggs.acquiredAt));
   const images = await db.select().from(monsterImageSettings).orderBy(monsterImageSettings.slotKey);
   const background = await getMonsterBackground();
   const missionBackground = await getMissionBackground();
@@ -3197,7 +3208,7 @@ async function claimMonsterMission(userId, missionKey, periodKey) {
         coins: reward.coins ?? 0
       });
       if (reward.coins) {
-        await tx.update(users).set({ marketCoins: sql`${users.marketCoins} + ${reward.coins}` }).where(eq(users.id, userId));
+        await tx.update(users).set({ marketCoins: import_drizzle_orm.sql`${users.marketCoins} + ${reward.coins}` }).where((0, import_drizzle_orm.eq)(users.id, userId));
         await tx.insert(marketCoinTransactions).values({
           userId,
           counterpartyUserId: null,
@@ -3244,7 +3255,7 @@ async function claimAvailableMonsterMissions(userId) {
         coins: reward.coins ?? 0
       });
       if (reward.coins) {
-        await tx.update(users).set({ marketCoins: sql`${users.marketCoins} + ${reward.coins}` }).where(eq(users.id, userId));
+        await tx.update(users).set({ marketCoins: import_drizzle_orm.sql`${users.marketCoins} + ${reward.coins}` }).where((0, import_drizzle_orm.eq)(users.id, userId));
         await tx.insert(marketCoinTransactions).values({
           userId,
           counterpartyUserId: null,
@@ -3289,7 +3300,7 @@ async function evolveMonster(userId) {
   if (!dashboard.active.canEvolve || currentStage >= 13)
     throw new Error("MONSTER_EVOLUTION_NOT_READY");
   const nextStage = currentStage + 1;
-  await db.update(monsterProfiles).set({ evolutionStage: nextStage }).where(eq(monsterProfiles.id, dashboard.active.id));
+  await db.update(monsterProfiles).set({ evolutionStage: nextStage }).where((0, import_drizzle_orm.eq)(monsterProfiles.id, dashboard.active.id));
   return { stage: nextStage };
 }
 async function startNewMonster(userId, eggNumber) {
@@ -3307,13 +3318,13 @@ async function startNewMonster(userId, eggNumber) {
     const createdEgg = await db.insert(monsterEggs).values({ userId, eggNumber, source: "completion" }).$returningId();
     const createdEggId = createdEgg[0]?.id;
     if (!createdEggId) throw new Error("MONSTER_EGG_CREATE_FAILED");
-    egg = (await db.select().from(monsterEggs).where(eq(monsterEggs.id, createdEggId)).limit(1))[0];
+    egg = (await db.select().from(monsterEggs).where((0, import_drizzle_orm.eq)(monsterEggs.id, createdEggId)).limit(1))[0];
   }
   if (!egg) throw new Error("MONSTER_EGG_UNAVAILABLE");
   await db.update(monsterProfiles).set({
     active: false,
     completedAt: dashboard.active.completedAt ?? /* @__PURE__ */ new Date()
-  }).where(eq(monsterProfiles.id, dashboard.active.id));
+  }).where((0, import_drizzle_orm.eq)(monsterProfiles.id, dashboard.active.id));
   const created = await db.insert(monsterProfiles).values({
     userId,
     eggNumber,
@@ -3322,25 +3333,25 @@ async function startNewMonster(userId, eggNumber) {
   }).$returningId();
   const profileId = created[0]?.id;
   if (!profileId) throw new Error("MONSTER_PROFILE_CREATE_FAILED");
-  await db.update(monsterEggs).set({ consumedAt: /* @__PURE__ */ new Date(), monsterProfileId: profileId }).where(eq(monsterEggs.id, egg.id));
+  await db.update(monsterEggs).set({ consumedAt: /* @__PURE__ */ new Date(), monsterProfileId: profileId }).where((0, import_drizzle_orm.eq)(monsterEggs.id, egg.id));
   return { profileId };
 }
 async function getMonsterBackground() {
   const db = await getDb();
   if (!db) return { imageUrl: null };
-  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, MONSTER_BACKGROUND_SETTING_KEY)).limit(1);
+  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, MONSTER_BACKGROUND_SETTING_KEY)).limit(1);
   return { imageUrl: row[0]?.value ?? null };
 }
 async function getMonsterPageBackground() {
   const db = await getDb();
   if (!db) return { imageUrl: null };
-  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, MONSTER_PAGE_BACKGROUND_SETTING_KEY)).limit(1);
+  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, MONSTER_PAGE_BACKGROUND_SETTING_KEY)).limit(1);
   return { imageUrl: row[0]?.value ?? null };
 }
 async function getMissionBackground() {
   const db = await getDb();
   if (!db) return { imageUrl: null };
-  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, MISSION_BACKGROUND_SETTING_KEY)).limit(1);
+  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, MISSION_BACKGROUND_SETTING_KEY)).limit(1);
   return { imageUrl: row[0]?.value ?? null };
 }
 async function saveSettingImage(userId, dataUrl, key, pathPrefix) {
@@ -3351,11 +3362,11 @@ async function saveSettingImage(userId, dataUrl, key, pathPrefix) {
   const buffer = Buffer.from(match[2], "base64");
   if (!buffer.length || buffer.length > 5e6) throw new Error("MONSTER_BACKGROUND_INVALID");
   const extension = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
-  const uploaded = await storagePut(`settings/${pathPrefix}-${randomUUID()}.${extension}`, buffer, contentType);
+  const uploaded = await storagePut(`settings/${pathPrefix}-${(0, import_node_crypto4.randomUUID)()}.${extension}`, buffer, contentType);
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, key)).limit(1);
-  if (existing[0]) await db.update(siteSettings).set({ value: uploaded.url }).where(eq(siteSettings.key, key));
+  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, key)).limit(1);
+  if (existing[0]) await db.update(siteSettings).set({ value: uploaded.url }).where((0, import_drizzle_orm.eq)(siteSettings.key, key));
   else await db.insert(siteSettings).values({ key, value: uploaded.url });
   return { imageUrl: uploaded.url };
 }
@@ -3366,7 +3377,7 @@ async function clearMissionBackground(userId) {
   await requireGlobalAdmin(userId);
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  await db.delete(siteSettings).where(eq(siteSettings.key, MISSION_BACKGROUND_SETTING_KEY));
+  await db.delete(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, MISSION_BACKGROUND_SETTING_KEY));
   return { success: true };
 }
 async function saveMonsterBackground(userId, dataUrl) {
@@ -3379,15 +3390,15 @@ async function saveMonsterBackground(userId, dataUrl) {
     throw new Error("MONSTER_BACKGROUND_INVALID");
   const extension = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
   const uploaded = await storagePut(
-    `settings/monster-background-${randomUUID()}.${extension}`,
+    `settings/monster-background-${(0, import_node_crypto4.randomUUID)()}.${extension}`,
     buffer,
     contentType
   );
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, MONSTER_BACKGROUND_SETTING_KEY)).limit(1);
+  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, MONSTER_BACKGROUND_SETTING_KEY)).limit(1);
   if (existing[0])
-    await db.update(siteSettings).set({ value: uploaded.url }).where(eq(siteSettings.key, MONSTER_BACKGROUND_SETTING_KEY));
+    await db.update(siteSettings).set({ value: uploaded.url }).where((0, import_drizzle_orm.eq)(siteSettings.key, MONSTER_BACKGROUND_SETTING_KEY));
   else
     await db.insert(siteSettings).values({ key: MONSTER_BACKGROUND_SETTING_KEY, value: uploaded.url });
   return { imageUrl: uploaded.url };
@@ -3404,14 +3415,14 @@ async function clearMonsterPageBackground(userId) {
   await requireGlobalAdmin(userId);
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  await db.delete(siteSettings).where(eq(siteSettings.key, MONSTER_PAGE_BACKGROUND_SETTING_KEY));
+  await db.delete(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, MONSTER_PAGE_BACKGROUND_SETTING_KEY));
   return { success: true };
 }
 async function clearMonsterBackground(userId) {
   await requireGlobalAdmin(userId);
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  await db.delete(siteSettings).where(eq(siteSettings.key, MONSTER_BACKGROUND_SETTING_KEY));
+  await db.delete(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, MONSTER_BACKGROUND_SETTING_KEY));
   return { success: true };
 }
 async function uploadMonsterImage(userId, input) {
@@ -3500,8 +3511,8 @@ async function getLearningTrend(userId, period) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const [sessions, records] = await Promise.all([
-    db.select().from(focusSessions).where(eq(focusSessions.userId, userId)),
-    db.select().from(studyRecords).where(eq(studyRecords.userId, userId))
+    db.select().from(focusSessions).where((0, import_drizzle_orm.eq)(focusSessions.userId, userId)),
+    db.select().from(studyRecords).where((0, import_drizzle_orm.eq)(studyRecords.userId, userId))
   ]);
   const points = createTrendBuckets(period);
   const byKey = new Map(points.map((point) => [point.key, point]));
@@ -3527,7 +3538,7 @@ async function getLearningTrend(userId, period) {
 async function getManagementInsights(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   const profile = await getProfile(userId);
   if (account[0]?.role !== "admin" && profile?.profile.classroomRole !== "owner" && profile?.profile.classroomRole !== "teacher")
     throw new Error("GLOBAL_MANAGER_REQUIRED");
@@ -3540,7 +3551,7 @@ async function getManagementInsights(userId) {
       log: activityLogs,
       actorName: users.name,
       classroomName: classrooms.name
-    }).from(activityLogs).leftJoin(users, eq(activityLogs.actorUserId, users.id)).leftJoin(classrooms, eq(activityLogs.classroomId, classrooms.id)).orderBy(desc(activityLogs.createdAt)).limit(40)
+    }).from(activityLogs).leftJoin(users, (0, import_drizzle_orm.eq)(activityLogs.actorUserId, users.id)).leftJoin(classrooms, (0, import_drizzle_orm.eq)(activityLogs.classroomId, classrooms.id)).orderBy((0, import_drizzle_orm.desc)(activityLogs.createdAt)).limit(40)
   ]);
   const include = (classroomId) => classroomFilter === void 0 || classroomId === classroomFilter;
   const scopedMembers = members.filter(
@@ -3580,7 +3591,7 @@ async function listSavedStudySets(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const [sets, books] = await Promise.all([
-    db.select().from(savedStudySets).where(eq(savedStudySets.userId, userId)).orderBy(desc(savedStudySets.updatedAt)),
+    db.select().from(savedStudySets).where((0, import_drizzle_orm.eq)(savedStudySets.userId, userId)).orderBy((0, import_drizzle_orm.desc)(savedStudySets.updatedAt)),
     listVisibleWordbooks(userId)
   ]);
   return sets.map((set) => {
@@ -3611,10 +3622,10 @@ async function saveStudySet(userId, input) {
     throw new Error("STUDY_SET_RANGE_INVALID");
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   if (account[0]?.role !== "admin") {
-    const ownedCount = (await db.select({ total: count(savedStudySets.id) }).from(savedStudySets).where(eq(savedStudySets.userId, userId)))[0]?.total ?? 0;
-    const entitlement = (await db.select({ extraDeckSlots: premiumEntitlements.extraDeckSlots }).from(premiumEntitlements).where(eq(premiumEntitlements.userId, userId)).limit(1))[0];
+    const ownedCount = (await db.select({ total: (0, import_drizzle_orm.count)(savedStudySets.id) }).from(savedStudySets).where((0, import_drizzle_orm.eq)(savedStudySets.userId, userId)))[0]?.total ?? 0;
+    const entitlement = (await db.select({ extraDeckSlots: premiumEntitlements.extraDeckSlots }).from(premiumEntitlements).where((0, import_drizzle_orm.eq)(premiumEntitlements.userId, userId)).limit(1))[0];
     if (ownedCount >= 3 + (entitlement?.extraDeckSlots ?? 0)) throw new Error("STUDY_SET_LIMIT_REACHED");
   }
   const created = await db.insert(savedStudySets).values({
@@ -3627,7 +3638,7 @@ async function saveStudySet(userId, input) {
 async function sendNewsWordToStudySet(userId, input) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const set = (await db.select().from(savedStudySets).where(and(eq(savedStudySets.id, input.savedStudySetId), eq(savedStudySets.userId, userId))).limit(1))[0];
+  const set = (await db.select().from(savedStudySets).where((0, import_drizzle_orm.and)((0, import_drizzle_orm.eq)(savedStudySets.id, input.savedStudySetId), (0, import_drizzle_orm.eq)(savedStudySets.userId, userId))).limit(1))[0];
   if (!set) throw new Error("STUDY_SET_FORBIDDEN");
   const inserted = await addWordToWordbook(userId, { wordbookId: set.wordbookId, front: input.front, back: input.back, source: "manual" });
   let extraWordIds = [];
@@ -3639,7 +3650,7 @@ async function sendNewsWordToStudySet(userId, input) {
   }
   if (inserted.id) {
     extraWordIds = Array.from(/* @__PURE__ */ new Set([...extraWordIds, inserted.id]));
-    await db.update(savedStudySets).set({ extraWordIds: JSON.stringify(extraWordIds) }).where(eq(savedStudySets.id, set.id));
+    await db.update(savedStudySets).set({ extraWordIds: JSON.stringify(extraWordIds) }).where((0, import_drizzle_orm.eq)(savedStudySets.id, set.id));
   }
   return { ...inserted, savedStudySetId: set.id };
 }
@@ -3647,9 +3658,9 @@ async function deleteSavedStudySet(userId, savedStudySetId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   await db.delete(savedStudySets).where(
-    and(
-      eq(savedStudySets.id, savedStudySetId),
-      eq(savedStudySets.userId, userId)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(savedStudySets.id, savedStudySetId),
+      (0, import_drizzle_orm.eq)(savedStudySets.userId, userId)
     )
   );
 }
@@ -3661,7 +3672,7 @@ async function updateOwnDisplayName(userId, displayName) {
     throw new Error("DISPLAY_NAME_INVALID");
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  await db.update(studentProfiles).set({ displayName: normalized }).where(eq(studentProfiles.id, profile.profile.id));
+  await db.update(studentProfiles).set({ displayName: normalized }).where((0, import_drizzle_orm.eq)(studentProfiles.id, profile.profile.id));
   return { displayName: normalized };
 }
 async function uploadOwnAvatar(userId, dataUrl) {
@@ -3681,7 +3692,7 @@ async function uploadOwnAvatar(userId, dataUrl) {
   );
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  await db.update(studentProfiles).set({ avatarUrl: uploaded.url }).where(eq(studentProfiles.id, profile.profile.id));
+  await db.update(studentProfiles).set({ avatarUrl: uploaded.url }).where((0, import_drizzle_orm.eq)(studentProfiles.id, profile.profile.id));
   return { avatarUrl: uploaded.url };
 }
 async function listVocabularyWordNotes(userId) {
@@ -3691,7 +3702,7 @@ async function listVocabularyWordNotes(userId) {
     wordId: vocabularyWordNotes.wordId,
     note: vocabularyWordNotes.note,
     updatedAt: vocabularyWordNotes.updatedAt
-  }).from(vocabularyWordNotes).where(eq(vocabularyWordNotes.userId, userId));
+  }).from(vocabularyWordNotes).where((0, import_drizzle_orm.eq)(vocabularyWordNotes.userId, userId));
 }
 async function saveVocabularyWordNote(userId, wordId, note) {
   const db = await getDb();
@@ -3702,9 +3713,9 @@ async function saveVocabularyWordNote(userId, wordId, note) {
   const normalized = note.trim();
   if (!normalized) {
     await db.delete(vocabularyWordNotes).where(
-      and(
-        eq(vocabularyWordNotes.userId, userId),
-        eq(vocabularyWordNotes.wordId, wordId)
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(vocabularyWordNotes.userId, userId),
+        (0, import_drizzle_orm.eq)(vocabularyWordNotes.wordId, wordId)
       )
     );
     return { wordId, note: "" };
@@ -3728,20 +3739,20 @@ async function listClassroomOnlineStatus(userId) {
       avatarUrl: studentProfiles.avatarUrl,
       classroomRole: studentProfiles.classroomRole
     }).from(studentProfiles).where(
-      and(
-        eq(studentProfiles.classroomId, viewer.profile.classroomId),
-        ne(studentProfiles.classroomRole, "teacher"),
-        ne(studentProfiles.classroomRole, "owner")
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(studentProfiles.classroomId, viewer.profile.classroomId),
+        (0, import_drizzle_orm.ne)(studentProfiles.classroomRole, "teacher"),
+        (0, import_drizzle_orm.ne)(studentProfiles.classroomRole, "owner")
       )
     ),
     db.select({
       userId: pinSessions.userId,
       lastSeenAt: pinSessions.lastSeenAt
     }).from(pinSessions).where(
-      and(
-        eq(pinSessions.classroomId, viewer.profile.classroomId),
-        isNull(pinSessions.revokedAt),
-        gt(pinSessions.expiresAt, now)
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(pinSessions.classroomId, viewer.profile.classroomId),
+        (0, import_drizzle_orm.isNull)(pinSessions.revokedAt),
+        (0, import_drizzle_orm.gt)(pinSessions.expiresAt, now)
       )
     ),
     db.select({
@@ -3749,9 +3760,9 @@ async function listClassroomOnlineStatus(userId) {
       focusSeconds: focusSessions.focusSeconds,
       source: focusSessions.source
     }).from(focusSessions).where(
-      and(
-        eq(focusSessions.classroomId, viewer.profile.classroomId),
-        gte(focusSessions.completedAt, todayStart)
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(focusSessions.classroomId, viewer.profile.classroomId),
+        (0, import_drizzle_orm.gte)(focusSessions.completedAt, todayStart)
       )
     ),
     db.select({
@@ -3759,10 +3770,10 @@ async function listClassroomOnlineStatus(userId) {
       wordId: studyRecords.wordId,
       practiceRating: studyRecords.practiceRating
     }).from(studyRecords).where(
-      and(
-        eq(studyRecords.classroomId, viewer.profile.classroomId),
-        gte(studyRecords.answeredAt, todayStart),
-        isNotNull(studyRecords.wordId)
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(studyRecords.classroomId, viewer.profile.classroomId),
+        (0, import_drizzle_orm.gte)(studyRecords.answeredAt, todayStart),
+        (0, import_drizzle_orm.isNotNull)(studyRecords.wordId)
       )
     )
   ]);
@@ -3822,15 +3833,15 @@ async function getCalendarDashboard(userId) {
   const profile = await getProfile(userId);
   if (!profile) throw new Error("CLASSROOM_REQUIRED");
   const [sessions, records, events, restored] = await Promise.all([
-    db.select().from(focusSessions).where(eq(focusSessions.userId, userId)),
-    db.select().from(studyRecords).where(eq(studyRecords.userId, userId)),
+    db.select().from(focusSessions).where((0, import_drizzle_orm.eq)(focusSessions.userId, userId)),
+    db.select().from(studyRecords).where((0, import_drizzle_orm.eq)(studyRecords.userId, userId)),
     listVisibleCalendarEvents(userId),
-    db.select().from(revivalDays).where(eq(revivalDays.userId, userId))
+    db.select().from(revivalDays).where((0, import_drizzle_orm.eq)(revivalDays.userId, userId))
   ]);
   const monthKey = japanDateKey(/* @__PURE__ */ new Date()).slice(0, 7);
   const latestTicketMonth = profile.profile.updatedAt ? japanDateKey(profile.profile.updatedAt).slice(0, 7) : monthKey;
   if (latestTicketMonth !== monthKey) {
-    await db.update(studentProfiles).set({ revivalTickets: 5 }).where(eq(studentProfiles.id, profile.profile.id));
+    await db.update(studentProfiles).set({ revivalTickets: 5 }).where((0, import_drizzle_orm.eq)(studentProfiles.id, profile.profile.id));
     profile.profile.revivalTickets = 5;
   }
   const days = /* @__PURE__ */ new Map();
@@ -3890,14 +3901,14 @@ async function useRevivalTicket(userId, dateKey) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   await db.insert(revivalDays).values({ userId, dateKey });
-  await db.update(studentProfiles).set({ revivalTickets: profile.profile.revivalTickets - 1 }).where(eq(studentProfiles.id, profile.profile.id));
+  await db.update(studentProfiles).set({ revivalTickets: profile.profile.revivalTickets - 1 }).where((0, import_drizzle_orm.eq)(studentProfiles.id, profile.profile.id));
 }
 async function resetRevivalTickets(actorUserId, profileId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const target = await db.select().from(studentProfiles).where(eq(studentProfiles.id, profileId)).limit(1);
+  const target = await db.select().from(studentProfiles).where((0, import_drizzle_orm.eq)(studentProfiles.id, profileId)).limit(1);
   if (!target[0]) throw new Error("PROFILE_NOT_FOUND");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, actorUserId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, actorUserId)).limit(1);
   const membership = await getProfile(actorUserId);
   const permissionInput = {
     siteRole: account[0]?.role,
@@ -3909,7 +3920,7 @@ async function resetRevivalTickets(actorUserId, profileId) {
     throw new Error("CLASSROOM_REQUIRED");
   if (!canManageClassroom(permissionInput))
     throw new Error("CLASSROOM_MANAGER_REQUIRED");
-  await db.update(studentProfiles).set({ revivalTickets: 5 }).where(eq(studentProfiles.id, profileId));
+  await db.update(studentProfiles).set({ revivalTickets: 5 }).where((0, import_drizzle_orm.eq)(studentProfiles.id, profileId));
   await writeActivity({
     actorUserId,
     classroomId: target[0].classroomId,
@@ -3943,7 +3954,7 @@ function isWithinSmartNotificationWindow(date, startTime, endTime, timeZone = NO
 async function getSmartNotificationSettings(userId) {
   const db = await getDb();
   if (!db) return null;
-  const rows = await db.select().from(smartNotificationSettings).where(eq(smartNotificationSettings.userId, userId)).limit(1);
+  const rows = await db.select().from(smartNotificationSettings).where((0, import_drizzle_orm.eq)(smartNotificationSettings.userId, userId)).limit(1);
   return rows[0] ?? null;
 }
 async function saveSmartNotificationSettings(userId, input) {
@@ -4001,7 +4012,7 @@ async function saveSmartNotificationSubscription(userId, subscription) {
 async function setSmartNotificationTaskUid(userId, taskUid) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  await db.update(smartNotificationSettings).set({ scheduleCronTaskUid: taskUid, updatedAt: /* @__PURE__ */ new Date() }).where(eq(smartNotificationSettings.userId, userId));
+  await db.update(smartNotificationSettings).set({ scheduleCronTaskUid: taskUid, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm.eq)(smartNotificationSettings.userId, userId));
 }
 async function sendSmartNotificationForSettings(settings, options = {}) {
   const db = await getDb();
@@ -4017,7 +4028,7 @@ async function sendSmartNotificationForSettings(settings, options = {}) {
   const book = books.find((item) => item.id === settings.wordbookId);
   if (!book || !book.words.length)
     return { sent: 0, skipped: "empty" };
-  const subscriptions = await db.select().from(smartNotificationSubscriptions).where(eq(smartNotificationSubscriptions.userId, settings.userId));
+  const subscriptions = await db.select().from(smartNotificationSubscriptions).where((0, import_drizzle_orm.eq)(smartNotificationSubscriptions.userId, settings.userId));
   if (!subscriptions.length)
     return {
       sent: 0,
@@ -4026,7 +4037,7 @@ async function sendSmartNotificationForSettings(settings, options = {}) {
     };
   const word = book.words[Math.floor(Math.random() * book.words.length)];
   try {
-    webpush.setVapidDetails(
+    import_web_push.default.setVapidDetails(
       ENV.vapidSubject,
       ENV.vapidPublicKey,
       ENV.vapidPrivateKey
@@ -4047,7 +4058,7 @@ async function sendSmartNotificationForSettings(settings, options = {}) {
   let failed = 0;
   for (const subscription of subscriptions) {
     try {
-      await webpush.sendNotification(
+      await import_web_push.default.sendNotification(
         JSON.parse(subscription.subscriptionJson),
         payload
       );
@@ -4056,7 +4067,7 @@ async function sendSmartNotificationForSettings(settings, options = {}) {
       failed += 1;
       const statusCode = error.statusCode;
       if (statusCode === 404 || statusCode === 410)
-        await db.delete(smartNotificationSubscriptions).where(eq(smartNotificationSubscriptions.id, subscription.id));
+        await db.delete(smartNotificationSubscriptions).where((0, import_drizzle_orm.eq)(smartNotificationSubscriptions.id, subscription.id));
       else
         console.warn("[SmartNotification] send failed", { statusCode, error });
     }
@@ -4109,10 +4120,10 @@ async function processSmartNotificationsCron(now = /* @__PURE__ */ new Date()) {
   if (!db)
     return { processed: 0, sent: 0, skipped: 0, error: "database" };
   const due = await db.select().from(smartNotificationSettings).where(
-    and(
-      eq(smartNotificationSettings.enabled, true),
-      isNotNull(smartNotificationSettings.nextNotifyAt),
-      lte(smartNotificationSettings.nextNotifyAt, now)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(smartNotificationSettings.enabled, true),
+      (0, import_drizzle_orm.isNotNull)(smartNotificationSettings.nextNotifyAt),
+      (0, import_drizzle_orm.lte)(smartNotificationSettings.nextNotifyAt, now)
     )
   );
   let sent = 0;
@@ -4125,10 +4136,10 @@ async function processSmartNotificationsCron(now = /* @__PURE__ */ new Date()) {
     );
     const nextNotifyAt = withinWindow ? new Date(now.getTime() + 60 * 60 * 1e3) : nextSmartNotificationWindowStart(now, settings.startTime);
     await db.update(smartNotificationSettings).set({ nextNotifyAt, updatedAt: /* @__PURE__ */ new Date() }).where(
-      and(
-        eq(smartNotificationSettings.id, settings.id),
-        eq(smartNotificationSettings.enabled, true),
-        lte(smartNotificationSettings.nextNotifyAt, now)
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(smartNotificationSettings.id, settings.id),
+        (0, import_drizzle_orm.eq)(smartNotificationSettings.enabled, true),
+        (0, import_drizzle_orm.lte)(smartNotificationSettings.nextNotifyAt, now)
       )
     );
     if (!withinWindow) {
@@ -4144,33 +4155,33 @@ async function processSmartNotificationsCron(now = /* @__PURE__ */ new Date()) {
 async function getMarketCoinWallet(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const account = (await db.select({ marketCoins: users.marketCoins }).from(users).where(eq(users.id, userId)).limit(1))[0];
+  const account = (await db.select({ marketCoins: users.marketCoins }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1))[0];
   if (!account) throw new Error("PROFILE_NOT_FOUND");
   return { balance: account.marketCoins };
 }
 async function getInviteSiteUrl() {
   const db = await getDb();
   if (!db) return null;
-  const row = (await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, INVITE_SITE_URL_SETTING_KEY)).limit(1))[0];
+  const row = (await db.select({ value: siteSettings.value }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, INVITE_SITE_URL_SETTING_KEY)).limit(1))[0];
   return row?.value?.trim() || null;
 }
 async function setInviteSiteUrl(userId, value) {
   const db = await assertSiteAdmin(userId);
   const url = value.trim();
   if (!/^https?:\/\/[^\s]+$/i.test(url)) throw new Error("INVITE_SITE_URL_INVALID");
-  const existing = (await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, INVITE_SITE_URL_SETTING_KEY)).limit(1))[0];
-  if (existing) await db.update(siteSettings).set({ value: url }).where(eq(siteSettings.key, INVITE_SITE_URL_SETTING_KEY));
+  const existing = (await db.select({ key: siteSettings.key }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, INVITE_SITE_URL_SETTING_KEY)).limit(1))[0];
+  if (existing) await db.update(siteSettings).set({ value: url }).where((0, import_drizzle_orm.eq)(siteSettings.key, INVITE_SITE_URL_SETTING_KEY));
   else await db.insert(siteSettings).values({ key: INVITE_SITE_URL_SETTING_KEY, value: url });
   return { url };
 }
 function makeInviteCode() {
-  return `SV-${randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+  return `SV-${(0, import_node_crypto4.randomUUID)().replace(/-/g, "").slice(0, 10).toUpperCase()}`;
 }
 async function createInviteCode(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const now = /* @__PURE__ */ new Date();
-  const existing = (await db.select({ code: inviteCodes.code, expiresAt: inviteCodes.expiresAt, maxUses: inviteCodes.maxUses }).from(inviteCodes).where(and(eq(inviteCodes.inviterUserId, userId), gt(inviteCodes.expiresAt, now), lt(inviteCodes.useCount, inviteCodes.maxUses))).orderBy(desc(inviteCodes.createdAt)).limit(1))[0];
+  const existing = (await db.select({ code: inviteCodes.code, expiresAt: inviteCodes.expiresAt, maxUses: inviteCodes.maxUses }).from(inviteCodes).where((0, import_drizzle_orm.and)((0, import_drizzle_orm.eq)(inviteCodes.inviterUserId, userId), (0, import_drizzle_orm.gt)(inviteCodes.expiresAt, now), (0, import_drizzle_orm.lt)(inviteCodes.useCount, inviteCodes.maxUses))).orderBy((0, import_drizzle_orm.desc)(inviteCodes.createdAt)).limit(1))[0];
   if (existing) return existing;
   const code = makeInviteCode();
   const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1e3);
@@ -4181,7 +4192,7 @@ async function getCurrentInviteCode(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const now = /* @__PURE__ */ new Date();
-  return (await db.select({ code: inviteCodes.code, expiresAt: inviteCodes.expiresAt, maxUses: inviteCodes.maxUses }).from(inviteCodes).where(and(eq(inviteCodes.inviterUserId, userId), gt(inviteCodes.expiresAt, now), lt(inviteCodes.useCount, inviteCodes.maxUses))).orderBy(desc(inviteCodes.createdAt)).limit(1))[0] ?? null;
+  return (await db.select({ code: inviteCodes.code, expiresAt: inviteCodes.expiresAt, maxUses: inviteCodes.maxUses }).from(inviteCodes).where((0, import_drizzle_orm.and)((0, import_drizzle_orm.eq)(inviteCodes.inviterUserId, userId), (0, import_drizzle_orm.gt)(inviteCodes.expiresAt, now), (0, import_drizzle_orm.lt)(inviteCodes.useCount, inviteCodes.maxUses))).orderBy((0, import_drizzle_orm.desc)(inviteCodes.createdAt)).limit(1))[0] ?? null;
 }
 async function redeemInviteCode(inviteeUserId, rawCode) {
   const db = await getDb();
@@ -4191,26 +4202,26 @@ async function redeemInviteCode(inviteeUserId, rawCode) {
   const now = /* @__PURE__ */ new Date();
   let inviterUserId = 0;
   await db.transaction(async (tx) => {
-    const invite = (await tx.select().from(inviteCodes).where(eq(inviteCodes.code, code)).limit(1))[0];
+    const invite = (await tx.select().from(inviteCodes).where((0, import_drizzle_orm.eq)(inviteCodes.code, code)).limit(1))[0];
     if (!invite || invite.expiresAt <= now || invite.useCount >= invite.maxUses) throw new Error("INVITE_CODE_EXPIRED_OR_FULL");
     if (invite.inviterUserId === inviteeUserId) throw new Error("INVITE_SELF_REDEEM");
-    const already = (await tx.select({ id: inviteRedemptions.id }).from(inviteRedemptions).where(and(eq(inviteRedemptions.inviteCodeId, invite.id), eq(inviteRedemptions.inviteeUserId, inviteeUserId))).limit(1))[0];
+    const already = (await tx.select({ id: inviteRedemptions.id }).from(inviteRedemptions).where((0, import_drizzle_orm.and)((0, import_drizzle_orm.eq)(inviteRedemptions.inviteCodeId, invite.id), (0, import_drizzle_orm.eq)(inviteRedemptions.inviteeUserId, inviteeUserId))).limit(1))[0];
     if (already) throw new Error("INVITE_ALREADY_REDEEMED");
-    const updated = await tx.update(inviteCodes).set({ useCount: sql`${inviteCodes.useCount} + 1` }).where(and(eq(inviteCodes.id, invite.id), lt(inviteCodes.useCount, invite.maxUses), gt(inviteCodes.expiresAt, now)));
+    const updated = await tx.update(inviteCodes).set({ useCount: import_drizzle_orm.sql`${inviteCodes.useCount} + 1` }).where((0, import_drizzle_orm.and)((0, import_drizzle_orm.eq)(inviteCodes.id, invite.id), (0, import_drizzle_orm.lt)(inviteCodes.useCount, invite.maxUses), (0, import_drizzle_orm.gt)(inviteCodes.expiresAt, now)));
     if (Number(updated.affectedRows ?? 1) === 0) throw new Error("INVITE_CODE_EXPIRED_OR_FULL");
     await tx.insert(inviteRedemptions).values({ inviteCodeId: invite.id, inviterUserId: invite.inviterUserId, inviteeUserId });
     inviterUserId = invite.inviterUserId;
-    const inviterUntil = (await tx.select({ premiumUntil: premiumEntitlements.premiumUntil }).from(premiumEntitlements).where(eq(premiumEntitlements.userId, inviterUserId)).limit(1))[0]?.premiumUntil;
-    const inviteeUntil = (await tx.select({ premiumUntil: premiumEntitlements.premiumUntil }).from(premiumEntitlements).where(eq(premiumEntitlements.userId, inviteeUserId)).limit(1))[0]?.premiumUntil;
+    const inviterUntil = (await tx.select({ premiumUntil: premiumEntitlements.premiumUntil }).from(premiumEntitlements).where((0, import_drizzle_orm.eq)(premiumEntitlements.userId, inviterUserId)).limit(1))[0]?.premiumUntil;
+    const inviteeUntil = (await tx.select({ premiumUntil: premiumEntitlements.premiumUntil }).from(premiumEntitlements).where((0, import_drizzle_orm.eq)(premiumEntitlements.userId, inviteeUserId)).limit(1))[0]?.premiumUntil;
     const inviterStart = inviterUntil && inviterUntil > now ? inviterUntil : now;
     const inviteeStart = inviteeUntil && inviteeUntil > now ? inviteeUntil : now;
     const inviterPremiumUntil = new Date(inviterStart.getTime() + 3 * 864e5);
     const inviteePremiumUntil = new Date(inviteeStart.getTime() + 3 * 864e5);
     for (const [targetUserId, premiumUntil] of [[inviterUserId, inviterPremiumUntil], [inviteeUserId, inviteePremiumUntil]]) {
-      const current = (await tx.select({ userId: premiumEntitlements.userId }).from(premiumEntitlements).where(eq(premiumEntitlements.userId, targetUserId)).limit(1))[0];
-      if (current) await tx.update(premiumEntitlements).set({ premiumUntil, aiScanUntil: premiumUntil, cancellationRequestedAt: null }).where(eq(premiumEntitlements.userId, targetUserId));
+      const current = (await tx.select({ userId: premiumEntitlements.userId }).from(premiumEntitlements).where((0, import_drizzle_orm.eq)(premiumEntitlements.userId, targetUserId)).limit(1))[0];
+      if (current) await tx.update(premiumEntitlements).set({ premiumUntil, aiScanUntil: premiumUntil, cancellationRequestedAt: null }).where((0, import_drizzle_orm.eq)(premiumEntitlements.userId, targetUserId));
       else await tx.insert(premiumEntitlements).values({ userId: targetUserId, premiumUntil, aiScanUntil: premiumUntil, extraDeckSlots: 0, cancellationRequestedAt: null });
-      await tx.update(users).set({ marketCoins: sql`${users.marketCoins} + 200` }).where(eq(users.id, targetUserId));
+      await tx.update(users).set({ marketCoins: import_drizzle_orm.sql`${users.marketCoins} + 200` }).where((0, import_drizzle_orm.eq)(users.id, targetUserId));
       await tx.insert(marketCoinTransactions).values({ userId: targetUserId, counterpartyUserId: targetUserId === inviterUserId ? inviteeUserId : inviterUserId, marketItemId: null, amount: 200, type: "admin_grant", referenceKey: `invite:${invite.id}:${targetUserId}` });
       await tx.insert(announcements).values({ classroomId: null, targetUserId, authorUserId: inviterUserId, visibility: "global", title: "\u62DB\u5F85\u304C\u6210\u7ACB\u3057\u307E\u3057\u305F", body: "\u53CB\u9054\u62DB\u5F85\u304C\u6210\u7ACB\u3057\u307E\u3057\u305F\u3002200\u30B3\u30A4\u30F3\u3068\u30D7\u30EC\u30DF\u30A2\u30E03\u65E5\u9593\u3092\u53D7\u3051\u53D6\u308A\u307E\u3057\u305F\u3002", grantCoins: 0 });
     }
@@ -4244,9 +4255,9 @@ function createStudyQuestBatches(members, random = Math.random) {
 }
 async function finalizeStudyQuestWaiting(tx, periodKey) {
   const waiting = await tx.select({ id: studyQuestParticipants.id }).from(studyQuestParticipants).where(
-    and(
-      eq(studyQuestParticipants.periodKey, periodKey),
-      eq(studyQuestParticipants.groupId, 0)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(studyQuestParticipants.periodKey, periodKey),
+      (0, import_drizzle_orm.eq)(studyQuestParticipants.groupId, 0)
     )
   );
   if (!waiting.length) return;
@@ -4257,7 +4268,7 @@ async function finalizeStudyQuestWaiting(tx, periodKey) {
     for (let index = 0; index < 4; index += 1) {
       const member = members[index];
       if (member) {
-        await tx.update(studyQuestParticipants).set({ groupId, slot: index, isBot: false }).where(eq(studyQuestParticipants.id, member.id));
+        await tx.update(studyQuestParticipants).set({ groupId, slot: index, isBot: false }).where((0, import_drizzle_orm.eq)(studyQuestParticipants.id, member.id));
       } else {
         await tx.insert(studyQuestParticipants).values({ groupId, periodKey, userId: null, slot: index, isBot: true });
       }
@@ -4270,7 +4281,7 @@ async function joinStudyQuest(userId) {
   const period = studyQuestPeriod();
   if (!period.waiting) throw new Error("STUDY_QUEST_JOIN_CLOSED");
   await db.transaction(async (tx) => {
-    const existing = await tx.select().from(studyQuestParticipants).where(and(eq(studyQuestParticipants.periodKey, period.periodKey), eq(studyQuestParticipants.userId, userId))).limit(1);
+    const existing = await tx.select().from(studyQuestParticipants).where((0, import_drizzle_orm.and)((0, import_drizzle_orm.eq)(studyQuestParticipants.periodKey, period.periodKey), (0, import_drizzle_orm.eq)(studyQuestParticipants.userId, userId))).limit(1);
     if (existing[0]) return;
     await tx.insert(studyQuestParticipants).values({ groupId: 0, periodKey: period.periodKey, userId, slot: userId, isBot: false });
   });
@@ -4281,24 +4292,24 @@ async function getStudyQuestStatus(userId) {
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const period = studyQuestPeriod();
   if (!period.waiting) await db.transaction(async (tx) => finalizeStudyQuestWaiting(tx, period.periodKey));
-  const own = await db.select().from(studyQuestParticipants).where(and(eq(studyQuestParticipants.periodKey, period.periodKey), eq(studyQuestParticipants.userId, userId))).limit(1);
+  const own = await db.select().from(studyQuestParticipants).where((0, import_drizzle_orm.and)((0, import_drizzle_orm.eq)(studyQuestParticipants.periodKey, period.periodKey), (0, import_drizzle_orm.eq)(studyQuestParticipants.userId, userId))).limit(1);
   if (period.waiting || !own[0] || own[0].groupId === 0) return { periodKey: period.periodKey, phase: "waiting", joined: Boolean(own[0]), participants: [] };
-  const rows = await db.select().from(studyQuestParticipants).where(eq(studyQuestParticipants.groupId, own[0].groupId));
+  const rows = await db.select().from(studyQuestParticipants).where((0, import_drizzle_orm.eq)(studyQuestParticipants.groupId, own[0].groupId));
   const userIds = rows.flatMap((row) => row.userId ? [row.userId] : []);
-  const accounts = userIds.length ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, userIds)) : [];
+  const accounts = userIds.length ? await db.select({ id: users.id, name: users.name }).from(users).where((0, import_drizzle_orm.inArray)(users.id, userIds)) : [];
   const names = new Map(accounts.map((account) => [account.id, account.name || "\u5B66\u7FD2\u8005"]));
   const participants = await Promise.all(rows.map(async (row) => {
     let seconds = 0;
     if (!row.isBot && row.userId) {
       const totals = await db.select({
-        seconds: sql`coalesce(sum(${focusSessions.focusSeconds}), 0)`
+        seconds: import_drizzle_orm.sql`coalesce(sum(${focusSessions.focusSeconds}), 0)`
       }).from(focusSessions).where(
-        and(
-          eq(focusSessions.userId, row.userId),
+        (0, import_drizzle_orm.and)(
+          (0, import_drizzle_orm.eq)(focusSessions.userId, row.userId),
           // StudyQuestへの参加前に行った学習は、このグループの記録に含めない。
           // joinedAtを0分の起点にすることで、参加直後から集計を開始する。
-          gte(focusSessions.completedAt, row.joinedAt),
-          lt(focusSessions.completedAt, period.end)
+          (0, import_drizzle_orm.gte)(focusSessions.completedAt, row.joinedAt),
+          (0, import_drizzle_orm.lt)(focusSessions.completedAt, period.end)
         )
       );
       seconds = Number(totals[0]?.seconds ?? 0);
@@ -4318,7 +4329,7 @@ async function claimGroupReward(userId, input) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(periodKey))
     throw new Error("GROUP_PERIOD_INVALID");
   const referenceKey = `group-reward:${userId}:${periodKey}`;
-  const existing = (await db.select().from(marketCoinTransactions).where(eq(marketCoinTransactions.referenceKey, referenceKey)).limit(1))[0];
+  const existing = (await db.select().from(marketCoinTransactions).where((0, import_drizzle_orm.eq)(marketCoinTransactions.referenceKey, referenceKey)).limit(1))[0];
   if (existing)
     return {
       alreadyClaimed: true,
@@ -4326,7 +4337,7 @@ async function claimGroupReward(userId, input) {
       balance: (await getMarketCoinWallet(userId)).balance
     };
   await db.transaction(async (tx) => {
-    await tx.update(users).set({ marketCoins: sql`${users.marketCoins} + ${amount}` }).where(eq(users.id, userId));
+    await tx.update(users).set({ marketCoins: import_drizzle_orm.sql`${users.marketCoins} + ${amount}` }).where((0, import_drizzle_orm.eq)(users.id, userId));
     await tx.insert(marketCoinTransactions).values({
       userId,
       counterpartyUserId: null,
@@ -4351,10 +4362,10 @@ async function listMarketCoinTransactions(userId) {
     counterpartyName: users.name
   }).from(marketCoinTransactions).leftJoin(
     marketItems,
-    eq(marketCoinTransactions.marketItemId, marketItems.id)
-  ).leftJoin(users, eq(marketCoinTransactions.counterpartyUserId, users.id)).where(eq(marketCoinTransactions.userId, userId)).orderBy(
-    desc(marketCoinTransactions.createdAt),
-    desc(marketCoinTransactions.id)
+    (0, import_drizzle_orm.eq)(marketCoinTransactions.marketItemId, marketItems.id)
+  ).leftJoin(users, (0, import_drizzle_orm.eq)(marketCoinTransactions.counterpartyUserId, users.id)).where((0, import_drizzle_orm.eq)(marketCoinTransactions.userId, userId)).orderBy(
+    (0, import_drizzle_orm.desc)(marketCoinTransactions.createdAt),
+    (0, import_drizzle_orm.desc)(marketCoinTransactions.id)
   ).limit(200);
   return rows.map(({ transaction, itemName, counterpartyName }) => ({
     ...transaction,
@@ -4366,10 +4377,10 @@ async function listMarketCoinTransactions(userId) {
 }
 var COIN_TRANSFER_TTL_MS = 1e3 * 60 * 10;
 function coinTransferToken() {
-  return randomUUID().replace(/-/g, "");
+  return (0, import_node_crypto4.randomUUID)().replace(/-/g, "");
 }
 async function readCoinTransfer(db, token) {
-  return (await db.select({ transfer: marketCoinTransfers, senderName: users.name }).from(marketCoinTransfers).innerJoin(users, eq(marketCoinTransfers.senderUserId, users.id)).where(eq(marketCoinTransfers.token, token)).limit(1))[0];
+  return (await db.select({ transfer: marketCoinTransfers, senderName: users.name }).from(marketCoinTransfers).innerJoin(users, (0, import_drizzle_orm.eq)(marketCoinTransfers.senderUserId, users.id)).where((0, import_drizzle_orm.eq)(marketCoinTransfers.token, token)).limit(1))[0];
 }
 function normalizeCoinTransfer(record) {
   if (!record) throw new Error("COIN_TRANSFER_NOT_FOUND");
@@ -4392,12 +4403,12 @@ async function getCoinTransferRequest(userId, token) {
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const transfer = normalizeCoinTransfer(await readCoinTransfer(db, token));
   if (transfer.status === "pending" && transfer.isExpired) {
-    await db.update(marketCoinTransfers).set({ status: "expired" }).where(eq(marketCoinTransfers.id, transfer.id));
+    await db.update(marketCoinTransfers).set({ status: "expired" }).where((0, import_drizzle_orm.eq)(marketCoinTransfers.id, transfer.id));
     return { ...transfer, status: "expired" };
   }
   if (transfer.senderUserId !== userId && transfer.recipientUserId !== null && transfer.recipientUserId !== userId)
     throw new Error("COIN_TRANSFER_FORBIDDEN");
-  const recipient = transfer.recipientUserId ? await db.select({ name: users.name }).from(users).where(eq(users.id, transfer.recipientUserId)).limit(1) : [];
+  const recipient = transfer.recipientUserId ? await db.select({ name: users.name }).from(users).where((0, import_drizzle_orm.eq)(users.id, transfer.recipientUserId)).limit(1) : [];
   return { ...transfer, recipientName: recipient[0]?.name ?? null };
 }
 async function confirmCoinTransferRecipient(userId, token) {
@@ -4405,7 +4416,7 @@ async function confirmCoinTransferRecipient(userId, token) {
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const transfer = normalizeCoinTransfer(await readCoinTransfer(db, token));
   if (transfer.isExpired || transfer.status === "expired") {
-    await db.update(marketCoinTransfers).set({ status: "expired" }).where(eq(marketCoinTransfers.id, transfer.id));
+    await db.update(marketCoinTransfers).set({ status: "expired" }).where((0, import_drizzle_orm.eq)(marketCoinTransfers.id, transfer.id));
     throw new Error("COIN_TRANSFER_EXPIRED");
   }
   if (transfer.senderUserId === userId)
@@ -4416,9 +4427,9 @@ async function confirmCoinTransferRecipient(userId, token) {
     throw new Error("COIN_TRANSFER_COMPLETED");
   if (transfer.status === "pending")
     await db.update(marketCoinTransfers).set({ recipientUserId: userId, status: "recipient_confirmed" }).where(
-      and(
-        eq(marketCoinTransfers.id, transfer.id),
-        eq(marketCoinTransfers.status, "pending")
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(marketCoinTransfers.id, transfer.id),
+        (0, import_drizzle_orm.eq)(marketCoinTransfers.status, "pending")
       )
     );
   const confirmed = normalizeCoinTransfer(await readCoinTransfer(db, token));
@@ -4426,7 +4437,7 @@ async function confirmCoinTransferRecipient(userId, token) {
     throw new Error("COIN_TRANSFER_ALREADY_CLAIMED");
   return {
     ...confirmed,
-    recipientName: (await db.select({ name: users.name }).from(users).where(eq(users.id, userId)).limit(1))[0]?.name ?? null
+    recipientName: (await db.select({ name: users.name }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1))[0]?.name ?? null
   };
 }
 async function completeCoinTransfer(userId, input) {
@@ -4439,19 +4450,19 @@ async function completeCoinTransfer(userId, input) {
     if (record.senderUserId !== userId)
       throw new Error("COIN_TRANSFER_FORBIDDEN");
     if (record.isExpired || record.status === "expired") {
-      await tx.update(marketCoinTransfers).set({ status: "expired" }).where(eq(marketCoinTransfers.id, record.id));
+      await tx.update(marketCoinTransfers).set({ status: "expired" }).where((0, import_drizzle_orm.eq)(marketCoinTransfers.id, record.id));
       throw new Error("COIN_TRANSFER_EXPIRED");
     }
     if (record.status === "completed")
       throw new Error("COIN_TRANSFER_COMPLETED");
     if (record.status !== "recipient_confirmed" || !record.recipientUserId)
       throw new Error("COIN_TRANSFER_RECIPIENT_REQUIRED");
-    const debit = await tx.update(users).set({ marketCoins: sql`${users.marketCoins} - ${input.amount}` }).where(and(eq(users.id, userId), gte(users.marketCoins, input.amount)));
+    const debit = await tx.update(users).set({ marketCoins: import_drizzle_orm.sql`${users.marketCoins} - ${input.amount}` }).where((0, import_drizzle_orm.and)((0, import_drizzle_orm.eq)(users.id, userId), (0, import_drizzle_orm.gte)(users.marketCoins, input.amount)));
     const affectedRows = Array.isArray(debit) ? Number(
       debit[0]?.affectedRows ?? 0
     ) : 0;
     if (affectedRows !== 1) throw new Error("MARKET_INSUFFICIENT_COINS");
-    await tx.update(users).set({ marketCoins: sql`${users.marketCoins} + ${input.amount}` }).where(eq(users.id, record.recipientUserId));
+    await tx.update(users).set({ marketCoins: import_drizzle_orm.sql`${users.marketCoins} + ${input.amount}` }).where((0, import_drizzle_orm.eq)(users.id, record.recipientUserId));
     await tx.insert(marketCoinTransactions).values([
       {
         userId,
@@ -4471,9 +4482,9 @@ async function completeCoinTransfer(userId, input) {
       }
     ]);
     await tx.update(marketCoinTransfers).set({ status: "completed", completedAt: /* @__PURE__ */ new Date() }).where(
-      and(
-        eq(marketCoinTransfers.id, record.id),
-        eq(marketCoinTransfers.status, "recipient_confirmed")
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(marketCoinTransfers.id, record.id),
+        (0, import_drizzle_orm.eq)(marketCoinTransfers.status, "recipient_confirmed")
       )
     );
     return { recipientUserId: record.recipientUserId };
@@ -4491,7 +4502,7 @@ async function completeCoinTransfer(userId, input) {
 async function assertSiteAdmin(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   if (account[0]?.role !== "admin") throw new Error("GLOBAL_MANAGER_REQUIRED");
   return db;
 }
@@ -4506,8 +4517,8 @@ var allowedMarketTermTypes = /* @__PURE__ */ new Set([
 async function listMarketTerms(userId) {
   const db = await getDb();
   if (!db) return [];
-  const rows = await db.select().from(marketTerms).orderBy(desc(marketTerms.createdAt));
-  const consents = await db.select({ termId: marketTermConsents.termId }).from(marketTermConsents).where(eq(marketTermConsents.userId, userId));
+  const rows = await db.select().from(marketTerms).orderBy((0, import_drizzle_orm.desc)(marketTerms.createdAt));
+  const consents = await db.select({ termId: marketTermConsents.termId }).from(marketTermConsents).where((0, import_drizzle_orm.eq)(marketTermConsents.userId, userId));
   const accepted = new Set(consents.map((item) => item.termId));
   return rows.map((item) => ({ ...item, accepted: accepted.has(item.id) }));
 }
@@ -4521,7 +4532,7 @@ async function uploadMarketTerm(userId, input) {
     throw new Error("MARKET_TERM_FILE_INVALID");
   const safeName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120) || "terms-file";
   const uploaded = await storagePut(
-    `market-terms/${userId}/${randomUUID()}-${safeName}`,
+    `market-terms/${userId}/${(0, import_node_crypto4.randomUUID)()}-${safeName}`,
     buffer,
     match[1]
   );
@@ -4543,19 +4554,19 @@ async function uploadMarketTerm(userId, input) {
 }
 async function deleteMarketTerm(userId, termId) {
   const db = await assertSiteAdmin(userId);
-  await db.delete(marketTermConsents).where(eq(marketTermConsents.termId, termId));
-  await db.delete(marketTerms).where(eq(marketTerms.id, termId));
+  await db.delete(marketTermConsents).where((0, import_drizzle_orm.eq)(marketTermConsents.termId, termId));
+  await db.delete(marketTerms).where((0, import_drizzle_orm.eq)(marketTerms.id, termId));
   return { success: true };
 }
 async function acceptMarketTerm(userId, termId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const term = await db.select({ id: marketTerms.id }).from(marketTerms).where(eq(marketTerms.id, termId)).limit(1);
+  const term = await db.select({ id: marketTerms.id }).from(marketTerms).where((0, import_drizzle_orm.eq)(marketTerms.id, termId)).limit(1);
   if (!term[0]) throw new Error("MARKET_TERM_NOT_FOUND");
   const existing = await db.select({ id: marketTermConsents.id }).from(marketTermConsents).where(
-    and(
-      eq(marketTermConsents.termId, termId),
-      eq(marketTermConsents.userId, userId)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(marketTermConsents.termId, termId),
+      (0, import_drizzle_orm.eq)(marketTermConsents.userId, userId)
     )
   ).limit(1);
   if (existing[0]) return { accepted: true, alreadyAccepted: true };
@@ -4564,22 +4575,22 @@ async function acceptMarketTerm(userId, termId) {
 }
 async function decorateMarketItem(userId, item, db) {
   const [source, reviews, download, downloadTotal, previewWords] = await Promise.all([
-    db.select({ title: wordbooks.title, subject: wordbooks.subject }).from(wordbooks).where(eq(wordbooks.id, item.wordbookId)).limit(1),
-    db.select({ stars: marketReviews.stars, userId: marketReviews.userId }).from(marketReviews).where(eq(marketReviews.marketItemId, item.id)),
+    db.select({ title: wordbooks.title, subject: wordbooks.subject }).from(wordbooks).where((0, import_drizzle_orm.eq)(wordbooks.id, item.wordbookId)).limit(1),
+    db.select({ stars: marketReviews.stars, userId: marketReviews.userId }).from(marketReviews).where((0, import_drizzle_orm.eq)(marketReviews.marketItemId, item.id)),
     db.select({ id: marketDownloads.id }).from(marketDownloads).where(
-      and(
-        eq(marketDownloads.marketItemId, item.id),
-        eq(marketDownloads.userId, userId)
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(marketDownloads.marketItemId, item.id),
+        (0, import_drizzle_orm.eq)(marketDownloads.userId, userId)
       )
     ).limit(1),
-    db.select({ count: count() }).from(marketDownloads).where(eq(marketDownloads.marketItemId, item.id)),
+    db.select({ count: (0, import_drizzle_orm.count)() }).from(marketDownloads).where((0, import_drizzle_orm.eq)(marketDownloads.marketItemId, item.id)),
     db.select({
       id: vocabularyWords.id,
       front: vocabularyWords.front,
       back: vocabularyWords.back,
       exampleSentence: vocabularyWords.exampleSentence,
       exampleTranslation: vocabularyWords.exampleTranslation
-    }).from(vocabularyWords).where(eq(vocabularyWords.wordbookId, item.wordbookId)).orderBy(vocabularyWords.id).limit(5)
+    }).from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, item.wordbookId)).orderBy(vocabularyWords.id).limit(5)
   ]);
   const averageStars = reviews.length ? Math.round(
     reviews.reduce((sum, review) => sum + review.stars, 0) / reviews.length * 10
@@ -4611,13 +4622,13 @@ async function decorateMarketItem(userId, item, db) {
 async function listMarketItems(userId) {
   const db = await getDb();
   if (!db) return [];
-  const rows = await db.select().from(marketItems).where(eq(marketItems.status, "approved")).orderBy(desc(marketItems.createdAt));
+  const rows = await db.select().from(marketItems).where((0, import_drizzle_orm.eq)(marketItems.status, "approved")).orderBy((0, import_drizzle_orm.desc)(marketItems.createdAt));
   return Promise.all(rows.map((item) => decorateMarketItem(userId, item, db)));
 }
 async function listMarketRankingItems(userId) {
   const db = await getDb();
   if (!db) return [];
-  const rows = await db.select({ item: marketItems, downloadCount: count(marketDownloads.id) }).from(marketItems).leftJoin(marketDownloads, eq(marketDownloads.marketItemId, marketItems.id)).where(eq(marketItems.status, "approved")).groupBy(marketItems.id);
+  const rows = await db.select({ item: marketItems, downloadCount: (0, import_drizzle_orm.count)(marketDownloads.id) }).from(marketItems).leftJoin(marketDownloads, (0, import_drizzle_orm.eq)(marketDownloads.marketItemId, marketItems.id)).where((0, import_drizzle_orm.eq)(marketItems.status, "approved")).groupBy(marketItems.id);
   const decorated = await Promise.all(
     rows.filter((row) => Number(row.downloadCount) > 0).map(async (row) => ({
       ...await decorateMarketItem(userId, row.item, db),
@@ -4637,16 +4648,16 @@ async function submitMarketItem(userId, input) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const source = await db.select().from(wordbooks).where(
-    and(
-      eq(wordbooks.id, input.wordbookId),
-      eq(wordbooks.ownerUserId, userId),
-      eq(wordbooks.visibility, "private")
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(wordbooks.id, input.wordbookId),
+      (0, import_drizzle_orm.eq)(wordbooks.ownerUserId, userId),
+      (0, import_drizzle_orm.eq)(wordbooks.visibility, "private")
     )
   ).limit(1);
   if (!source[0]) throw new Error("MARKET_WORDBOOK_FORBIDDEN");
-  const words2 = await db.select({ id: vocabularyWords.id }).from(vocabularyWords).where(eq(vocabularyWords.wordbookId, input.wordbookId)).limit(1);
+  const words2 = await db.select({ id: vocabularyWords.id }).from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, input.wordbookId)).limit(1);
   if (!words2[0]) throw new Error("MARKET_WORDBOOK_EMPTY");
-  const copied = await db.select({ id: marketDownloads.id }).from(marketDownloads).where(eq(marketDownloads.downloadedWordbookId, input.wordbookId)).limit(1);
+  const copied = await db.select({ id: marketDownloads.id }).from(marketDownloads).where((0, import_drizzle_orm.eq)(marketDownloads.downloadedWordbookId, input.wordbookId)).limit(1);
   if (copied[0]) throw new Error("MARKET_WORDBOOK_FORBIDDEN");
   const match = /^data:(image\/(?:png|jpeg|webp));base64,([a-zA-Z0-9+/=]+)$/.exec(
     input.dataUrl
@@ -4658,7 +4669,7 @@ async function submitMarketItem(userId, input) {
     throw new Error("MARKET_IMAGE_INVALID");
   const extension = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
   const uploaded = await storagePut(
-    `market/${userId}/${randomUUID()}.${extension}`,
+    `market/${userId}/${(0, import_node_crypto4.randomUUID)()}.${extension}`,
     buffer,
     contentType
   );
@@ -4684,7 +4695,7 @@ async function submitMarketItem(userId, input) {
 }
 async function listMarketModerationItems(userId) {
   const db = await assertSiteAdmin(userId);
-  const rows = await db.select({ item: marketItems, ownerName: users.name }).from(marketItems).innerJoin(users, eq(marketItems.ownerUserId, users.id)).orderBy(desc(marketItems.createdAt));
+  const rows = await db.select({ item: marketItems, ownerName: users.name }).from(marketItems).innerJoin(users, (0, import_drizzle_orm.eq)(marketItems.ownerUserId, users.id)).orderBy((0, import_drizzle_orm.desc)(marketItems.createdAt));
   return Promise.all(
     rows.map(async (row) => {
       const previewWords = await db.select({
@@ -4695,7 +4706,7 @@ async function listMarketModerationItems(userId) {
         imageUrl: vocabularyWords.imageUrl,
         exampleSentence: vocabularyWords.exampleSentence,
         exampleTranslation: vocabularyWords.exampleTranslation
-      }).from(vocabularyWords).where(eq(vocabularyWords.wordbookId, row.item.wordbookId)).orderBy(vocabularyWords.id).limit(30);
+      }).from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, row.item.wordbookId)).orderBy(vocabularyWords.id).limit(30);
       return {
         ...await decorateMarketItem(userId, row.item, db),
         ownerName: row.ownerName,
@@ -4706,13 +4717,13 @@ async function listMarketModerationItems(userId) {
 }
 async function moderateMarketItem(userId, input) {
   const db = await assertSiteAdmin(userId);
-  const item = await db.select().from(marketItems).where(eq(marketItems.id, input.marketItemId)).limit(1);
+  const item = await db.select().from(marketItems).where((0, import_drizzle_orm.eq)(marketItems.id, input.marketItemId)).limit(1);
   if (!item[0]) throw new Error("MARKET_ITEM_NOT_FOUND");
   await db.update(marketItems).set({
     status: input.status,
     reviewNote: input.reviewNote?.trim() || null,
     reviewedAt: /* @__PURE__ */ new Date()
-  }).where(eq(marketItems.id, input.marketItemId));
+  }).where((0, import_drizzle_orm.eq)(marketItems.id, input.marketItemId));
   await writeActivity({
     actorUserId: userId,
     category: "classroom",
@@ -4725,7 +4736,7 @@ async function updateMarketItemSettings(userId, input) {
   const db = await assertSiteAdmin(userId);
   if (input.freeFrom && !input.freeUntil || !input.freeFrom && input.freeUntil || input.freeFrom && input.freeUntil && input.freeUntil <= input.freeFrom)
     throw new Error("MARKET_FREE_PERIOD_INVALID");
-  const item = await db.select({ id: marketItems.id, price: marketItems.price }).from(marketItems).where(eq(marketItems.id, input.marketItemId)).limit(1);
+  const item = await db.select({ id: marketItems.id, price: marketItems.price }).from(marketItems).where((0, import_drizzle_orm.eq)(marketItems.id, input.marketItemId)).limit(1);
   if (!item[0]) throw new Error("MARKET_ITEM_NOT_FOUND");
   if (input.salePrice !== null && (input.salePrice < 0 || input.salePrice >= item[0].price))
     throw new Error("MARKET_SALE_PRICE_INVALID");
@@ -4734,7 +4745,7 @@ async function updateMarketItemSettings(userId, input) {
     freeFrom: input.freeFrom,
     freeUntil: input.freeUntil,
     salePrice: input.salePrice
-  }).where(eq(marketItems.id, input.marketItemId));
+  }).where((0, import_drizzle_orm.eq)(marketItems.id, input.marketItemId));
   return { success: true };
 }
 async function submitMarketReport(userId, input) {
@@ -4742,11 +4753,11 @@ async function submitMarketReport(userId, input) {
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const item = (await db.select({ item: marketItems, downloadId: marketDownloads.id }).from(marketItems).innerJoin(
     marketDownloads,
-    and(
-      eq(marketDownloads.marketItemId, marketItems.id),
-      eq(marketDownloads.userId, userId)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(marketDownloads.marketItemId, marketItems.id),
+      (0, import_drizzle_orm.eq)(marketDownloads.userId, userId)
     )
-  ).where(eq(marketItems.id, input.marketItemId)).limit(1))[0];
+  ).where((0, import_drizzle_orm.eq)(marketItems.id, input.marketItemId)).limit(1))[0];
   if (!item) throw new Error("MARKET_REPORT_PURCHASE_REQUIRED");
   const message = input.message.trim();
   if (!message) throw new Error("MARKET_REPORT_MESSAGE_REQUIRED");
@@ -4757,7 +4768,7 @@ async function submitMarketReport(userId, input) {
       ownerUserId: item.item.ownerUserId,
       message
     });
-    const ownerProfile = (await tx.select({ classroomId: studentProfiles.classroomId }).from(studentProfiles).where(eq(studentProfiles.userId, item.item.ownerUserId)).limit(1))[0];
+    const ownerProfile = (await tx.select({ classroomId: studentProfiles.classroomId }).from(studentProfiles).where((0, import_drizzle_orm.eq)(studentProfiles.userId, item.item.ownerUserId)).limit(1))[0];
     if (ownerProfile) {
       await tx.insert(announcements).values({
         classroomId: ownerProfile.classroomId,
@@ -4780,7 +4791,7 @@ async function listMarketReports(userId) {
     marketName: marketItems.name,
     reporterName: users.name,
     reporterEmail: users.email
-  }).from(marketReports).innerJoin(marketItems, eq(marketReports.marketItemId, marketItems.id)).innerJoin(users, eq(marketReports.reporterUserId, users.id)).orderBy(desc(marketReports.createdAt));
+  }).from(marketReports).innerJoin(marketItems, (0, import_drizzle_orm.eq)(marketReports.marketItemId, marketItems.id)).innerJoin(users, (0, import_drizzle_orm.eq)(marketReports.reporterUserId, users.id)).orderBy((0, import_drizzle_orm.desc)(marketReports.createdAt));
   const owners = await db.select({ id: users.id, name: users.name, email: users.email }).from(users);
   const ownerMap = new Map(owners.map((owner) => [owner.id, owner]));
   const reportUserIds = Array.from(
@@ -4825,13 +4836,13 @@ async function listMarketReports(userId) {
 }
 async function deleteMarketItem(userId, marketItemId) {
   const db = await assertSiteAdmin(userId);
-  const item = await db.select().from(marketItems).where(eq(marketItems.id, marketItemId)).limit(1);
+  const item = await db.select().from(marketItems).where((0, import_drizzle_orm.eq)(marketItems.id, marketItemId)).limit(1);
   if (!item[0]) throw new Error("MARKET_ITEM_NOT_FOUND");
   await db.transaction(async (tx) => {
-    await tx.delete(marketCoinTransactions).where(eq(marketCoinTransactions.marketItemId, marketItemId));
-    await tx.delete(marketReviews).where(eq(marketReviews.marketItemId, marketItemId));
-    await tx.delete(marketDownloads).where(eq(marketDownloads.marketItemId, marketItemId));
-    await tx.delete(marketItems).where(eq(marketItems.id, marketItemId));
+    await tx.delete(marketCoinTransactions).where((0, import_drizzle_orm.eq)(marketCoinTransactions.marketItemId, marketItemId));
+    await tx.delete(marketReviews).where((0, import_drizzle_orm.eq)(marketReviews.marketItemId, marketItemId));
+    await tx.delete(marketDownloads).where((0, import_drizzle_orm.eq)(marketDownloads.marketItemId, marketItemId));
+    await tx.delete(marketItems).where((0, import_drizzle_orm.eq)(marketItems.id, marketItemId));
   });
   await writeActivity({
     actorUserId: userId,
@@ -4845,9 +4856,9 @@ async function downloadMarketItem(userId, marketItemId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const existing = (await db.select().from(marketDownloads).where(
-    and(
-      eq(marketDownloads.marketItemId, marketItemId),
-      eq(marketDownloads.userId, userId)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(marketDownloads.marketItemId, marketItemId),
+      (0, import_drizzle_orm.eq)(marketDownloads.userId, userId)
     )
   ).limit(1))[0];
   if (existing)
@@ -4861,9 +4872,9 @@ async function downloadMarketItem(userId, marketItemId) {
   const profile = await getProfile(userId);
   const result = await db.transaction(async (tx) => {
     const alreadyDownloaded = (await tx.select().from(marketDownloads).where(
-      and(
-        eq(marketDownloads.marketItemId, marketItemId),
-        eq(marketDownloads.userId, userId)
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(marketDownloads.marketItemId, marketItemId),
+        (0, import_drizzle_orm.eq)(marketDownloads.userId, userId)
       )
     ).limit(1))[0];
     if (alreadyDownloaded)
@@ -4874,19 +4885,19 @@ async function downloadMarketItem(userId, marketItemId) {
         sellerReward: 0
       };
     const item = (await tx.select().from(marketItems).where(
-      and(
-        eq(marketItems.id, marketItemId),
-        eq(marketItems.status, "approved")
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(marketItems.id, marketItemId),
+        (0, import_drizzle_orm.eq)(marketItems.status, "approved")
       )
     ).limit(1))[0];
     if (!item) throw new Error("MARKET_ITEM_NOT_FOUND");
     if (item.ownerUserId === userId)
       throw new Error("MARKET_SELF_PURCHASE_FORBIDDEN");
     const source = (await tx.select().from(wordbooks).where(
-      and(
-        eq(wordbooks.id, item.wordbookId),
-        eq(wordbooks.ownerUserId, item.ownerUserId),
-        eq(wordbooks.visibility, "private")
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(wordbooks.id, item.wordbookId),
+        (0, import_drizzle_orm.eq)(wordbooks.ownerUserId, item.ownerUserId),
+        (0, import_drizzle_orm.eq)(wordbooks.visibility, "private")
       )
     ).limit(1))[0];
     if (!source) throw new Error("MARKET_SOURCE_UNAVAILABLE");
@@ -4898,14 +4909,14 @@ async function downloadMarketItem(userId, marketItemId) {
     const isSaleNow = item.salePrice !== null && item.salePrice >= 0 && item.salePrice < listedPrice;
     const buyerPrice = isFreeNow ? 0 : isSaleNow ? item.salePrice ?? listedPrice : listedPrice;
     if (buyerPrice > 0) {
-      const debit = await tx.update(users).set({ marketCoins: sql`${users.marketCoins} - ${buyerPrice}` }).where(and(eq(users.id, userId), gte(users.marketCoins, buyerPrice)));
+      const debit = await tx.update(users).set({ marketCoins: import_drizzle_orm.sql`${users.marketCoins} - ${buyerPrice}` }).where((0, import_drizzle_orm.and)((0, import_drizzle_orm.eq)(users.id, userId), (0, import_drizzle_orm.gte)(users.marketCoins, buyerPrice)));
       const affectedRows = Array.isArray(debit) ? Number(
         debit[0]?.affectedRows ?? 0
       ) : 0;
       if (affectedRows !== 1) throw new Error("MARKET_INSUFFICIENT_COINS");
     }
     if (item.price > 0) {
-      await tx.update(users).set({ marketCoins: sql`${users.marketCoins} + ${item.price}` }).where(eq(users.id, item.ownerUserId));
+      await tx.update(users).set({ marketCoins: import_drizzle_orm.sql`${users.marketCoins} + ${item.price}` }).where((0, import_drizzle_orm.eq)(users.id, item.ownerUserId));
       await tx.insert(marketCoinTransactions).values([
         ...buyerPrice > 0 ? [
           {
@@ -4943,7 +4954,7 @@ async function downloadMarketItem(userId, marketItemId) {
       imageUrl: vocabularyWords.imageUrl,
       exampleSentence: vocabularyWords.exampleSentence,
       exampleTranslation: vocabularyWords.exampleTranslation
-    }).from(vocabularyWords).where(eq(vocabularyWords.wordbookId, source.id)).orderBy(vocabularyWords.id);
+    }).from(vocabularyWords).where((0, import_drizzle_orm.eq)(vocabularyWords.wordbookId, source.id)).orderBy(vocabularyWords.id);
     if (words2.length)
       await tx.insert(vocabularyWords).values(
         words2.map((word) => ({
@@ -4982,9 +4993,9 @@ async function saveMarketReview(userId, input) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const downloaded = await db.select({ id: marketDownloads.id }).from(marketDownloads).where(
-    and(
-      eq(marketDownloads.marketItemId, input.marketItemId),
-      eq(marketDownloads.userId, userId)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(marketDownloads.marketItemId, input.marketItemId),
+      (0, import_drizzle_orm.eq)(marketDownloads.userId, userId)
     )
   ).limit(1);
   if (!downloaded[0]) throw new Error("MARKET_REVIEW_DOWNLOAD_REQUIRED");
@@ -5020,7 +5031,7 @@ var DEFAULT_STUDY_FACTS = [
 async function getStudyFacts() {
   const db = await getDb();
   if (!db) return DEFAULT_STUDY_FACTS;
-  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, STUDY_FACTS_SETTING_KEY)).limit(1);
+  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, STUDY_FACTS_SETTING_KEY)).limit(1);
   if (!row[0]) return DEFAULT_STUDY_FACTS;
   try {
     const parsed = JSON.parse(row[0].value);
@@ -5051,9 +5062,9 @@ async function saveStudyFacts(userId, facts) {
   })).filter((item) => item.content).slice(0, 500);
   if (!next.length) throw new Error("STUDY_FACT_REQUIRED");
   const value = JSON.stringify(next);
-  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, STUDY_FACTS_SETTING_KEY)).limit(1);
+  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, STUDY_FACTS_SETTING_KEY)).limit(1);
   if (existing[0])
-    await db.update(siteSettings).set({ value }).where(eq(siteSettings.key, STUDY_FACTS_SETTING_KEY));
+    await db.update(siteSettings).set({ value }).where((0, import_drizzle_orm.eq)(siteSettings.key, STUDY_FACTS_SETTING_KEY));
   else
     await db.insert(siteSettings).values({ key: STUDY_FACTS_SETTING_KEY, value });
   await writeActivity({
@@ -5067,7 +5078,7 @@ async function saveStudyFacts(userId, facts) {
 async function getWordbookScanMode() {
   const db = await getDb();
   if (!db) return true;
-  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, WORDBOOK_SCAN_MODE_SETTING_KEY)).limit(1);
+  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, WORDBOOK_SCAN_MODE_SETTING_KEY)).limit(1);
   return row[0]?.value !== "false";
 }
 async function setWordbookScanMode(userId, enabled) {
@@ -5075,9 +5086,9 @@ async function setWordbookScanMode(userId, enabled) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const value = enabled ? "true" : "false";
-  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, WORDBOOK_SCAN_MODE_SETTING_KEY)).limit(1);
+  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, WORDBOOK_SCAN_MODE_SETTING_KEY)).limit(1);
   if (existing[0])
-    await db.update(siteSettings).set({ value }).where(eq(siteSettings.key, WORDBOOK_SCAN_MODE_SETTING_KEY));
+    await db.update(siteSettings).set({ value }).where((0, import_drizzle_orm.eq)(siteSettings.key, WORDBOOK_SCAN_MODE_SETTING_KEY));
   else
     await db.insert(siteSettings).values({ key: WORDBOOK_SCAN_MODE_SETTING_KEY, value });
   await writeActivity({
@@ -5099,7 +5110,7 @@ var defaultMaintenanceConfig = () => ({
 async function getMaintenanceConfig() {
   const db = await getDb();
   if (!db) return defaultMaintenanceConfig();
-  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, MAINTENANCE_SETTING_KEY)).limit(1);
+  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, MAINTENANCE_SETTING_KEY)).limit(1);
   if (!row[0]) return defaultMaintenanceConfig();
   try {
     const parsed = JSON.parse(row[0].value);
@@ -5128,7 +5139,7 @@ async function saveMaintenanceConfig(userId, input) {
     const contentType = match[1];
     const extension = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
     imageUrl = (await storagePut(
-      `settings/maintenance-${randomUUID()}.${extension}`,
+      `settings/maintenance-${(0, import_node_crypto4.randomUUID)()}.${extension}`,
       buffer,
       contentType
     )).url;
@@ -5139,9 +5150,9 @@ async function saveMaintenanceConfig(userId, input) {
     targetUserId: input.target === "account" ? input.targetUserId : null,
     imageUrl
   });
-  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, MAINTENANCE_SETTING_KEY)).limit(1);
+  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, MAINTENANCE_SETTING_KEY)).limit(1);
   if (existing[0])
-    await db.update(siteSettings).set({ value }).where(eq(siteSettings.key, MAINTENANCE_SETTING_KEY));
+    await db.update(siteSettings).set({ value }).where((0, import_drizzle_orm.eq)(siteSettings.key, MAINTENANCE_SETTING_KEY));
   else
     await db.insert(siteSettings).values({ key: MAINTENANCE_SETTING_KEY, value });
   await writeActivity({
@@ -5160,7 +5171,7 @@ async function saveMaintenanceConfig(userId, input) {
 async function getLoginBackground() {
   const db = await getDb();
   if (!db) return { imageUrl: null };
-  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, LOGIN_BACKGROUND_SETTING_KEY)).limit(1);
+  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, LOGIN_BACKGROUND_SETTING_KEY)).limit(1);
   return { imageUrl: row[0]?.value || null };
 }
 async function uploadLoginBackground(userId, dataUrl) {
@@ -5173,15 +5184,15 @@ async function uploadLoginBackground(userId, dataUrl) {
     throw new Error("LOGIN_BACKGROUND_INVALID");
   const extension = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
   const uploaded = await storagePut(
-    `settings/login-background-${randomUUID()}.${extension}`,
+    `settings/login-background-${(0, import_node_crypto4.randomUUID)()}.${extension}`,
     buffer,
     contentType
   );
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, LOGIN_BACKGROUND_SETTING_KEY)).limit(1);
+  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, LOGIN_BACKGROUND_SETTING_KEY)).limit(1);
   if (existing[0])
-    await db.update(siteSettings).set({ value: uploaded.url }).where(eq(siteSettings.key, LOGIN_BACKGROUND_SETTING_KEY));
+    await db.update(siteSettings).set({ value: uploaded.url }).where((0, import_drizzle_orm.eq)(siteSettings.key, LOGIN_BACKGROUND_SETTING_KEY));
   else
     await db.insert(siteSettings).values({ key: LOGIN_BACKGROUND_SETTING_KEY, value: uploaded.url });
   await writeActivity({
@@ -5195,16 +5206,16 @@ async function clearLoginBackground(userId) {
   await requireGlobalAdmin(userId);
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  await db.delete(siteSettings).where(eq(siteSettings.key, LOGIN_BACKGROUND_SETTING_KEY));
+  await db.delete(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, LOGIN_BACKGROUND_SETTING_KEY));
   return { imageUrl: null };
 }
 async function getOAuthApplicationBypassPolicy(userId) {
   const db = await getDb();
   if (!db) return { enabled: false, editable: false };
-  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where(eq(siteSettings.key, OAUTH_APPLICATION_BYPASS_SETTING_KEY)).limit(1);
+  const row = await db.select({ value: siteSettings.value }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, OAUTH_APPLICATION_BYPASS_SETTING_KEY)).limit(1);
   let editable = false;
   if (userId) {
-    const account = await db.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+    const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
     const profile = await getProfile(userId);
     editable = account[0]?.role === "admin" || profile?.profile.classroomRole === "owner";
   }
@@ -5214,9 +5225,9 @@ async function setOAuthApplicationBypass(userId, enabled) {
   await requireGlobalAdmin(userId);
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where(eq(siteSettings.key, OAUTH_APPLICATION_BYPASS_SETTING_KEY)).limit(1);
+  const existing = await db.select({ key: siteSettings.key }).from(siteSettings).where((0, import_drizzle_orm.eq)(siteSettings.key, OAUTH_APPLICATION_BYPASS_SETTING_KEY)).limit(1);
   if (existing[0])
-    await db.update(siteSettings).set({ value: enabled ? "true" : "false" }).where(eq(siteSettings.key, OAUTH_APPLICATION_BYPASS_SETTING_KEY));
+    await db.update(siteSettings).set({ value: enabled ? "true" : "false" }).where((0, import_drizzle_orm.eq)(siteSettings.key, OAUTH_APPLICATION_BYPASS_SETTING_KEY));
   else
     await db.insert(siteSettings).values({
       key: OAUTH_APPLICATION_BYPASS_SETTING_KEY,
@@ -5228,21 +5239,21 @@ async function requestOAuthClassroomApplication(userId, classroomCode) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const normalizedCode = classroomCode?.trim().toUpperCase();
-  let classroom = normalizedCode ? (await db.select().from(classrooms).where(eq(classrooms.code, normalizedCode)).limit(1))[0] : void 0;
+  let classroom = normalizedCode ? (await db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.code, normalizedCode)).limit(1))[0] : void 0;
   if (!classroom) {
     if (normalizedCode) throw new Error("CLASSROOM_NOT_FOUND");
     const personalCode = `OAUTH-${userId}`;
-    classroom = (await db.select().from(classrooms).where(eq(classrooms.code, personalCode)).limit(1))[0];
+    classroom = (await db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.code, personalCode)).limit(1))[0];
     if (!classroom) {
       const created = await db.insert(classrooms).values({ code: personalCode, name: "\u500B\u4EBA\u5B66\u7FD2", teacherUserId: null }).$returningId();
-      classroom = created[0]?.id ? (await db.select().from(classrooms).where(eq(classrooms.id, created[0].id)).limit(1))[0] : void 0;
+      classroom = created[0]?.id ? (await db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.id, created[0].id)).limit(1))[0] : void 0;
     }
   }
   if (!classroom) throw new Error("CLASSROOM_NOT_FOUND");
   const existingProfile = (await db.select({ id: studentProfiles.id }).from(studentProfiles).where(
-    and(
-      eq(studentProfiles.userId, userId),
-      eq(studentProfiles.classroomId, classroom.id)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(studentProfiles.userId, userId),
+      (0, import_drizzle_orm.eq)(studentProfiles.classroomId, classroom.id)
     )
   ).limit(1))[0];
   if (existingProfile)
@@ -5266,9 +5277,9 @@ async function requestOAuthClassroomApplication(userId, classroomCode) {
       }
     };
   const existing = (await db.select().from(oauthClassroomApplications).where(
-    and(
-      eq(oauthClassroomApplications.userId, userId),
-      eq(oauthClassroomApplications.classroomId, classroom.id)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(oauthClassroomApplications.userId, userId),
+      (0, import_drizzle_orm.eq)(oauthClassroomApplications.classroomId, classroom.id)
     )
   ).limit(1))[0];
   if (existing) {
@@ -5278,7 +5289,7 @@ async function requestOAuthClassroomApplication(userId, classroomCode) {
         requestedAt: /* @__PURE__ */ new Date(),
         reviewedAt: null,
         reviewedBy: null
-      }).where(eq(oauthClassroomApplications.id, existing.id));
+      }).where((0, import_drizzle_orm.eq)(oauthClassroomApplications.id, existing.id));
     return {
       status: "pending",
       applicationId: existing.id,
@@ -5300,12 +5311,12 @@ async function getOAuthClassroomApplication(userId, classroomCode) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const normalizedCode = classroomCode.trim().toUpperCase();
-  const classroom = (await db.select().from(classrooms).where(eq(classrooms.code, normalizedCode)).limit(1))[0];
+  const classroom = (await db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.code, normalizedCode)).limit(1))[0];
   if (!classroom) throw new Error("CLASSROOM_NOT_FOUND");
   const application = (await db.select().from(oauthClassroomApplications).where(
-    and(
-      eq(oauthClassroomApplications.userId, userId),
-      eq(oauthClassroomApplications.classroomId, classroom.id)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(oauthClassroomApplications.userId, userId),
+      (0, import_drizzle_orm.eq)(oauthClassroomApplications.classroomId, classroom.id)
     )
   ).limit(1))[0];
   return application ? {
@@ -5323,9 +5334,9 @@ async function getOAuthClassroomApplication(userId, classroomCode) {
 async function listOAuthClassroomApplications(actorUserId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, actorUserId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, actorUserId)).limit(1);
   const membership = await getProfile(actorUserId);
-  const rows = await db.select().from(oauthClassroomApplications).where(eq(oauthClassroomApplications.status, "pending"));
+  const rows = await db.select().from(oauthClassroomApplications).where((0, import_drizzle_orm.eq)(oauthClassroomApplications.status, "pending"));
   const visible = rows.filter(
     (row) => canManageClassroom({
       siteRole: account[0]?.role,
@@ -5336,12 +5347,12 @@ async function listOAuthClassroomApplications(actorUserId) {
   );
   return Promise.all(
     visible.map(async (row) => {
-      const applicant = (await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, row.userId)).limit(1))[0];
+      const applicant = (await db.select({ name: users.name, email: users.email }).from(users).where((0, import_drizzle_orm.eq)(users.id, row.userId)).limit(1))[0];
       const classroom = (await db.select({
         id: classrooms.id,
         name: classrooms.name,
         code: classrooms.code
-      }).from(classrooms).where(eq(classrooms.id, row.classroomId)).limit(1))[0];
+      }).from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.id, row.classroomId)).limit(1))[0];
       return {
         id: row.id,
         userId: row.userId,
@@ -5356,9 +5367,9 @@ async function listOAuthClassroomApplications(actorUserId) {
 async function reviewOAuthClassroomApplication(actorUserId, applicationId, decision) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const application = (await db.select().from(oauthClassroomApplications).where(eq(oauthClassroomApplications.id, applicationId)).limit(1))[0];
+  const application = (await db.select().from(oauthClassroomApplications).where((0, import_drizzle_orm.eq)(oauthClassroomApplications.id, applicationId)).limit(1))[0];
   if (!application) throw new Error("APPLICATION_NOT_FOUND");
-  const account = await db.select({ role: users.role }).from(users).where(eq(users.id, actorUserId)).limit(1);
+  const account = await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm.eq)(users.id, actorUserId)).limit(1);
   const membership = await getProfile(actorUserId);
   if (!canManageClassroom({
     siteRole: account[0]?.role,
@@ -5369,14 +5380,14 @@ async function reviewOAuthClassroomApplication(actorUserId, applicationId, decis
     throw new Error("CLASSROOM_MANAGER_REQUIRED");
   if (decision === "approved") {
     const existing = (await db.select().from(studentProfiles).where(
-      and(
-        eq(studentProfiles.userId, application.userId),
-        eq(studentProfiles.classroomId, application.classroomId)
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(studentProfiles.userId, application.userId),
+        (0, import_drizzle_orm.eq)(studentProfiles.classroomId, application.classroomId)
       )
     ).limit(1))[0];
     if (!existing) {
-      const accountInfo = (await db.select({ name: users.name }).from(users).where(eq(users.id, application.userId)).limit(1))[0];
-      const internalSecret = `oauth-${randomUUID()}`;
+      const accountInfo = (await db.select({ name: users.name }).from(users).where((0, import_drizzle_orm.eq)(users.id, application.userId)).limit(1))[0];
+      const internalSecret = `oauth-${(0, import_node_crypto4.randomUUID)()}`;
       await db.insert(studentProfiles).values({
         userId: application.userId,
         classroomId: application.classroomId,
@@ -5391,7 +5402,7 @@ async function reviewOAuthClassroomApplication(actorUserId, applicationId, decis
       });
     }
   }
-  await db.update(oauthClassroomApplications).set({ status: decision, reviewedAt: /* @__PURE__ */ new Date(), reviewedBy: actorUserId }).where(eq(oauthClassroomApplications.id, applicationId));
+  await db.update(oauthClassroomApplications).set({ status: decision, reviewedAt: /* @__PURE__ */ new Date(), reviewedBy: actorUserId }).where((0, import_drizzle_orm.eq)(oauthClassroomApplications.id, applicationId));
   await writeActivity({
     actorUserId,
     classroomId: application.classroomId,
@@ -5404,34 +5415,34 @@ async function reviewOAuthClassroomApplication(actorUserId, applicationId, decis
 async function authenticateWithOAuth(userId, input) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const account = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  const account = await db.select().from(users).where((0, import_drizzle_orm.eq)(users.id, userId)).limit(1);
   if (!account[0]) throw new Error("PROFILE_NOT_FOUND");
   let classroom;
   const normalizedCode = input.classroomCode?.trim().toUpperCase();
   if (normalizedCode) {
-    classroom = (await db.select().from(classrooms).where(eq(classrooms.code, normalizedCode)).limit(1))[0];
+    classroom = (await db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.code, normalizedCode)).limit(1))[0];
     if (!classroom) throw new Error("CLASSROOM_NOT_FOUND");
   } else {
     const personalCode = `OAUTH-${userId}`;
-    classroom = (await db.select().from(classrooms).where(eq(classrooms.code, personalCode)).limit(1))[0];
+    classroom = (await db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.code, personalCode)).limit(1))[0];
     if (!classroom) {
       const created = await db.insert(classrooms).values({ code: personalCode, name: "\u500B\u4EBA\u5B66\u7FD2", teacherUserId: null }).$returningId();
-      classroom = created[0]?.id ? (await db.select().from(classrooms).where(eq(classrooms.id, created[0].id)).limit(1))[0] : void 0;
+      classroom = created[0]?.id ? (await db.select().from(classrooms).where((0, import_drizzle_orm.eq)(classrooms.id, created[0].id)).limit(1))[0] : void 0;
     }
   }
   if (!classroom) throw new Error("CLASSROOM_NOT_FOUND");
   if (!normalizedCode && !(await getOAuthApplicationBypassPolicy()).enabled) {
     const existingProfile = (await db.select({ id: studentProfiles.id }).from(studentProfiles).where(
-      and(
-        eq(studentProfiles.userId, userId),
-        eq(studentProfiles.classroomId, classroom.id)
+      (0, import_drizzle_orm.and)(
+        (0, import_drizzle_orm.eq)(studentProfiles.userId, userId),
+        (0, import_drizzle_orm.eq)(studentProfiles.classroomId, classroom.id)
       )
     ).limit(1))[0];
     if (!existingProfile) {
       const application = (await db.select({ status: oauthClassroomApplications.status }).from(oauthClassroomApplications).where(
-        and(
-          eq(oauthClassroomApplications.userId, userId),
-          eq(oauthClassroomApplications.classroomId, classroom.id)
+        (0, import_drizzle_orm.and)(
+          (0, import_drizzle_orm.eq)(oauthClassroomApplications.userId, userId),
+          (0, import_drizzle_orm.eq)(oauthClassroomApplications.classroomId, classroom.id)
         )
       ).limit(1))[0];
       if (!application) throw new Error("APPLICATION_REQUIRED");
@@ -5442,13 +5453,13 @@ async function authenticateWithOAuth(userId, input) {
     }
   }
   let profile = (await db.select().from(studentProfiles).where(
-    and(
-      eq(studentProfiles.userId, userId),
-      eq(studentProfiles.classroomId, classroom.id)
+    (0, import_drizzle_orm.and)(
+      (0, import_drizzle_orm.eq)(studentProfiles.userId, userId),
+      (0, import_drizzle_orm.eq)(studentProfiles.classroomId, classroom.id)
     )
   ).limit(1))[0];
   if (!profile) {
-    const internalSecret = `oauth-${randomUUID()}`;
+    const internalSecret = `oauth-${(0, import_node_crypto4.randomUUID)()}`;
     const pinHash = await hashPin(internalSecret);
     const pinLookupHash = getPinLookupHash(
       classroom.id,
@@ -5464,7 +5475,7 @@ async function authenticateWithOAuth(userId, input) {
       classroomRole: "student"
     }).$returningId();
     if (created[0]?.id)
-      profile = (await db.select().from(studentProfiles).where(eq(studentProfiles.id, created[0].id)).limit(1))[0] ?? profile;
+      profile = (await db.select().from(studentProfiles).where((0, import_drizzle_orm.eq)(studentProfiles.id, created[0].id)).limit(1))[0] ?? profile;
   }
   if (!profile) throw new Error("ACCOUNT_CREATE_FAILED");
   const token = createSessionToken();
@@ -5498,8 +5509,8 @@ async function authenticateWithOAuth(userId, input) {
 }
 
 // server/google-auth.ts
-import { randomBytes as randomBytes4 } from "node:crypto";
-import { and as and2, eq as eq2, gt as gt2, isNull as isNull2 } from "drizzle-orm";
+var import_node_crypto5 = require("node:crypto");
+var import_drizzle_orm2 = require("drizzle-orm");
 var GOOGLE_SESSION_TTL_MS = 1e3 * 60 * 60 * 24 * 30;
 var sessionPepper = () => process.env.JWT_SECRET ?? process.env.GOOGLE_OAUTH_CLIENT_SECRET ?? "studyverse-google-session";
 async function upsertGoogleUser(input) {
@@ -5512,7 +5523,7 @@ async function upsertGoogleUser(input) {
 async function createGoogleSession(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const token = randomBytes4(32).toString("base64url");
+  const token = (0, import_node_crypto5.randomBytes)(32).toString("base64url");
   const expiresAt = new Date(Date.now() + GOOGLE_SESSION_TTL_MS);
   await db.insert(googleSessions).values({ tokenHash: getSessionTokenHash(token, sessionPepper()), userId, expiresAt });
   return { token, expiresAt };
@@ -5521,13 +5532,13 @@ async function getGoogleSession(token) {
   const db = await getDb();
   if (!db) return null;
   const tokenHash = getSessionTokenHash(token, sessionPepper());
-  const rows = await db.select({ session: googleSessions, user: users }).from(googleSessions).innerJoin(users, eq2(googleSessions.userId, users.id)).where(and2(eq2(googleSessions.tokenHash, tokenHash), isNull2(googleSessions.revokedAt), gt2(googleSessions.expiresAt, /* @__PURE__ */ new Date()))).limit(1);
+  const rows = await db.select({ session: googleSessions, user: users }).from(googleSessions).innerJoin(users, (0, import_drizzle_orm2.eq)(googleSessions.userId, users.id)).where((0, import_drizzle_orm2.and)((0, import_drizzle_orm2.eq)(googleSessions.tokenHash, tokenHash), (0, import_drizzle_orm2.isNull)(googleSessions.revokedAt), (0, import_drizzle_orm2.gt)(googleSessions.expiresAt, /* @__PURE__ */ new Date()))).limit(1);
   return rows[0] ?? null;
 }
 async function revokeGoogleSession(token) {
   const db = await getDb();
   if (!db) return;
-  await db.update(googleSessions).set({ revokedAt: /* @__PURE__ */ new Date() }).where(eq2(googleSessions.tokenHash, getSessionTokenHash(token, sessionPepper())));
+  await db.update(googleSessions).set({ revokedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm2.eq)(googleSessions.tokenHash, getSessionTokenHash(token, sessionPepper())));
 }
 
 // server/_core/cookies.ts
@@ -5579,7 +5590,7 @@ function registerGoogleOAuthRoutes(app2) {
     const origin = getOrigin(req.query.origin, requestOrigin) ?? (PUBLIC_APP_ORIGIN || requestOrigin);
     if (!clientId || !origin) return res.status(400).type("html").send(errorPage("Google\u30ED\u30B0\u30A4\u30F3\u306E\u8A2D\u5B9A\u3092\u78BA\u8A8D\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u516C\u958B\u30B5\u30A4\u30C8\u304B\u3089\u6700\u521D\u304B\u3089\u3084\u308A\u76F4\u3057\u3066\u304F\u3060\u3055\u3044\u3002"));
     const redirectUri = `${origin}/api/google/oauth/callback`;
-    const nonce = randomUUID2();
+    const nonce = (0, import_node_crypto6.randomUUID)();
     const state = encodeOAuthState({ redirectUri, nonce });
     const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     url.searchParams.set("client_id", clientId);
@@ -5596,7 +5607,7 @@ function registerGoogleOAuthRoutes(app2) {
     const code = typeof req.query.code === "string" ? req.query.code : "";
     const rawState = typeof req.query.state === "string" ? req.query.state : "";
     const { nonce, redirectUri } = decodeOAuthState(rawState);
-    const cookies = parseCookie(req.headers.cookie ?? "");
+    const cookies = (0, import_cookie.parse)(req.headers.cookie ?? "");
     const options = getSessionCookieOptions(req);
     const requestOrigin = `${req.protocol}://${req.get("host")}`;
     let origin = null;
@@ -5687,21 +5698,21 @@ function registerStorageProxy(app2) {
 }
 
 // server/routers.ts
-import { TRPCError as TRPCError4 } from "@trpc/server";
-import { z as z2 } from "zod";
+var import_server4 = require("@trpc/server");
+var import_zod2 = require("zod");
 
 // server/_core/heartbeat.ts
-import { TRPCError } from "@trpc/server";
+var import_server = require("@trpc/server");
 var SERVICE = "webdevtoken.v1.WebDevService";
 var buildEndpoint = (rpc) => {
   if (!ENV.forgeApiUrl) {
-    throw new TRPCError({
+    throw new import_server.TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message: "Heartbeat service URL is not configured (BUILT_IN_FORGE_API_URL)."
     });
   }
   if (!ENV.forgeApiKey) {
-    throw new TRPCError({
+    throw new import_server.TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message: "Heartbeat service API key is not configured (BUILT_IN_FORGE_API_KEY)."
     });
@@ -5729,7 +5740,7 @@ var callForge = async (rpc, body, userSession) => {
       body: JSON.stringify(body)
     });
   } catch (error) {
-    throw new TRPCError({
+    throw new import_server.TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message: `Heartbeat ${rpc} network error: ${String(error)}`
     });
@@ -5749,7 +5760,7 @@ var mapForgeError = (response, detail, rpc) => {
   else if (status === 400 || status === 422) code = "BAD_REQUEST";
   else if (status === 409) code = "CONFLICT";
   else if (status === 429) code = "TOO_MANY_REQUESTS";
-  return new TRPCError({
+  return new import_server.TRPCError({
     code,
     message: `Heartbeat ${rpc} failed (${status})${detail ? `: ${detail}` : ""}`
   });
@@ -5761,7 +5772,7 @@ var stringifyPayload = (payload) => {
 };
 var validateCallbackPath = (path) => {
   if (!path || !path.startsWith("/api/scheduled/")) {
-    throw new TRPCError({
+    throw new import_server.TRPCError({
       code: "BAD_REQUEST",
       message: "callback path must start with /api/scheduled/"
     });
@@ -5801,10 +5812,10 @@ async function updateHeartbeatJob(taskUid, patch, userSession) {
 }
 
 // server/_core/systemRouter.ts
-import { z } from "zod";
+var import_zod = require("zod");
 
 // server/_core/notification.ts
-import { TRPCError as TRPCError2 } from "@trpc/server";
+var import_server2 = require("@trpc/server");
 var TITLE_MAX_LENGTH = 1200;
 var CONTENT_MAX_LENGTH = 2e4;
 var trimValue = (value) => value.trim();
@@ -5818,13 +5829,13 @@ var buildEndpointUrl = (baseUrl) => {
 };
 var validatePayload = (input) => {
   if (!isNonEmptyString(input.title)) {
-    throw new TRPCError2({
+    throw new import_server2.TRPCError({
       code: "BAD_REQUEST",
       message: "Notification title is required."
     });
   }
   if (!isNonEmptyString(input.content)) {
-    throw new TRPCError2({
+    throw new import_server2.TRPCError({
       code: "BAD_REQUEST",
       message: "Notification content is required."
     });
@@ -5832,13 +5843,13 @@ var validatePayload = (input) => {
   const title = trimValue(input.title);
   const content = trimValue(input.content);
   if (title.length > TITLE_MAX_LENGTH) {
-    throw new TRPCError2({
+    throw new import_server2.TRPCError({
       code: "BAD_REQUEST",
       message: `Notification title must be at most ${TITLE_MAX_LENGTH} characters.`
     });
   }
   if (content.length > CONTENT_MAX_LENGTH) {
-    throw new TRPCError2({
+    throw new import_server2.TRPCError({
       code: "BAD_REQUEST",
       message: `Notification content must be at most ${CONTENT_MAX_LENGTH} characters.`
     });
@@ -5848,13 +5859,13 @@ var validatePayload = (input) => {
 async function notifyOwner(payload) {
   const { title, content } = validatePayload(payload);
   if (!ENV.forgeApiUrl) {
-    throw new TRPCError2({
+    throw new import_server2.TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message: "Notification service URL is not configured."
     });
   }
   if (!ENV.forgeApiKey) {
-    throw new TRPCError2({
+    throw new import_server2.TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message: "Notification service API key is not configured."
     });
@@ -5886,17 +5897,17 @@ async function notifyOwner(payload) {
 }
 
 // server/_core/trpc.ts
-import { initTRPC, TRPCError as TRPCError3 } from "@trpc/server";
-import superjson from "superjson";
-var t = initTRPC.context().create({
-  transformer: superjson
+var import_server3 = require("@trpc/server");
+var import_superjson = __toESM(require("superjson"), 1);
+var t = import_server3.initTRPC.context().create({
+  transformer: import_superjson.default
 });
 var router = t.router;
 var publicProcedure = t.procedure;
 var requireUser = t.middleware(async (opts) => {
   const { ctx, next } = opts;
   if (!ctx.user) {
-    throw new TRPCError3({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+    throw new import_server3.TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   }
   const user = ctx.user;
   return withActiveMembership(ctx.activeMembership, () => next({
@@ -5911,7 +5922,7 @@ var adminProcedure = t.procedure.use(
   t.middleware(async (opts) => {
     const { ctx, next } = opts;
     if (!ctx.user || ctx.user.role !== "admin") {
-      throw new TRPCError3({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
+      throw new import_server3.TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
     return next({
       ctx: {
@@ -5925,16 +5936,16 @@ var adminProcedure = t.procedure.use(
 // server/_core/systemRouter.ts
 var systemRouter = router({
   health: publicProcedure.input(
-    z.object({
-      timestamp: z.number().min(0, "timestamp cannot be negative")
+    import_zod.z.object({
+      timestamp: import_zod.z.number().min(0, "timestamp cannot be negative")
     })
   ).query(() => ({
     ok: true
   })),
   notifyOwner: adminProcedure.input(
-    z.object({
-      title: z.string().min(1, "title is required"),
-      content: z.string().min(1, "content is required")
+    import_zod.z.object({
+      title: import_zod.z.string().min(1, "title is required"),
+      content: import_zod.z.string().min(1, "content is required")
     })
   ).mutation(async ({ input }) => {
     const delivered = await notifyOwner(input);
@@ -5945,7 +5956,7 @@ var systemRouter = router({
 });
 
 // server/news-training.ts
-import { and as and3, desc as desc2, eq as eq3, gte as gte2, sql as sql2 } from "drizzle-orm";
+var import_drizzle_orm3 = require("drizzle-orm");
 var FEEDS = [
   ["NPR", "https://feeds.npr.org/1001/rss.xml"],
   ["The Guardian", "https://www.theguardian.com/world/rss"],
@@ -5975,7 +5986,7 @@ async function fetchFeed(name, url) {
 async function chooseArticle() {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const history = await db.select({ topicKey: newsRssHistory.topicKey, sourceUrl: newsRssHistory.sourceUrl }).from(newsRssHistory).orderBy(desc2(newsRssHistory.usedAt)).limit(30);
+  const history = await db.select({ topicKey: newsRssHistory.topicKey, sourceUrl: newsRssHistory.sourceUrl }).from(newsRssHistory).orderBy((0, import_drizzle_orm3.desc)(newsRssHistory.usedAt)).limit(30);
   const seen = new Set(history.map((row) => row.sourceUrl));
   const recentTopics = history.map((row) => row.topicKey);
   const candidates = (await Promise.all(FEEDS.map(([name, url]) => fetchFeed(name, url).catch(() => [])))).flat();
@@ -6023,13 +6034,13 @@ async function ensureTodayNews() {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const day = todayJst();
-  const existing = await db.select().from(newsArticles).where(eq3(newsArticles.publishDay, day)).orderBy(desc2(newsArticles.createdAt)).limit(1);
+  const existing = await db.select().from(newsArticles).where((0, import_drizzle_orm3.eq)(newsArticles.publishDay, day)).orderBy((0, import_drizzle_orm3.desc)(newsArticles.createdAt)).limit(1);
   const article = existing[0] ?? await (async () => {
     const source = await chooseArticle();
     await db.insert(newsArticles).values({ publishDay: day, ...source });
-    return (await db.select().from(newsArticles).where(eq3(newsArticles.sourceUrl, source.sourceUrl)).limit(1))[0];
+    return (await db.select().from(newsArticles).where((0, import_drizzle_orm3.eq)(newsArticles.sourceUrl, source.sourceUrl)).limit(1))[0];
   })();
-  const lessons = await db.select().from(newsLessons).where(eq3(newsLessons.articleId, article.id));
+  const lessons = await db.select().from(newsLessons).where((0, import_drizzle_orm3.eq)(newsLessons.articleId, article.id));
   for (const level of ["basic", "standard", "advanced"]) {
     if (!lessons.some((lesson) => lesson.level === level)) {
       const generated = await generateLesson(article, level);
@@ -6044,16 +6055,16 @@ function mapLesson(row) {
 async function getNewsById(articleId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const article = (await db.select().from(newsArticles).where(eq3(newsArticles.id, articleId)).limit(1))[0];
+  const article = (await db.select().from(newsArticles).where((0, import_drizzle_orm3.eq)(newsArticles.id, articleId)).limit(1))[0];
   if (!article) return null;
-  const lessons = await db.select().from(newsLessons).where(eq3(newsLessons.articleId, articleId));
+  const lessons = await db.select().from(newsLessons).where((0, import_drizzle_orm3.eq)(newsLessons.articleId, articleId));
   return { ...article, lessons: lessons.map(mapLesson) };
 }
 async function listNewsArchive() {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1e3);
-  const rows = await db.select().from(newsArticles).where(gte2(newsArticles.createdAt, cutoff)).orderBy(desc2(newsArticles.publishDay));
+  const rows = await db.select().from(newsArticles).where((0, import_drizzle_orm3.gte)(newsArticles.createdAt, cutoff)).orderBy((0, import_drizzle_orm3.desc)(newsArticles.publishDay));
   return Promise.all(rows.map((row) => getNewsById(row.id)));
 }
 async function saveNewsStudyRecord(userId, input) {
@@ -6061,7 +6072,7 @@ async function saveNewsStudyRecord(userId, input) {
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const wpm = Math.max(0, Math.round(input.wordCount / Math.max(input.elapsedSeconds / 60, 1 / 60)));
   await db.insert(newsStudyRecords).values({ userId, ...input, wpm });
-  const previous = await db.select().from(newsStudyRecords).where(and3(eq3(newsStudyRecords.userId, userId), sql2`${newsStudyRecords.id} < LAST_INSERT_ID()`)).orderBy(desc2(newsStudyRecords.createdAt)).limit(1);
+  const previous = await db.select().from(newsStudyRecords).where((0, import_drizzle_orm3.and)((0, import_drizzle_orm3.eq)(newsStudyRecords.userId, userId), import_drizzle_orm3.sql`${newsStudyRecords.id} < LAST_INSERT_ID()`)).orderBy((0, import_drizzle_orm3.desc)(newsStudyRecords.createdAt)).limit(1);
   return { wpm, previousWpm: previous[0]?.wpm ?? null };
 }
 async function lookupNewsWord(raw) {
@@ -6069,7 +6080,7 @@ async function lookupNewsWord(raw) {
   if (!lemma) return { lemma: raw, meaning: "\u56FA\u6709\u540D\u8A5E\u30FB\u8F9E\u66F8\u672A\u767B\u9332\u306E\u53EF\u80FD\u6027\u304C\u3042\u308A\u307E\u3059" };
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const cached = (await db.select().from(newsDictionaryCache).where(eq3(newsDictionaryCache.lemma, lemma)).limit(1))[0];
+  const cached = (await db.select().from(newsDictionaryCache).where((0, import_drizzle_orm3.eq)(newsDictionaryCache.lemma, lemma)).limit(1))[0];
   if (cached) return cached;
   try {
     const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lemma)}`);
@@ -6087,10 +6098,10 @@ async function cleanupOldNews() {
   const db = await getDb();
   if (!db) return { deleted: 0 };
   const cutoff = new Date(Date.now() - 8 * 24 * 60 * 60 * 1e3);
-  const old = await db.select({ id: newsArticles.id }).from(newsArticles).where(sql2`${newsArticles.createdAt} < ${cutoff}`);
+  const old = await db.select({ id: newsArticles.id }).from(newsArticles).where(import_drizzle_orm3.sql`${newsArticles.createdAt} < ${cutoff}`);
   for (const row of old) {
-    await db.delete(newsLessons).where(eq3(newsLessons.articleId, row.id));
-    await db.delete(newsArticles).where(eq3(newsArticles.id, row.id));
+    await db.delete(newsLessons).where((0, import_drizzle_orm3.eq)(newsLessons.articleId, row.id));
+    await db.delete(newsArticles).where((0, import_drizzle_orm3.eq)(newsArticles.id, row.id));
   }
   return { deleted: old.length };
 }
@@ -6143,7 +6154,7 @@ async function scanWordbookImages(images) {
 }
 
 // server/premium.ts
-import { and as and4, eq as eq4, sql as sql3 } from "drizzle-orm";
+var import_drizzle_orm4 = require("drizzle-orm");
 var defaultProducts = [
   { code: "free_trial", name: "\u7121\u6599\u304A\u8A66\u3057\u30D1\u30C3\u30AF", description: "7\u65E5\u9593\uFF0BAI\u8AAD\u307F\u53D6\u308A\u89E3\u653E\uFF0B\u30D7\u30EC\u30DF\u30A2\u30E0\u6A5F\u80FD", price: 0, durationDays: 7, deckSlots: 0, bonusCoins: 0, includesPremium: true, includesAiScan: true },
   { code: "trial", name: "\u304A\u8A66\u3057\u30D1\u30C3\u30AF", description: "7\u65E5\u9593\uFF0B\u8FFD\u52A0\u30C7\u30C3\u30AD\u67A0\uFF08\u54045\u500B\uFF09\uFF0B\u30D7\u30EC\u30DF\u30A2\u30E0\u6A5F\u80FD", price: 300, durationDays: 7, deckSlots: 5, bonusCoins: 0, includesPremium: true, includesAiScan: false },
@@ -6173,12 +6184,12 @@ async function ensureShopProducts() {
 async function getFeatureAccess(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const user = (await db.select({ role: users.role }).from(users).where(eq4(users.id, userId)).limit(1))[0];
-  const entitlement = (await db.select().from(premiumEntitlements).where(eq4(premiumEntitlements.userId, userId)).limit(1))[0];
+  const user = (await db.select({ role: users.role }).from(users).where((0, import_drizzle_orm4.eq)(users.id, userId)).limit(1))[0];
+  const entitlement = (await db.select().from(premiumEntitlements).where((0, import_drizzle_orm4.eq)(premiumEntitlements.userId, userId)).limit(1))[0];
   const now = /* @__PURE__ */ new Date();
   const premium = user?.role === "admin" || Boolean(entitlement?.premiumUntil && entitlement.premiumUntil > now);
   const aiScan = user?.role === "admin" || Boolean(entitlement?.aiScanUntil && entitlement.aiScanUntil > now);
-  const usedThisMonth = (await db.select({ id: todayTopicUsage.id }).from(todayTopicUsage).where(and4(eq4(todayTopicUsage.userId, userId), eq4(todayTopicUsage.monthKey, tokyoMonth2())))).length;
+  const usedThisMonth = (await db.select({ id: todayTopicUsage.id }).from(todayTopicUsage).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(todayTopicUsage.userId, userId), (0, import_drizzle_orm4.eq)(todayTopicUsage.monthKey, tokyoMonth2())))).length;
   const premiumUntil = entitlement?.premiumUntil ?? null;
   const premiumExpiryNoticeDays = premiumUntil && premiumUntil > now ? Math.ceil((premiumUntil.getTime() - now.getTime()) / 864e5) : null;
   return { premium, aiScan, usedTodayTopicDays: usedThisMonth, topicDaysRemaining: premium ? null : Math.max(0, 7 - usedThisMonth), extraDeckSlots: entitlement?.extraDeckSlots ?? 0, premiumUntil, aiScanUntil: entitlement?.aiScanUntil ?? null, cancellationRequestedAt: entitlement?.cancellationRequestedAt ?? null, premiumExpiryNoticeDays: [1, 3, 7].includes(premiumExpiryNoticeDays ?? 0) ? premiumExpiryNoticeDays : null };
@@ -6186,10 +6197,10 @@ async function getFeatureAccess(userId) {
 async function requestPremiumCancellation(userId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const entitlement = (await db.select().from(premiumEntitlements).where(eq4(premiumEntitlements.userId, userId)).limit(1))[0];
+  const entitlement = (await db.select().from(premiumEntitlements).where((0, import_drizzle_orm4.eq)(premiumEntitlements.userId, userId)).limit(1))[0];
   if (!entitlement?.premiumUntil || entitlement.premiumUntil <= /* @__PURE__ */ new Date()) throw new Error("PREMIUM_NOT_ACTIVE");
   const now = /* @__PURE__ */ new Date();
-  await db.update(premiumEntitlements).set({ premiumUntil: now, aiScanUntil: now, cancellationRequestedAt: now, updatedAt: now }).where(eq4(premiumEntitlements.userId, userId));
+  await db.update(premiumEntitlements).set({ premiumUntil: now, aiScanUntil: now, cancellationRequestedAt: now, updatedAt: now }).where((0, import_drizzle_orm4.eq)(premiumEntitlements.userId, userId));
   return getFeatureAccess(userId);
 }
 async function consumeTodayTopicDay(userId) {
@@ -6204,7 +6215,7 @@ async function listShopProducts() {
   await ensureShopProducts();
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  return db.select().from(shopProducts).where(eq4(shopProducts.active, true));
+  return db.select().from(shopProducts).where((0, import_drizzle_orm4.eq)(shopProducts.active, true));
 }
 async function listManageableShopProducts() {
   await ensureShopProducts();
@@ -6215,7 +6226,7 @@ async function listManageableShopProducts() {
 async function updateShopProduct(input) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  const product = (await db.select({ price: shopProducts.price }).from(shopProducts).where(eq4(shopProducts.id, input.productId)).limit(1))[0];
+  const product = (await db.select({ price: shopProducts.price }).from(shopProducts).where((0, import_drizzle_orm4.eq)(shopProducts.id, input.productId)).limit(1))[0];
   if (!product) throw new Error("SHOP_PRODUCT_NOT_FOUND");
   const nextPrice = input.price ?? product.price;
   if (input.salePrice !== void 0 && input.salePrice !== null && input.salePrice >= nextPrice) throw new Error("SHOP_SALE_PRICE_INVALID");
@@ -6224,27 +6235,27 @@ async function updateShopProduct(input) {
   if (input.salePrice !== void 0) changes.salePrice = input.salePrice;
   if (input.saleLabel !== void 0) changes.saleLabel = input.saleLabel;
   if (input.active !== void 0) changes.active = input.active;
-  await db.update(shopProducts).set(changes).where(eq4(shopProducts.id, input.productId));
-  return (await db.select().from(shopProducts).where(eq4(shopProducts.id, input.productId)).limit(1))[0];
+  await db.update(shopProducts).set(changes).where((0, import_drizzle_orm4.eq)(shopProducts.id, input.productId));
+  return (await db.select().from(shopProducts).where((0, import_drizzle_orm4.eq)(shopProducts.id, input.productId)).limit(1))[0];
 }
 async function purchaseShopProduct(userId, productId) {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   try {
     await db.transaction(async (tx) => {
-      const product = (await tx.select().from(shopProducts).where(and4(eq4(shopProducts.id, productId), eq4(shopProducts.active, true))).limit(1))[0];
+      const product = (await tx.select().from(shopProducts).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(shopProducts.id, productId), (0, import_drizzle_orm4.eq)(shopProducts.active, true))).limit(1))[0];
       if (!product) throw new Error("SHOP_PRODUCT_NOT_FOUND");
-      const currentEntitlement = (await tx.select().from(premiumEntitlements).where(eq4(premiumEntitlements.userId, userId)).limit(1))[0];
+      const currentEntitlement = (await tx.select().from(premiumEntitlements).where((0, import_drizzle_orm4.eq)(premiumEntitlements.userId, userId)).limit(1))[0];
       if (product.durationDays && currentEntitlement?.premiumUntil && currentEntitlement.premiumUntil > /* @__PURE__ */ new Date()) {
         throw new Error("PREMIUM_PACK_ACTIVE");
       }
       if (product.code === "free_trial") {
-        const alreadyPurchased = (await tx.select({ id: shopPurchases.id }).from(shopPurchases).where(and4(eq4(shopPurchases.userId, userId), eq4(shopPurchases.productId, productId))).limit(1))[0];
+        const alreadyPurchased = (await tx.select({ id: shopPurchases.id }).from(shopPurchases).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(shopPurchases.userId, userId), (0, import_drizzle_orm4.eq)(shopPurchases.productId, productId))).limit(1))[0];
         if (alreadyPurchased) throw new Error("SHOP_ALREADY_PURCHASED");
       }
       const price = product.salePrice ?? product.price;
       if (price) {
-        const debit = await tx.update(users).set({ marketCoins: sql3`${users.marketCoins} - ${price}` }).where(and4(eq4(users.id, userId), sql3`${users.marketCoins} >= ${price}`));
+        const debit = await tx.update(users).set({ marketCoins: import_drizzle_orm4.sql`${users.marketCoins} - ${price}` }).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(users.id, userId), import_drizzle_orm4.sql`${users.marketCoins} >= ${price}`));
         const affectedRows = Array.isArray(debit) ? Number(debit[0]?.affectedRows ?? 0) : 0;
         if (affectedRows !== 1) throw new Error("MARKET_COIN_INSUFFICIENT");
       }
@@ -6255,7 +6266,7 @@ async function purchaseShopProduct(userId, productId) {
       const baseAiUntil = current?.aiScanUntil && current.aiScanUntil > now ? current.aiScanUntil : now;
       const nextAiUntil = product.includesAiScan && product.durationDays ? addDays(baseAiUntil, product.durationDays) : current?.aiScanUntil ?? null;
       await tx.insert(premiumEntitlements).values({ userId, premiumUntil: product.includesPremium ? nextPremiumUntil : current?.premiumUntil ?? null, cancellationRequestedAt: product.includesPremium ? null : current?.cancellationRequestedAt ?? null, aiScanUntil: product.includesAiScan ? nextAiUntil : current?.aiScanUntil ?? null, extraDeckSlots: (current?.extraDeckSlots ?? 0) + product.deckSlots }).onDuplicateKeyUpdate({ set: { premiumUntil: product.includesPremium ? nextPremiumUntil : current?.premiumUntil ?? null, cancellationRequestedAt: product.includesPremium ? null : current?.cancellationRequestedAt ?? null, aiScanUntil: product.includesAiScan ? nextAiUntil : current?.aiScanUntil ?? null, extraDeckSlots: (current?.extraDeckSlots ?? 0) + product.deckSlots, updatedAt: /* @__PURE__ */ new Date() } });
-      if (product.bonusCoins) await tx.update(users).set({ marketCoins: sql3`${users.marketCoins} + ${product.bonusCoins}` }).where(eq4(users.id, userId));
+      if (product.bonusCoins) await tx.update(users).set({ marketCoins: import_drizzle_orm4.sql`${users.marketCoins} + ${product.bonusCoins}` }).where((0, import_drizzle_orm4.eq)(users.id, userId));
       const purchase = await tx.insert(shopPurchases).values({ userId, productId, pricePaid: price, purchaseKey: product.code === "free_trial" ? `free_trial:${userId}:${productId}` : null });
       if (price) {
         const purchaseId = Number(purchase[0]?.insertId ?? Date.now());
@@ -6274,307 +6285,307 @@ var premiumErrorMessage = (code) => code === "TODAY_TOPIC_LIMIT_REACHED" ? "Toda
 function toUserMessage(error) {
   const code = error instanceof Error ? error.message : "";
   if (code === "CLASSROOM_REQUIRED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "PRECONDITION_FAILED",
       message: "\u6559\u5BA4\u3078\u306E\u53C2\u52A0\u3092\u5B8C\u4E86\u3057\u3066\u304B\u3089\u5229\u7528\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "CLASSROOM_NOT_FOUND")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "NOT_FOUND",
       message: "\u5B66\u6821\u30B3\u30FC\u30C9\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3002\u5165\u529B\u5185\u5BB9\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "APPLICATION_REQUIRED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "PRECONDITION_FAILED",
       message: "\u3053\u306E\u5B66\u6821\u3078\u306E\u53C2\u52A0\u7533\u8ACB\u304C\u5FC5\u8981\u3067\u3059\u3002\u7533\u8ACB\u3092\u9001\u4FE1\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "APPLICATION_PENDING")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "PRECONDITION_FAILED",
       message: "\u5B66\u6821\u3078\u306E\u53C2\u52A0\u7533\u8ACB\u3092\u78BA\u8A8D\u4E2D\u3067\u3059\u3002\u627F\u8A8D\u3055\u308C\u308B\u307E\u3067\u304A\u5F85\u3061\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "APPLICATION_REJECTED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u3053\u306E\u5B66\u6821\u3078\u306E\u53C2\u52A0\u7533\u8ACB\u306F\u4E0D\u8A31\u53EF\u306B\u306A\u3063\u3066\u3044\u307E\u3059\u3002\u3082\u3046\u4E00\u5EA6\u7533\u8ACB\u3067\u304D\u307E\u3059\u3002"
     });
   if (code === "MONSTER_BACKGROUND_INVALID")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u30E2\u30F3\u30B9\u30BF\u30FC\u80CC\u666F\u306F5MB\u4EE5\u4E0B\u306EPNG\u30FBJPEG\u30FBWebP\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "LOGIN_BACKGROUND_INVALID")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u80CC\u666F\u753B\u50CF\u306F5MB\u4EE5\u4E0B\u306EPNG\u30FBJPEG\u30FBWebP\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "WORD_BOOK_FORBIDDEN")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u3053\u306E\u5358\u8A9E\u5E33\u3092\u7DE8\u96C6\u3059\u308B\u6A29\u9650\u304C\u3042\u308A\u307E\u305B\u3093\u3002"
     });
   if (code === "INVALID_CLASSROOM_CODE")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u500B\u4EBA\u5229\u7528\u30B3\u30FC\u30C9\u306F\u82F1\u6570\u5B57\u3068\u30CF\u30A4\u30D5\u30F3\u306E3\u301C32\u6587\u5B57\u3067\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "CLASSROOM_CODE_ALREADY_USED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "CONFLICT",
       message: "\u305D\u306E\u30B3\u30FC\u30C9\u306F\u65E2\u5B58\u306E\u6559\u5BA4\u3067\u4F7F\u7528\u3055\u308C\u3066\u3044\u307E\u3059\u3002"
     });
   if (code === "WORD_BOOK_NOT_FOUND" || code === "ANNOUNCEMENT_NOT_FOUND")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "NOT_FOUND",
       message: "\u6307\u5B9A\u3055\u308C\u305F\u60C5\u5831\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3002"
     });
   if (code === "SITE_ADMIN_REQUIRED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u30B3\u30A4\u30F3\u914D\u5E03\u306F\u5168\u4F53\u7BA1\u7406\u8005\u306E\u307F\u5B9F\u884C\u3067\u304D\u307E\u3059\u3002"
     });
   if (code === "GLOBAL_MANAGER_REQUIRED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u3053\u306E\u8A2D\u5B9A\u306F\u5168\u4F53\u7BA1\u7406\u8005\u306E\u307F\u5909\u66F4\u3067\u304D\u307E\u3059\u3002"
     });
   if (code === "CLASSROOM_MANAGER_REQUIRED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u3053\u306E\u64CD\u4F5C\u306F\u5148\u751F\u307E\u305F\u306F\u6559\u5BA4\u7BA1\u7406\u8005\u306E\u307F\u304C\u5B9F\u884C\u3067\u304D\u307E\u3059\u3002"
     });
   if (code === "MEMBER_DETAIL_FORBIDDEN")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u3053\u306E\u5229\u7528\u8005\u306E\u8A73\u7D30\u3092\u95B2\u89A7\u3059\u308B\u6A29\u9650\u304C\u3042\u308A\u307E\u305B\u3093\u3002"
     });
   if (code === "MEMBER_NOT_FOUND")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "NOT_FOUND",
       message: "\u5BFE\u8C61\u306E\u5229\u7528\u8005\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3002"
     });
   if (code === "GLOBAL_MANAGER_REQUIRED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u5168\u4F53\u516C\u958B\u306F\u5168\u4F53\u7BA1\u7406\u8005\u306E\u307F\u304C\u5B9F\u884C\u3067\u304D\u307E\u3059\u3002"
     });
   if (code === "RECOMMENDED_TEST_NOT_AVAILABLE")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u3053\u306E\u6559\u6750\u306E\u53D7\u53D6\u671F\u9593\u306F\u7D42\u4E86\u3057\u3066\u3044\u307E\u3059\u3002"
     });
   if (code === "TEST_PERIOD_REQUIRED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u304A\u77E5\u3089\u305B\u914D\u5E03\u3067\u306F\u8868\u793A\u7D42\u4E86\u65E5\u6642\u3092\u8A2D\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "TEST_PERIOD_INVALID")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u8868\u793A\u7D42\u4E86\u65E5\u6642\u306F\u8868\u793A\u958B\u59CB\u65E5\u6642\u3088\u308A\u5F8C\u306B\u8A2D\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "WORD_BOOK_DELIVERY_RANGE_INVALID")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u5358\u8A9E\u5E33\u914D\u5E03\u3067\u306F\u5358\u8A9E\u5E33\u5168\u4F53\u3092\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "WORDBOOK_CREATION_DISABLED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u73FE\u5728\u3001\u5229\u7528\u8005\u306B\u3088\u308B\u65B0\u3057\u3044\u5358\u8A9E\u5E33\u306E\u4F5C\u6210\u306F\u505C\u6B62\u3055\u308C\u3066\u3044\u307E\u3059\u3002"
     });
   if (code === "PIN_RATE_LIMITED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "TOO_MANY_REQUESTS",
       message: "\u30ED\u30B0\u30A4\u30F3\u8A66\u884C\u304C\u591A\u3059\u304E\u307E\u3059\u300215\u5206\u307B\u3069\u5F85\u3063\u3066\u304B\u3089\u518D\u8A66\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "INVALID_PIN_LOGIN")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "UNAUTHORIZED",
       message: "PIN\u307E\u305F\u306F\u6559\u5BA4\u30B3\u30FC\u30C9\u304C\u6B63\u3057\u304F\u3042\u308A\u307E\u305B\u3093\u3002"
     });
   if (code === "TEACHER_ID_NOT_FOUND")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "UNAUTHORIZED",
       message: "\u5148\u751FID\u304C\u6B63\u3057\u304F\u306A\u3044\u304B\u3001\u62C5\u5F53\u6559\u5BA4\u304C\u8A2D\u5B9A\u3055\u308C\u3066\u3044\u307E\u305B\u3093\u3002"
     });
   if (code === "PROFILE_NOT_FOUND" || code === "CLASSROOM_NOT_FOUND")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "NOT_FOUND",
       message: "\u6307\u5B9A\u3055\u308C\u305F\u60C5\u5831\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3002"
     });
   if (code === "CALENDAR_EVENT_NOT_FOUND")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "NOT_FOUND",
       message: "\u6307\u5B9A\u3055\u308C\u305F\u4E88\u5B9A\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3002"
     });
   if (code === "CALENDAR_EVENT_FORBIDDEN")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u3053\u306E\u4E88\u5B9A\u3092\u524A\u9664\u3059\u308B\u6A29\u9650\u304C\u3042\u308A\u307E\u305B\u3093\u3002"
     });
   if (code === "MONSTER_MISSION_NOT_READY")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u3053\u306E\u30DF\u30C3\u30B7\u30E7\u30F3\u306F\u307E\u3060\u9054\u6210\u3055\u308C\u3066\u3044\u307E\u305B\u3093\u3002"
     });
   if (code === "MONSTER_MISSION_ALREADY_CLAIMED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "CONFLICT",
       message: "\u3053\u306E\u5831\u916C\u306F\u3059\u3067\u306B\u53D7\u3051\u53D6\u3063\u3066\u3044\u307E\u3059\u3002"
     });
   if (code === "MONSTER_NOT_COMPLETE")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u6700\u7D42\u9032\u5316\u306B\u9054\u3057\u3066\u304B\u3089\u65B0\u3057\u3044\u30E2\u30F3\u30B9\u30BF\u30FC\u3092\u80B2\u6210\u3067\u304D\u307E\u3059\u3002"
     });
   if (code === "MONSTER_EGG_UNAVAILABLE")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u9078\u629E\u3057\u305F\u5375\u3092\u6301\u3063\u3066\u3044\u307E\u305B\u3093\u3002"
     });
   if (code === "MONSTER_CYCLE_ORDER_REQUIRED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u5468\u56DE\u80B2\u6210\u306F\u53751\u3001\u53752\u3001\u53753\u306E\u9806\u3067\u59CB\u3081\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "MONSTER_IMAGE_INVALID")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u753B\u50CF\u306F5MB\u4EE5\u4E0B\u306EPNG\u30FBJPEG\u30FBWebP\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "PROFILE_IMAGE_INVALID")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u30D7\u30ED\u30D5\u30A3\u30FC\u30EB\u753B\u50CF\u306F3MB\u4EE5\u4E0B\u306EPNG\u30FBJPEG\u30FBWebP\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "DATABASE_UNAVAILABLE")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "SERVICE_UNAVAILABLE",
       message: "\u5B66\u7FD2\u30C7\u30FC\u30BF\u3092\u4FDD\u5B58\u3067\u304D\u307E\u305B\u3093\u3002\u6642\u9593\u3092\u304A\u3044\u3066\u518D\u8A66\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "WORDBOOK_LIMIT_REACHED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u901A\u5E38\u30E6\u30FC\u30B6\u30FC\u306F\u5358\u8A9E\u5E33\u30923\u518A\u307E\u3067\u4F5C\u6210\u3067\u304D\u307E\u3059\u3002\u30B7\u30E7\u30C3\u30D7\u3067\u8FFD\u52A0\u30C7\u30C3\u30AD\u67A0\u3092\u89E3\u653E\u3067\u304D\u307E\u3059\u3002"
     });
   if (code === "STUDY_SET_LIMIT_REACHED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u901A\u5E38\u30E6\u30FC\u30B6\u30FC\u306F\u5358\u8A9E\u30AB\u30FC\u30C9\u30923\u3064\u307E\u3067\u4F5C\u6210\u3067\u304D\u307E\u3059\u3002\u30B7\u30E7\u30C3\u30D7\u3067\u8FFD\u52A0\u30C7\u30C3\u30AD\u67A0\u3092\u89E3\u653E\u3067\u304D\u307E\u3059\u3002"
     });
   if (code === "STUDY_SET_FORBIDDEN")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u3053\u306E\u5358\u8A9E\u30AB\u30FC\u30C9\u3078\u8FFD\u52A0\u3059\u308B\u6A29\u9650\u304C\u3042\u308A\u307E\u305B\u3093\u3002"
     });
   if (code === "SHOP_SALE_PRICE_INVALID")
-    throw new TRPCError4({ code: "BAD_REQUEST", message: "\u30BB\u30FC\u30EB\u4FA1\u683C\u306F\u901A\u5E38\u4FA1\u683C\u3088\u308A\u5B89\u304F\u8A2D\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002" });
+    throw new import_server4.TRPCError({ code: "BAD_REQUEST", message: "\u30BB\u30FC\u30EB\u4FA1\u683C\u306F\u901A\u5E38\u4FA1\u683C\u3088\u308A\u5B89\u304F\u8A2D\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002" });
   if (code === "SHOP_PRODUCT_NOT_FOUND")
-    throw new TRPCError4({ code: "NOT_FOUND", message: "\u30B7\u30E7\u30C3\u30D7\u5546\u54C1\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3002" });
+    throw new import_server4.TRPCError({ code: "NOT_FOUND", message: "\u30B7\u30E7\u30C3\u30D7\u5546\u54C1\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3002" });
   if (code === "SHOP_ALREADY_PURCHASED")
-    throw new TRPCError4({ code: "CONFLICT", message: "\u7121\u6599\u304A\u8A66\u3057\u30D1\u30C3\u30AF\u306F1\u56DE\u3060\u3051\u53D7\u3051\u53D6\u308C\u307E\u3059\u3002" });
+    throw new import_server4.TRPCError({ code: "CONFLICT", message: "\u7121\u6599\u304A\u8A66\u3057\u30D1\u30C3\u30AF\u306F1\u56DE\u3060\u3051\u53D7\u3051\u53D6\u308C\u307E\u3059\u3002" });
   if (code === "CSV_INVALID_ROWS")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u5F62\u5F0F\u304C\u6B63\u3057\u304F\u306A\u3044\u884C\u304C\u3042\u308A\u307E\u3059\u3002\u30D7\u30EC\u30D3\u30E5\u30FC\u3092\u78BA\u8A8D\u3057\u3066\u4FEE\u6B63\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "CSV_LIMIT_EXCEEDED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "CSV\u306F3,000\u884C\u4EE5\u5185\u306B\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "MARKET_WORDBOOK_FORBIDDEN")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u30DE\u30FC\u30B1\u30C3\u30C8\u3078\u51FA\u54C1\u3067\u304D\u308B\u306E\u306F\u81EA\u5206\u3067\u4F5C\u6210\u3057\u305F\u975E\u516C\u958B\u5358\u8A9E\u5E33\u3060\u3051\u3067\u3059\u3002"
     });
   if (code === "MARKET_WORDBOOK_EMPTY")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u5358\u8A9E\u304C1\u4EF6\u4EE5\u4E0A\u5165\u3063\u305F\u5358\u8A9E\u5E33\u3092\u9078\u629E\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "MARKET_IMAGE_INVALID")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u753B\u50CF\u306F5MB\u4EE5\u4E0B\u306EPNG\u30FBJPEG\u30FBWebP\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "MARKET_ITEM_NOT_FOUND")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "NOT_FOUND",
       message: "\u30DE\u30FC\u30B1\u30C3\u30C8\u6559\u6750\u304C\u898B\u3064\u304B\u3089\u306A\u3044\u304B\u3001\u516C\u958B\u3055\u308C\u3066\u3044\u307E\u305B\u3093\u3002"
     });
   if (code === "MARKET_REVIEW_DOWNLOAD_REQUIRED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9\u3057\u305F\u6559\u6750\u3060\u3051\u30EC\u30D3\u30E5\u30FC\u3067\u304D\u307E\u3059\u3002"
     });
   if (code === "MARKET_INSUFFICIENT_COINS")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "PRECONDITION_FAILED",
       message: "\u30DE\u30FC\u30B1\u30C3\u30C8\u30B3\u30A4\u30F3\u304C\u8DB3\u308A\u307E\u305B\u3093\u3002\u30CE\u30FC\u30DE\u30EB\u30DF\u30C3\u30B7\u30E7\u30F3\u306E\u521D\u56DE\u30ED\u30B0\u30A4\u30F3\u5831\u916C\u3092\u53D7\u3051\u53D6\u3063\u3066\u304B\u3089\u8CFC\u5165\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "MARKET_SELF_PURCHASE_FORBIDDEN")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u81EA\u5206\u304C\u51FA\u54C1\u3057\u305F\u6559\u6750\u306F\u8CFC\u5165\u3067\u304D\u307E\u305B\u3093\u3002"
     });
   if (code === "COIN_TRANSFER_NOT_FOUND")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "NOT_FOUND",
       message: "\u9001\u91D1QR\u30B3\u30FC\u30C9\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3002\u65B0\u3057\u3044QR\u30B3\u30FC\u30C9\u3092\u767A\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "COIN_TRANSFER_EXPIRED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u9001\u91D1QR\u30B3\u30FC\u30C9\u306E\u6709\u52B9\u671F\u9650\u304C\u5207\u308C\u3066\u3044\u307E\u3059\u3002"
     });
   if (code === "COIN_TRANSFER_FORBIDDEN" || code === "COIN_TRANSFER_SELF_FORBIDDEN")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "FORBIDDEN",
       message: "\u3053\u306E\u9001\u91D1\u64CD\u4F5C\u306F\u5B9F\u884C\u3067\u304D\u307E\u305B\u3093\u3002"
     });
   if (code === "COIN_TRANSFER_ALREADY_CLAIMED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "CONFLICT",
       message: "\u3053\u306EQR\u30B3\u30FC\u30C9\u306F\u5225\u306E\u53D7\u53D6\u4EBA\u304C\u78BA\u8A8D\u6E08\u307F\u3067\u3059\u3002"
     });
   if (code === "COIN_TRANSFER_COMPLETED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "CONFLICT",
       message: "\u3053\u306E\u9001\u91D1\u306F\u3059\u3067\u306B\u5B8C\u4E86\u3057\u3066\u3044\u307E\u3059\u3002"
     });
   if (code === "COIN_TRANSFER_RECIPIENT_REQUIRED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "PRECONDITION_FAILED",
       message: "\u5148\u306B\u76F8\u624B\u304CQR\u30B3\u30FC\u30C9\u3092\u8AAD\u307F\u53D6\u308A\u3001\u53D7\u53D6\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "MARKET_SOURCE_UNAVAILABLE")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "CONFLICT",
       message: "\u3053\u306E\u6559\u6750\u306F\u73FE\u5728\u8CFC\u5165\u3067\u304D\u307E\u305B\u3093\u3002"
     });
   if (code === "MARKET_FREE_PERIOD_INVALID")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u7121\u6599\u671F\u9593\u306F\u958B\u59CB\u30FB\u7D42\u4E86\u306E\u4E21\u65B9\u3092\u8A2D\u5B9A\u3057\u3001\u7D42\u4E86\u3092\u958B\u59CB\u3088\u308A\u5F8C\u306B\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "MARKET_SALE_PRICE_INVALID")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u30BB\u30FC\u30EB\u4FA1\u683C\u306F\u901A\u5E38\u4FA1\u683C\u3088\u308A\u5B89\u3044\u91D1\u984D\u306B\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "STUDY_FACT_REQUIRED")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u8C46\u77E5\u8B58\u30921\u4EF6\u4EE5\u4E0A\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
   if (code === "MAINTENANCE_IMAGE_INVALID")
-    throw new TRPCError4({
+    throw new import_server4.TRPCError({
       code: "BAD_REQUEST",
       message: "\u505C\u6B62\u753B\u9762\u306E\u80CC\u666F\u753B\u50CF\u306F5MB\u4EE5\u4E0B\u306EPNG\u30FBJPEG\u30FBWebP\u3092\u6307\u5B9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     });
-  throw new TRPCError4({
+  throw new import_server4.TRPCError({
     code: "INTERNAL_SERVER_ERROR",
     message: "\u51E6\u7406\u3092\u5B8C\u4E86\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u3082\u3046\u4E00\u5EA6\u304A\u8A66\u3057\u304F\u3060\u3055\u3044\u3002"
   });
@@ -6588,11 +6599,11 @@ var appRouter = router({
       async ({ ctx }) => listSavedStudySets(ctx.user.id)
     ),
     create: protectedProcedure.input(
-      z2.object({
-        wordbookId: z2.number().int().positive(),
-        rangeStart: z2.number().int().positive(),
-        rangeEnd: z2.number().int().positive(),
-        label: z2.string().trim().max(160).optional()
+      import_zod2.z.object({
+        wordbookId: import_zod2.z.number().int().positive(),
+        rangeStart: import_zod2.z.number().int().positive(),
+        rangeEnd: import_zod2.z.number().int().positive(),
+        label: import_zod2.z.string().trim().max(160).optional()
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -6604,20 +6615,20 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    delete: protectedProcedure.input(z2.object({ savedStudySetId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    delete: protectedProcedure.input(import_zod2.z.object({ savedStudySetId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
       await deleteSavedStudySet(ctx.user.id, input.savedStudySetId);
       return { success: true };
     })
   }),
   profile: router({
-    updateName: protectedProcedure.input(z2.object({ displayName: z2.string().trim().min(1).max(80) })).mutation(async ({ ctx, input }) => {
+    updateName: protectedProcedure.input(import_zod2.z.object({ displayName: import_zod2.z.string().trim().min(1).max(80) })).mutation(async ({ ctx, input }) => {
       try {
         return await updateOwnDisplayName(ctx.user.id, input.displayName);
       } catch (error) {
         return toUserMessage(error);
       }
     }),
-    uploadAvatar: protectedProcedure.input(z2.object({ dataUrl: z2.string().max(45e5) })).mutation(async ({ ctx, input }) => {
+    uploadAvatar: protectedProcedure.input(import_zod2.z.object({ dataUrl: import_zod2.z.string().max(45e5) })).mutation(async ({ ctx, input }) => {
       try {
         return await uploadOwnAvatar(ctx.user.id, input.dataUrl);
       } catch (error) {
@@ -6634,9 +6645,9 @@ var appRouter = router({
       }
     }),
     save: protectedProcedure.input(
-      z2.object({
-        wordId: z2.number().int().positive(),
-        note: z2.string().max(500)
+      import_zod2.z.object({
+        wordId: import_zod2.z.number().int().positive(),
+        note: import_zod2.z.string().max(500)
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -6654,7 +6665,7 @@ var appRouter = router({
     dashboard: protectedProcedure.query(
       async ({ ctx }) => getCalendarDashboard(ctx.user.id)
     ),
-    useRevivalTicket: protectedProcedure.input(z2.object({ dateKey: z2.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).mutation(async ({ ctx, input }) => {
+    useRevivalTicket: protectedProcedure.input(import_zod2.z.object({ dateKey: import_zod2.z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).mutation(async ({ ctx, input }) => {
       try {
         await useRevivalTicket(ctx.user.id, input.dateKey);
         return { success: true };
@@ -6671,9 +6682,9 @@ var appRouter = router({
       async ({ ctx }) => getSmartNotificationSettings(ctx.user.id)
     ),
     subscribe: protectedProcedure.input(
-      z2.object({
-        endpoint: z2.string().url().max(2048),
-        keys: z2.record(z2.string(), z2.string()).optional()
+      import_zod2.z.object({
+        endpoint: import_zod2.z.string().url().max(2048),
+        keys: import_zod2.z.record(import_zod2.z.string(), import_zod2.z.string()).optional()
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -6683,12 +6694,12 @@ var appRouter = router({
       }
     }),
     save: protectedProcedure.input(
-      z2.object({
-        wordbookId: z2.number().int().positive(),
-        direction: z2.enum(["question", "answer"]),
-        enabled: z2.boolean(),
-        startTime: z2.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
-        endTime: z2.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
+      import_zod2.z.object({
+        wordbookId: import_zod2.z.number().int().positive(),
+        direction: import_zod2.z.enum(["question", "answer"]),
+        enabled: import_zod2.z.boolean(),
+        startTime: import_zod2.z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
+        endTime: import_zod2.z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -6739,7 +6750,7 @@ var appRouter = router({
         });
         if (error instanceof Error && error.message === "DATABASE_UNAVAILABLE")
           return toUserMessage(error);
-        throw new TRPCError4({
+        throw new import_server4.TRPCError({
           code: "BAD_GATEWAY",
           message: "\u901A\u77E5\u3092\u9001\u4FE1\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u901A\u77E5\u8A2D\u5B9A\u3068\u7AEF\u672B\u306E\u901A\u77E5\u8A31\u53EF\u3092\u78BA\u8A8D\u3057\u3066\u3001\u3082\u3046\u4E00\u5EA6\u304A\u8A66\u3057\u304F\u3060\u3055\u3044\u3002"
         });
@@ -6749,7 +6760,7 @@ var appRouter = router({
   siteConfig: router({
     studyFacts: publicProcedure.query(() => getStudyFacts()),
     wordbookScanMode: publicProcedure.query(() => getWordbookScanMode()),
-    setWordbookScanMode: protectedProcedure.input(z2.object({ enabled: z2.boolean() })).mutation(async ({ ctx, input }) => {
+    setWordbookScanMode: protectedProcedure.input(import_zod2.z.object({ enabled: import_zod2.z.boolean() })).mutation(async ({ ctx, input }) => {
       try {
         return await setWordbookScanMode(ctx.user.id, input.enabled);
       } catch (error) {
@@ -6757,11 +6768,11 @@ var appRouter = router({
       }
     }),
     saveStudyFacts: protectedProcedure.input(
-      z2.object({
-        facts: z2.array(
-          z2.object({
-            title: z2.string().trim().max(100),
-            content: z2.string().trim().min(1).max(500)
+      import_zod2.z.object({
+        facts: import_zod2.z.array(
+          import_zod2.z.object({
+            title: import_zod2.z.string().trim().max(100),
+            content: import_zod2.z.string().trim().min(1).max(500)
           })
         ).min(1).max(500)
       })
@@ -6773,7 +6784,7 @@ var appRouter = router({
       }
     }),
     inviteSiteUrl: publicProcedure.query(() => getInviteSiteUrl()),
-    saveInviteSiteUrl: protectedProcedure.input(z2.object({ url: z2.string().trim().min(8).max(2048) })).mutation(async ({ ctx, input }) => {
+    saveInviteSiteUrl: protectedProcedure.input(import_zod2.z.object({ url: import_zod2.z.string().trim().min(8).max(2048) })).mutation(async ({ ctx, input }) => {
       try {
         return await setInviteSiteUrl(ctx.user.id, input.url);
       } catch (error) {
@@ -6782,7 +6793,7 @@ var appRouter = router({
     }),
     loginBackground: publicProcedure.query(() => getLoginBackground()),
     maintenance: publicProcedure.query(() => getMaintenanceConfig()),
-    uploadLoginBackground: protectedProcedure.input(z2.object({ dataUrl: z2.string().max(7e6) })).mutation(async ({ ctx, input }) => {
+    uploadLoginBackground: protectedProcedure.input(import_zod2.z.object({ dataUrl: import_zod2.z.string().max(7e6) })).mutation(async ({ ctx, input }) => {
       try {
         return await uploadLoginBackground(ctx.user.id, input.dataUrl);
       } catch (error) {
@@ -6797,11 +6808,11 @@ var appRouter = router({
       }
     }),
     saveMaintenance: protectedProcedure.input(
-      z2.object({
-        enabled: z2.boolean(),
-        target: z2.enum(["all", "account"]),
-        targetUserId: z2.number().int().positive().nullable(),
-        dataUrl: z2.string().max(7e6).nullable().optional()
+      import_zod2.z.object({
+        enabled: import_zod2.z.boolean(),
+        target: import_zod2.z.enum(["all", "account"]),
+        targetUserId: import_zod2.z.number().int().positive().nullable(),
+        dataUrl: import_zod2.z.string().max(7e6).nullable().optional()
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -6813,12 +6824,12 @@ var appRouter = router({
   }),
   system: systemRouter,
   siteAdmin: router({
-    check: publicProcedure.input(z2.object({ password: z2.string().min(1).max(256) })).query(({ input }) => ({
+    check: publicProcedure.input(import_zod2.z.object({ password: import_zod2.z.string().min(1).max(256) })).query(({ input }) => ({
       valid: verifySiteAdminPassword(input.password)
     })),
-    login: publicProcedure.input(z2.object({ password: z2.string().min(1).max(256) })).mutation(async ({ ctx, input }) => {
+    login: publicProcedure.input(import_zod2.z.object({ password: import_zod2.z.string().min(1).max(256) })).mutation(async ({ ctx, input }) => {
       if (!verifySiteAdminPassword(input.password))
-        throw new TRPCError4({
+        throw new import_server4.TRPCError({
           code: "UNAUTHORIZED",
           message: "\u5168\u4F53\u7BA1\u7406\u8005\u30D1\u30B9\u30EF\u30FC\u30C9\u304C\u6B63\u3057\u304F\u3042\u308A\u307E\u305B\u3093\u3002"
         });
@@ -6856,7 +6867,7 @@ var appRouter = router({
     wordbookCreationPolicy: protectedProcedure.query(
       async () => getWordbookCreationPolicy()
     ),
-    setWordbookCreationDisabled: protectedProcedure.input(z2.object({ disabled: z2.boolean() })).mutation(async ({ ctx, input }) => {
+    setWordbookCreationDisabled: protectedProcedure.input(import_zod2.z.object({ disabled: import_zod2.z.boolean() })).mutation(async ({ ctx, input }) => {
       try {
         return await setWordbookCreationDisabled(ctx.user.id, input.disabled);
       } catch (error) {
@@ -6872,8 +6883,8 @@ var appRouter = router({
         }
       }),
       add: protectedProcedure.input(
-        z2.object({
-          code: z2.string().trim().min(3).max(32).regex(/^[A-Za-z0-9-]+$/)
+        import_zod2.z.object({
+          code: import_zod2.z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9-]+$/)
         })
       ).mutation(async ({ ctx, input }) => {
         try {
@@ -6882,7 +6893,7 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      remove: protectedProcedure.input(z2.object({ code: z2.string().trim().min(3).max(32) })).mutation(async ({ ctx, input }) => {
+      remove: protectedProcedure.input(import_zod2.z.object({ code: import_zod2.z.string().trim().min(3).max(32) })).mutation(async ({ ctx, input }) => {
         try {
           return await removePersonalClassroomCode(ctx.user.id, input.code);
         } catch (error) {
@@ -6902,7 +6913,7 @@ var appRouter = router({
     })
   }),
   teacherAdmin: router({
-    login: publicProcedure.input(z2.object({ teacherId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    login: publicProcedure.input(import_zod2.z.object({ teacherId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
       try {
         const session = await createTeacherAdminSession(input.teacherId);
         const options = getSessionCookieOptions(ctx.req);
@@ -6991,10 +7002,10 @@ var appRouter = router({
       return { success: true };
     }),
     pinLogin: publicProcedure.input(
-      z2.object({
-        pin: z2.string().regex(/^\d{4}$/),
-        classroomCode: z2.string().trim().min(3).max(32).regex(/^[A-Za-z0-9-]+$/),
-        personalClientId: z2.string().trim().min(16).max(128).optional()
+      import_zod2.z.object({
+        pin: import_zod2.z.string().regex(/^\d{4}$/),
+        classroomCode: import_zod2.z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9-]+$/),
+        personalClientId: import_zod2.z.string().trim().min(16).max(128).optional()
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7018,13 +7029,13 @@ var appRouter = router({
       }
     }),
     oauthClassroomLogin: publicProcedure.input(
-      z2.object({
-        classroomCode: z2.string().trim().min(3).max(32).regex(/^[A-Za-z0-9-]+$/).optional()
+      import_zod2.z.object({
+        classroomCode: import_zod2.z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9-]+$/).optional()
       })
     ).mutation(async ({ ctx, input }) => {
       const account = ctx.user;
       if (!account)
-        throw new TRPCError4({
+        throw new import_server4.TRPCError({
           code: "UNAUTHORIZED",
           message: "\u30A2\u30AB\u30A6\u30F3\u30C8\u8A8D\u8A3C\u3092\u5B8C\u4E86\u3057\u3066\u304B\u3089\u30ED\u30B0\u30A4\u30F3\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
         });
@@ -7046,8 +7057,8 @@ var appRouter = router({
     }),
     classroomApplication: router({
       status: publicProcedure.input(
-        z2.object({
-          classroomCode: z2.string().trim().min(3).max(32).regex(/^[A-Za-z0-9-]+$/)
+        import_zod2.z.object({
+          classroomCode: import_zod2.z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9-]+$/)
         })
       ).query(async ({ ctx, input }) => {
         const account = ctx.user;
@@ -7062,13 +7073,13 @@ var appRouter = router({
         }
       }),
       request: publicProcedure.input(
-        z2.object({
-          classroomCode: z2.string().trim().min(3).max(32).regex(/^[A-Za-z0-9-]+$/).optional()
+        import_zod2.z.object({
+          classroomCode: import_zod2.z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9-]+$/).optional()
         })
       ).mutation(async ({ ctx, input }) => {
         const account = ctx.user;
         if (!account)
-          throw new TRPCError4({
+          throw new import_server4.TRPCError({
             code: "UNAUTHORIZED",
             message: "\u30A2\u30AB\u30A6\u30F3\u30C8\u8A8D\u8A3C\u3092\u5B8C\u4E86\u3057\u3066\u304B\u3089\u7533\u8ACB\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
           });
@@ -7118,11 +7129,11 @@ var appRouter = router({
       async ({ ctx }) => getLearningDashboard(ctx.user.id)
     ),
     saveFocusSession: protectedProcedure.input(
-      z2.object({
-        clientSessionId: z2.string().trim().min(8).max(96),
-        startedAt: z2.date(),
-        completedAt: z2.date(),
-        focusSeconds: z2.number().int().min(1).max(4 * 60 * 60)
+      import_zod2.z.object({
+        clientSessionId: import_zod2.z.string().trim().min(8).max(96),
+        startedAt: import_zod2.z.date(),
+        completedAt: import_zod2.z.date(),
+        focusSeconds: import_zod2.z.number().int().min(1).max(4 * 60 * 60)
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7133,12 +7144,12 @@ var appRouter = router({
       }
     }),
     saveLearningSession: protectedProcedure.input(
-      z2.object({
-        clientSessionId: z2.string().trim().min(8).max(96),
-        startedAt: z2.date(),
-        completedAt: z2.date(),
-        focusSeconds: z2.number().int().min(1).max(4 * 60 * 60),
-        source: z2.enum(["cards", "ai_select"])
+      import_zod2.z.object({
+        clientSessionId: import_zod2.z.string().trim().min(8).max(96),
+        startedAt: import_zod2.z.date(),
+        completedAt: import_zod2.z.date(),
+        focusSeconds: import_zod2.z.number().int().min(1).max(4 * 60 * 60),
+        source: import_zod2.z.enum(["cards", "ai_select"])
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7149,12 +7160,12 @@ var appRouter = router({
       }
     }),
     recordAnswer: protectedProcedure.input(
-      z2.object({
-        wordId: z2.number().int().positive().optional(),
-        mode: z2.enum(["practice", "test", "journal", "ai_select"]),
-        isCorrect: z2.boolean(),
-        practiceRating: z2.enum(["known", "review", "instant", "slow"]).optional(),
-        recommendedTestId: z2.number().int().positive().optional()
+      import_zod2.z.object({
+        wordId: import_zod2.z.number().int().positive().optional(),
+        mode: import_zod2.z.enum(["practice", "test", "journal", "ai_select"]),
+        isCorrect: import_zod2.z.boolean(),
+        practiceRating: import_zod2.z.enum(["known", "review", "instant", "slow"]).optional(),
+        recommendedTestId: import_zod2.z.number().int().positive().optional()
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7164,7 +7175,7 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    completeAiSelect: protectedProcedure.input(z2.object({ subject: z2.enum(["english", "kanji"]) })).mutation(async ({ ctx, input }) => {
+    completeAiSelect: protectedProcedure.input(import_zod2.z.object({ subject: import_zod2.z.enum(["english", "kanji"]) })).mutation(async ({ ctx, input }) => {
       try {
         await recordAiSelectCompletion(ctx.user.id, input.subject);
         return { success: true };
@@ -7179,7 +7190,7 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    trend: protectedProcedure.input(z2.object({ period: z2.enum(["day", "week", "month"]) })).query(async ({ ctx, input }) => {
+    trend: protectedProcedure.input(import_zod2.z.object({ period: import_zod2.z.enum(["day", "week", "month"]) })).query(async ({ ctx, input }) => {
       try {
         return await getLearningTrend(ctx.user.id, input.period);
       } catch (error) {
@@ -7218,7 +7229,7 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    saveMissionBackground: protectedProcedure.input(z2.object({ dataUrl: z2.string().max(7e6) })).mutation(async ({ ctx, input }) => {
+    saveMissionBackground: protectedProcedure.input(import_zod2.z.object({ dataUrl: import_zod2.z.string().max(7e6) })).mutation(async ({ ctx, input }) => {
       try {
         return await saveMissionBackground(ctx.user.id, input.dataUrl);
       } catch (error) {
@@ -7232,7 +7243,7 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    saveBackground: protectedProcedure.input(z2.object({ dataUrl: z2.string().max(7e6) })).mutation(async ({ ctx, input }) => {
+    saveBackground: protectedProcedure.input(import_zod2.z.object({ dataUrl: import_zod2.z.string().max(7e6) })).mutation(async ({ ctx, input }) => {
       try {
         return await saveMonsterBackground(ctx.user.id, input.dataUrl);
       } catch (error) {
@@ -7246,7 +7257,7 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    savePageBackground: protectedProcedure.input(z2.object({ dataUrl: z2.string().max(7e6) })).mutation(async ({ ctx, input }) => {
+    savePageBackground: protectedProcedure.input(import_zod2.z.object({ dataUrl: import_zod2.z.string().max(7e6) })).mutation(async ({ ctx, input }) => {
       try {
         return await saveMonsterPageBackground(ctx.user.id, input.dataUrl);
       } catch (error) {
@@ -7275,9 +7286,9 @@ var appRouter = router({
       }
     }),
     claim: protectedProcedure.input(
-      z2.object({
-        missionKey: z2.string().min(1).max(96),
-        periodKey: z2.string().min(1).max(16)
+      import_zod2.z.object({
+        missionKey: import_zod2.z.string().min(1).max(96),
+        periodKey: import_zod2.z.string().min(1).max(16)
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7304,7 +7315,7 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    startNew: protectedProcedure.input(z2.object({ eggNumber: z2.enum(["1", "2", "3"]) })).mutation(async ({ ctx, input }) => {
+    startNew: protectedProcedure.input(import_zod2.z.object({ eggNumber: import_zod2.z.enum(["1", "2", "3"]) })).mutation(async ({ ctx, input }) => {
       try {
         return await startNewMonster(ctx.user.id, input.eggNumber);
       } catch (error) {
@@ -7312,14 +7323,14 @@ var appRouter = router({
       }
     }),
     uploadImage: protectedProcedure.input(
-      z2.object({
-        slotKey: z2.string().regex(
+      import_zod2.z.object({
+        slotKey: import_zod2.z.string().regex(
           /^(?:egg-[1-3]|evolution-(?:[1-9]|1[0-3])|monster-[1-3]-egg|monster-[1-3]-evolution-(?:[1-9]|1[0-3]))$/
         ),
-        imageType: z2.enum(["egg", "evolution"]),
-        eggNumber: z2.number().int().min(1).max(3).optional(),
-        evolutionStage: z2.number().int().min(1).max(13).optional(),
-        dataUrl: z2.string().max(7e6)
+        imageType: import_zod2.z.enum(["egg", "evolution"]),
+        eggNumber: import_zod2.z.number().int().min(1).max(3).optional(),
+        evolutionStage: import_zod2.z.number().int().min(1).max(13).optional(),
+        dataUrl: import_zod2.z.string().max(7e6)
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7353,7 +7364,7 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      redeem: protectedProcedure.input(z2.object({ code: z2.string().trim().min(3).max(32) })).mutation(async ({ ctx, input }) => {
+      redeem: protectedProcedure.input(import_zod2.z.object({ code: import_zod2.z.string().trim().min(3).max(32) })).mutation(async ({ ctx, input }) => {
         try {
           return await redeemInviteCode(ctx.user.id, input.code);
         } catch (error) {
@@ -7369,9 +7380,9 @@ var appRouter = router({
       }
     }),
     claimGroupReward: protectedProcedure.input(
-      z2.object({
-        periodKey: z2.string(),
-        rank: z2.number().int().min(1).max(3)
+      import_zod2.z.object({
+        periodKey: import_zod2.z.string(),
+        rank: import_zod2.z.number().int().min(1).max(3)
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7391,14 +7402,14 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    transfer: protectedProcedure.input(z2.object({ token: z2.string().trim().min(16).max(80) })).query(async ({ ctx, input }) => {
+    transfer: protectedProcedure.input(import_zod2.z.object({ token: import_zod2.z.string().trim().min(16).max(80) })).query(async ({ ctx, input }) => {
       try {
         return await getCoinTransferRequest(ctx.user.id, input.token);
       } catch (error) {
         return toUserMessage(error);
       }
     }),
-    confirmTransfer: protectedProcedure.input(z2.object({ token: z2.string().trim().min(16).max(80) })).mutation(async ({ ctx, input }) => {
+    confirmTransfer: protectedProcedure.input(import_zod2.z.object({ token: import_zod2.z.string().trim().min(16).max(80) })).mutation(async ({ ctx, input }) => {
       try {
         return await confirmCoinTransferRecipient(ctx.user.id, input.token);
       } catch (error) {
@@ -7406,9 +7417,9 @@ var appRouter = router({
       }
     }),
     sendTransfer: protectedProcedure.input(
-      z2.object({
-        token: z2.string().trim().min(16).max(80),
-        amount: z2.number().int().positive().max(1e6)
+      import_zod2.z.object({
+        token: import_zod2.z.string().trim().min(16).max(80),
+        amount: import_zod2.z.number().int().positive().max(1e6)
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7424,12 +7435,12 @@ var appRouter = router({
       async ({ ctx }) => listMarketRankingItems(ctx.user.id)
     ),
     submit: protectedProcedure.input(
-      z2.object({
-        wordbookId: z2.number().int().positive(),
-        name: z2.string().trim().min(1).max(160),
-        price: z2.number().int().min(0).max(1e6),
-        dataUrl: z2.string().max(7e6),
-        targetGrade: z2.enum([
+      import_zod2.z.object({
+        wordbookId: import_zod2.z.number().int().positive(),
+        name: import_zod2.z.string().trim().min(1).max(160),
+        price: import_zod2.z.number().int().min(0).max(1e6),
+        dataUrl: import_zod2.z.string().max(7e6),
+        targetGrade: import_zod2.z.enum([
           "\u5C0F\u5B666\u5E74",
           "\u4E2D\u5B661\u5E74",
           "\u4E2D\u5B662\u5E74",
@@ -7442,9 +7453,9 @@ var appRouter = router({
           "\u5927\u5B663\u5E74",
           "\u793E\u4F1A\u4EBA"
         ]).optional(),
-        difficulty: z2.enum(["\u57FA\u790E", "\u6A19\u6E96", "\u5FDC\u7528", "\u767A\u5C55", "\u7814\u7A76"]).optional(),
-        catalogWordCount: z2.number().int().positive().max(1e6).optional(),
-        description: z2.string().trim().max(100).optional()
+        difficulty: import_zod2.z.enum(["\u57FA\u790E", "\u6A19\u6E96", "\u5FDC\u7528", "\u767A\u5C55", "\u7814\u7A76"]).optional(),
+        catalogWordCount: import_zod2.z.number().int().positive().max(1e6).optional(),
+        description: import_zod2.z.string().trim().max(100).optional()
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7453,7 +7464,7 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    download: protectedProcedure.input(z2.object({ marketItemId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    download: protectedProcedure.input(import_zod2.z.object({ marketItemId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
       try {
         return await downloadMarketItem(ctx.user.id, input.marketItemId);
       } catch (error) {
@@ -7461,9 +7472,9 @@ var appRouter = router({
       }
     }),
     review: protectedProcedure.input(
-      z2.object({
-        marketItemId: z2.number().int().positive(),
-        stars: z2.number().int().min(1).max(5)
+      import_zod2.z.object({
+        marketItemId: import_zod2.z.number().int().positive(),
+        stars: import_zod2.z.number().int().min(1).max(5)
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7473,9 +7484,9 @@ var appRouter = router({
       }
     }),
     report: protectedProcedure.input(
-      z2.object({
-        marketItemId: z2.number().int().positive(),
-        message: z2.string().trim().min(1).max(2e3)
+      import_zod2.z.object({
+        marketItemId: import_zod2.z.number().int().positive(),
+        message: import_zod2.z.string().trim().min(1).max(2e3)
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7499,10 +7510,10 @@ var appRouter = router({
       }
     }),
     moderate: protectedProcedure.input(
-      z2.object({
-        marketItemId: z2.number().int().positive(),
-        status: z2.enum(["approved", "rejected"]),
-        reviewNote: z2.string().trim().max(500).optional()
+      import_zod2.z.object({
+        marketItemId: import_zod2.z.number().int().positive(),
+        status: import_zod2.z.enum(["approved", "rejected"]),
+        reviewNote: import_zod2.z.string().trim().max(500).optional()
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7512,12 +7523,12 @@ var appRouter = router({
       }
     }),
     updateSettings: protectedProcedure.input(
-      z2.object({
-        marketItemId: z2.number().int().positive(),
-        isOfficial: z2.boolean(),
-        freeFrom: z2.date().nullable(),
-        freeUntil: z2.date().nullable(),
-        salePrice: z2.number().int().min(0).nullable()
+      import_zod2.z.object({
+        marketItemId: import_zod2.z.number().int().positive(),
+        isOfficial: import_zod2.z.boolean(),
+        freeFrom: import_zod2.z.date().nullable(),
+        freeUntil: import_zod2.z.date().nullable(),
+        salePrice: import_zod2.z.number().int().min(0).nullable()
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7526,7 +7537,7 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    delete: protectedProcedure.input(z2.object({ marketItemId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    delete: protectedProcedure.input(import_zod2.z.object({ marketItemId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
       try {
         await deleteMarketItem(ctx.user.id, input.marketItemId);
         return { success: true };
@@ -7535,14 +7546,14 @@ var appRouter = router({
       }
     }),
     grantAnnouncement: protectedProcedure.input(
-      z2.object({
-        title: z2.string().trim().min(1).max(160),
-        body: z2.string().trim().min(1).max(5e3),
-        coins: z2.number().int().positive().max(1e5),
-        visibility: z2.enum(["classroom", "global"]).default("global"),
-        classroomId: z2.number().int().positive().optional(),
-        scheduledAt: z2.date().optional(),
-        expiresAt: z2.date().optional()
+      import_zod2.z.object({
+        title: import_zod2.z.string().trim().min(1).max(160),
+        body: import_zod2.z.string().trim().min(1).max(5e3),
+        coins: import_zod2.z.number().int().positive().max(1e5),
+        visibility: import_zod2.z.enum(["classroom", "global"]).default("global"),
+        classroomId: import_zod2.z.number().int().positive().optional(),
+        scheduledAt: import_zod2.z.date().optional(),
+        expiresAt: import_zod2.z.date().optional()
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7568,10 +7579,10 @@ var appRouter = router({
         }
       }),
       upload: protectedProcedure.input(
-        z2.object({
-          title: z2.string().trim().min(1).max(160),
-          fileName: z2.string().trim().min(1).max(255),
-          dataUrl: z2.string().max(15e6)
+        import_zod2.z.object({
+          title: import_zod2.z.string().trim().min(1).max(160),
+          fileName: import_zod2.z.string().trim().min(1).max(255),
+          dataUrl: import_zod2.z.string().max(15e6)
         })
       ).mutation(async ({ ctx, input }) => {
         try {
@@ -7580,14 +7591,14 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      delete: protectedProcedure.input(z2.object({ termId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+      delete: protectedProcedure.input(import_zod2.z.object({ termId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
         try {
           return await deleteMarketTerm(ctx.user.id, input.termId);
         } catch (error) {
           return toUserMessage(error);
         }
       }),
-      accept: protectedProcedure.input(z2.object({ termId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+      accept: protectedProcedure.input(import_zod2.z.object({ termId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
         try {
           return await acceptMarketTerm(ctx.user.id, input.termId);
         } catch (error) {
@@ -7598,16 +7609,16 @@ var appRouter = router({
   }),
   wordbooks: router({
     list: protectedProcedure.input(
-      z2.object({ subject: z2.enum(["english", "kanji"]).optional() }).optional()
+      import_zod2.z.object({ subject: import_zod2.z.enum(["english", "kanji"]).optional() }).optional()
     ).query(
       async ({ ctx, input }) => listVisibleWordbooks(ctx.user.id, input?.subject)
     ),
     create: protectedProcedure.input(
-      z2.object({
-        title: z2.string().trim().min(1).max(160),
-        subject: z2.enum(["english", "kanji"]),
-        visibility: z2.enum(["private", "classroom", "global"]).default("private"),
-        classroomId: z2.number().int().positive().optional()
+      import_zod2.z.object({
+        title: import_zod2.z.string().trim().min(1).max(160),
+        subject: import_zod2.z.enum(["english", "kanji"]),
+        visibility: import_zod2.z.enum(["private", "classroom", "global"]).default("private"),
+        classroomId: import_zod2.z.number().int().positive().optional()
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7617,12 +7628,12 @@ var appRouter = router({
       }
     }),
     addWord: protectedProcedure.input(
-      z2.object({
-        wordbookId: z2.number().int().positive(),
-        front: z2.string().trim().min(1).max(500),
-        back: z2.string().trim().min(1).max(500),
-        reading: z2.string().trim().max(500).optional(),
-        source: z2.enum(["manual", "csv", "admin"]).optional()
+      import_zod2.z.object({
+        wordbookId: import_zod2.z.number().int().positive(),
+        front: import_zod2.z.string().trim().min(1).max(500),
+        back: import_zod2.z.string().trim().min(1).max(500),
+        reading: import_zod2.z.string().trim().max(500).optional(),
+        source: import_zod2.z.enum(["manual", "csv", "admin"]).optional()
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7632,17 +7643,17 @@ var appRouter = router({
       }
     }),
     updateWord: protectedProcedure.input(
-      z2.object({
-        vocabularyWordId: z2.number().int().positive(),
-        front: z2.string().trim().min(1).max(500).optional(),
-        back: z2.string().trim().min(1).max(500).optional(),
-        reading: z2.string().trim().max(500).nullable().optional(),
-        imageUrl: z2.string().max(2048).refine(
+      import_zod2.z.object({
+        vocabularyWordId: import_zod2.z.number().int().positive(),
+        front: import_zod2.z.string().trim().min(1).max(500).optional(),
+        back: import_zod2.z.string().trim().min(1).max(500).optional(),
+        reading: import_zod2.z.string().trim().max(500).nullable().optional(),
+        imageUrl: import_zod2.z.string().max(2048).refine(
           (value) => /^https?:\/\//i.test(value) || value.startsWith("/manus-storage/"),
           "Invalid URL"
         ).nullable().optional(),
-        exampleSentence: z2.string().trim().max(1200).nullable().optional(),
-        exampleTranslation: z2.string().trim().max(1200).nullable().optional()
+        exampleSentence: import_zod2.z.string().trim().max(1200).nullable().optional(),
+        exampleTranslation: import_zod2.z.string().trim().max(1200).nullable().optional()
       })
     ).mutation(async ({ ctx, input }) => {
       const { vocabularyWordId, ...update } = input;
@@ -7654,9 +7665,9 @@ var appRouter = router({
       }
     }),
     uploadImage: protectedProcedure.input(
-      z2.object({
-        vocabularyWordId: z2.number().int().positive(),
-        dataUrl: z2.string().max(7e6)
+      import_zod2.z.object({
+        vocabularyWordId: import_zod2.z.number().int().positive(),
+        dataUrl: import_zod2.z.string().max(7e6)
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7669,7 +7680,7 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    deleteWord: protectedProcedure.input(z2.object({ vocabularyWordId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    deleteWord: protectedProcedure.input(import_zod2.z.object({ vocabularyWordId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
       try {
         await deleteVocabularyWord(ctx.user.id, input.vocabularyWordId);
         return { success: true };
@@ -7678,9 +7689,9 @@ var appRouter = router({
       }
     }),
     previewCsv: protectedProcedure.input(
-      z2.object({
-        wordbookId: z2.number().int().positive(),
-        csvText: z2.string().min(1).max(2e6)
+      import_zod2.z.object({
+        wordbookId: import_zod2.z.number().int().positive(),
+        csvText: import_zod2.z.string().min(1).max(2e6)
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7690,9 +7701,9 @@ var appRouter = router({
       }
     }),
     importCsv: protectedProcedure.input(
-      z2.object({
-        wordbookId: z2.number().int().positive(),
-        csvText: z2.string().min(1).max(2e6)
+      import_zod2.z.object({
+        wordbookId: import_zod2.z.number().int().positive(),
+        csvText: import_zod2.z.string().min(1).max(2e6)
       })
     ).mutation(async ({ ctx, input }) => {
       try {
@@ -7701,14 +7712,14 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    exportCsv: protectedProcedure.input(z2.object({ wordbookId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    exportCsv: protectedProcedure.input(import_zod2.z.object({ wordbookId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
       try {
         return await exportWordbookCsv(ctx.user.id, input.wordbookId);
       } catch (error) {
         return toUserMessage(error);
       }
     }),
-    downloadCsv: protectedProcedure.input(z2.object({ wordbookId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    downloadCsv: protectedProcedure.input(import_zod2.z.object({ wordbookId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
       try {
         return await downloadVisibleWordbookCsv(
           ctx.user.id,
@@ -7726,10 +7737,10 @@ var appRouter = router({
       }
     }),
     update: protectedProcedure.input(
-      z2.object({
-        wordbookId: z2.number().int().positive(),
-        title: z2.string().trim().min(1).max(160).optional(),
-        visibility: z2.enum(["private", "classroom"]).optional()
+      import_zod2.z.object({
+        wordbookId: import_zod2.z.number().int().positive(),
+        title: import_zod2.z.string().trim().min(1).max(160).optional(),
+        visibility: import_zod2.z.enum(["private", "classroom"]).optional()
       })
     ).mutation(async ({ ctx, input }) => {
       const { wordbookId, ...update } = input;
@@ -7740,7 +7751,7 @@ var appRouter = router({
         return toUserMessage(error);
       }
     }),
-    delete: protectedProcedure.input(z2.object({ wordbookId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    delete: protectedProcedure.input(import_zod2.z.object({ wordbookId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
       try {
         await deleteWordbook(ctx.user.id, input.wordbookId);
         return { success: true };
@@ -7759,9 +7770,9 @@ var appRouter = router({
         }
       }),
       review: protectedProcedure.input(
-        z2.object({
-          applicationId: z2.number().int().positive(),
-          decision: z2.enum(["approved", "rejected"])
+        import_zod2.z.object({
+          applicationId: import_zod2.z.number().int().positive(),
+          decision: import_zod2.z.enum(["approved", "rejected"])
         })
       ).mutation(async ({ ctx, input }) => {
         try {
@@ -7781,7 +7792,7 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      setBypassPolicy: protectedProcedure.input(z2.object({ enabled: z2.boolean() })).mutation(async ({ ctx, input }) => {
+      setBypassPolicy: protectedProcedure.input(import_zod2.z.object({ enabled: import_zod2.z.boolean() })).mutation(async ({ ctx, input }) => {
         try {
           return await setOAuthApplicationBypass(ctx.user.id, input.enabled);
         } catch (error) {
@@ -7791,7 +7802,7 @@ var appRouter = router({
     }),
     rooms: router({
       list: protectedProcedure.input(
-        z2.object({ query: z2.string().trim().max(120).optional() }).optional()
+        import_zod2.z.object({ query: import_zod2.z.string().trim().max(120).optional() }).optional()
       ).query(async ({ ctx, input }) => {
         try {
           return await listClassroomsForUser(ctx.user.id, input?.query);
@@ -7800,10 +7811,10 @@ var appRouter = router({
         }
       }),
       create: protectedProcedure.input(
-        z2.object({
-          code: z2.string().trim().min(3).max(32).regex(/^[A-Za-z0-9-]+$/),
-          name: z2.string().trim().min(1).max(120),
-          teacherUserId: z2.number().int().positive().optional()
+        import_zod2.z.object({
+          code: import_zod2.z.string().trim().min(3).max(32).regex(/^[A-Za-z0-9-]+$/),
+          name: import_zod2.z.string().trim().min(1).max(120),
+          teacherUserId: import_zod2.z.number().int().positive().optional()
         })
       ).mutation(async ({ ctx, input }) => {
         try {
@@ -7813,10 +7824,10 @@ var appRouter = router({
         }
       }),
       update: protectedProcedure.input(
-        z2.object({
-          classroomId: z2.number().int().positive(),
-          name: z2.string().trim().min(1).max(120).optional(),
-          teacherUserId: z2.number().int().positive().nullable().optional()
+        import_zod2.z.object({
+          classroomId: import_zod2.z.number().int().positive(),
+          name: import_zod2.z.string().trim().min(1).max(120).optional(),
+          teacherUserId: import_zod2.z.number().int().positive().nullable().optional()
         })
       ).mutation(async ({ ctx, input }) => {
         const { classroomId, ...update } = input;
@@ -7827,7 +7838,7 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      delete: protectedProcedure.input(z2.object({ classroomId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+      delete: protectedProcedure.input(import_zod2.z.object({ classroomId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
         try {
           return await deleteClassroom(ctx.user.id, input.classroomId);
         } catch (error) {
@@ -7843,7 +7854,7 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      detail: protectedProcedure.input(z2.object({ profileId: z2.number().int().positive() })).query(async ({ ctx, input }) => {
+      detail: protectedProcedure.input(import_zod2.z.object({ profileId: import_zod2.z.number().int().positive() })).query(async ({ ctx, input }) => {
         try {
           return await getClassroomMemberDetail(ctx.user.id, input.profileId);
         } catch (error) {
@@ -7851,11 +7862,11 @@ var appRouter = router({
         }
       }),
       createPinAccount: protectedProcedure.input(
-        z2.object({
-          classroomId: z2.number().int().positive(),
-          displayName: z2.string().trim().min(1).max(80),
-          pin: z2.string().regex(/^\d{4}$/),
-          classroomRole: z2.enum(["student", "teacher", "owner"]).optional()
+        import_zod2.z.object({
+          classroomId: import_zod2.z.number().int().positive(),
+          displayName: import_zod2.z.string().trim().min(1).max(80),
+          pin: import_zod2.z.string().regex(/^\d{4}$/),
+          classroomRole: import_zod2.z.enum(["student", "teacher", "owner"]).optional()
         })
       ).mutation(async ({ ctx, input }) => {
         try {
@@ -7865,9 +7876,9 @@ var appRouter = router({
         }
       }),
       resetPin: protectedProcedure.input(
-        z2.object({
-          profileId: z2.number().int().positive(),
-          pin: z2.string().regex(/^\d{4}$/)
+        import_zod2.z.object({
+          profileId: import_zod2.z.number().int().positive(),
+          pin: import_zod2.z.string().regex(/^\d{4}$/)
         })
       ).mutation(async ({ ctx, input }) => {
         try {
@@ -7877,7 +7888,7 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      resetRevivalTickets: protectedProcedure.input(z2.object({ profileId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+      resetRevivalTickets: protectedProcedure.input(import_zod2.z.object({ profileId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
         try {
           return await resetRevivalTickets(ctx.user.id, input.profileId);
         } catch (error) {
@@ -7885,9 +7896,9 @@ var appRouter = router({
         }
       }),
       grantCoins: protectedProcedure.input(
-        z2.object({
-          profileId: z2.number().int().positive(),
-          amount: z2.number().int().positive().max(1e5)
+        import_zod2.z.object({
+          profileId: import_zod2.z.number().int().positive(),
+          amount: import_zod2.z.number().int().positive().max(1e5)
         })
       ).mutation(async ({ ctx, input }) => {
         try {
@@ -7933,14 +7944,14 @@ var appRouter = router({
         }
       }),
       create: protectedProcedure.input(
-        z2.object({
-          title: z2.string().trim().min(1).max(160),
-          body: z2.string().trim().min(1).max(5e3),
-          grantCoins: z2.number().int().min(0).max(1e5).optional(),
-          visibility: z2.enum(["classroom", "global"]).default("classroom"),
-          classroomId: z2.number().int().positive().optional(),
-          scheduledAt: z2.date().optional(),
-          expiresAt: z2.date().optional()
+        import_zod2.z.object({
+          title: import_zod2.z.string().trim().min(1).max(160),
+          body: import_zod2.z.string().trim().min(1).max(5e3),
+          grantCoins: import_zod2.z.number().int().min(0).max(1e5).optional(),
+          visibility: import_zod2.z.enum(["classroom", "global"]).default("classroom"),
+          classroomId: import_zod2.z.number().int().positive().optional(),
+          scheduledAt: import_zod2.z.date().optional(),
+          expiresAt: import_zod2.z.date().optional()
         })
       ).mutation(async ({ ctx, input }) => {
         try {
@@ -7950,14 +7961,14 @@ var appRouter = router({
         }
       }),
       update: protectedProcedure.input(
-        z2.object({
-          announcementId: z2.number().int().positive(),
-          title: z2.string().trim().min(1).max(160).optional(),
-          body: z2.string().trim().min(1).max(5e3).optional(),
-          visibility: z2.enum(["classroom", "global"]).optional(),
-          classroomId: z2.number().int().positive().optional(),
-          scheduledAt: z2.date().nullable().optional(),
-          expiresAt: z2.date().nullable().optional()
+        import_zod2.z.object({
+          announcementId: import_zod2.z.number().int().positive(),
+          title: import_zod2.z.string().trim().min(1).max(160).optional(),
+          body: import_zod2.z.string().trim().min(1).max(5e3).optional(),
+          visibility: import_zod2.z.enum(["classroom", "global"]).optional(),
+          classroomId: import_zod2.z.number().int().positive().optional(),
+          scheduledAt: import_zod2.z.date().nullable().optional(),
+          expiresAt: import_zod2.z.date().nullable().optional()
         })
       ).mutation(async ({ ctx, input }) => {
         const { announcementId, ...update } = input;
@@ -7968,7 +7979,7 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      claimCoins: protectedProcedure.input(z2.object({ announcementId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+      claimCoins: protectedProcedure.input(import_zod2.z.object({ announcementId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
         try {
           return await claimAnnouncementCoins(
             ctx.user.id,
@@ -7978,7 +7989,7 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      delete: protectedProcedure.input(z2.object({ announcementId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+      delete: protectedProcedure.input(import_zod2.z.object({ announcementId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
         try {
           await deleteAnnouncement(ctx.user.id, input.announcementId);
           return { success: true };
@@ -7992,15 +8003,15 @@ var appRouter = router({
         async ({ ctx }) => listVisibleCalendarEvents(ctx.user.id)
       ),
       create: protectedProcedure.input(
-        z2.object({
-          title: z2.string().trim().min(1).max(160),
-          startsAt: z2.date(),
-          endsAt: z2.date().optional(),
-          visibility: z2.enum(["personal", "classroom", "global"]).default("classroom")
+        import_zod2.z.object({
+          title: import_zod2.z.string().trim().min(1).max(160),
+          startsAt: import_zod2.z.date(),
+          endsAt: import_zod2.z.date().optional(),
+          visibility: import_zod2.z.enum(["personal", "classroom", "global"]).default("classroom")
         })
       ).mutation(async ({ ctx, input }) => {
         if (input.endsAt && input.endsAt < input.startsAt)
-          throw new TRPCError4({
+          throw new import_server4.TRPCError({
             code: "BAD_REQUEST",
             message: "\u7D42\u4E86\u6642\u523B\u306F\u958B\u59CB\u6642\u523B\u3088\u308A\u5F8C\u306B\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
           });
@@ -8011,11 +8022,11 @@ var appRouter = router({
         }
       }),
       updatePersonal: protectedProcedure.input(
-        z2.object({
-          calendarEventId: z2.number().int().positive(),
-          title: z2.string().trim().min(1).max(160).optional(),
-          startsAt: z2.date().optional(),
-          endsAt: z2.date().nullable().optional()
+        import_zod2.z.object({
+          calendarEventId: import_zod2.z.number().int().positive(),
+          title: import_zod2.z.string().trim().min(1).max(160).optional(),
+          startsAt: import_zod2.z.date().optional(),
+          endsAt: import_zod2.z.date().nullable().optional()
         })
       ).mutation(async ({ ctx, input }) => {
         try {
@@ -8033,7 +8044,7 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      deletePersonal: protectedProcedure.input(z2.object({ calendarEventId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+      deletePersonal: protectedProcedure.input(import_zod2.z.object({ calendarEventId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
         try {
           await deletePersonalCalendarEvent(
             ctx.user.id,
@@ -8068,17 +8079,17 @@ var appRouter = router({
         }
       }),
       create: protectedProcedure.input(
-        z2.object({
-          wordbookId: z2.number().int().positive(),
-          rangeStart: z2.number().int().positive(),
-          rangeEnd: z2.number().int().positive(),
-          questionCount: z2.number().int().positive(),
-          deliveryMode: z2.enum(["normal", "announcement"]).default("normal"),
-          deliveryType: z2.enum(["test", "wordbook"]).default("test"),
-          classroomId: z2.number().int().positive().optional(),
-          allClassrooms: z2.boolean().optional(),
-          availableFrom: z2.date().optional(),
-          availableUntil: z2.date().nullable().optional()
+        import_zod2.z.object({
+          wordbookId: import_zod2.z.number().int().positive(),
+          rangeStart: import_zod2.z.number().int().positive(),
+          rangeEnd: import_zod2.z.number().int().positive(),
+          questionCount: import_zod2.z.number().int().positive(),
+          deliveryMode: import_zod2.z.enum(["normal", "announcement"]).default("normal"),
+          deliveryType: import_zod2.z.enum(["test", "wordbook"]).default("test"),
+          classroomId: import_zod2.z.number().int().positive().optional(),
+          allClassrooms: import_zod2.z.boolean().optional(),
+          availableFrom: import_zod2.z.date().optional(),
+          availableUntil: import_zod2.z.date().nullable().optional()
         })
       ).mutation(async ({ ctx, input }) => {
         try {
@@ -8090,7 +8101,7 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      claim: protectedProcedure.input(z2.object({ recommendedTestId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+      claim: protectedProcedure.input(import_zod2.z.object({ recommendedTestId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
         try {
           return await claimAnnouncementRecommendedTest(
             ctx.user.id,
@@ -8100,7 +8111,7 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      claimWordbook: protectedProcedure.input(z2.object({ recommendedTestId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+      claimWordbook: protectedProcedure.input(import_zod2.z.object({ recommendedTestId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
         try {
           return await claimRecommendedWordbook(
             ctx.user.id,
@@ -8110,7 +8121,7 @@ var appRouter = router({
           return toUserMessage(error);
         }
       }),
-      delete: protectedProcedure.input(z2.object({ recommendedTestId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+      delete: protectedProcedure.input(import_zod2.z.object({ recommendedTestId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
         try {
           await deleteRecommendedTest(ctx.user.id, input.recommendedTestId);
           return { success: true };
@@ -8127,54 +8138,54 @@ var appRouter = router({
     }),
     archive: protectedProcedure.query(async ({ ctx }) => {
       const access = await getFeatureAccess(ctx.user.id);
-      if (!access.premium) throw new TRPCError4({ code: "FORBIDDEN", message: "\u30A2\u30FC\u30AB\u30A4\u30D6\u306F\u30D7\u30EC\u30DF\u30A2\u30E0\u6A5F\u80FD\u3067\u3059\u3002" });
+      if (!access.premium) throw new import_server4.TRPCError({ code: "FORBIDDEN", message: "\u30A2\u30FC\u30AB\u30A4\u30D6\u306F\u30D7\u30EC\u30DF\u30A2\u30E0\u6A5F\u80FD\u3067\u3059\u3002" });
       return listNewsArchive();
     }),
-    article: protectedProcedure.input(z2.object({ articleId: z2.number().int().positive() })).query(async ({ input }) => getNewsById(input.articleId)),
-    dictionary: protectedProcedure.input(z2.object({ word: z2.string().trim().min(1).max(120) })).query(async ({ ctx, input }) => {
+    article: protectedProcedure.input(import_zod2.z.object({ articleId: import_zod2.z.number().int().positive() })).query(async ({ input }) => getNewsById(input.articleId)),
+    dictionary: protectedProcedure.input(import_zod2.z.object({ word: import_zod2.z.string().trim().min(1).max(120) })).query(async ({ ctx, input }) => {
       const access = await getFeatureAccess(ctx.user.id);
-      if (!access.premium) throw new TRPCError4({ code: "FORBIDDEN", message: "\u5358\u8A9E\u8F9E\u66F8\u306F\u30D7\u30EC\u30DF\u30A2\u30E0\u6A5F\u80FD\u3067\u3059\u3002" });
+      if (!access.premium) throw new import_server4.TRPCError({ code: "FORBIDDEN", message: "\u5358\u8A9E\u8F9E\u66F8\u306F\u30D7\u30EC\u30DF\u30A2\u30E0\u6A5F\u80FD\u3067\u3059\u3002" });
       return lookupNewsWord(input.word);
     }),
-    sendToStudySet: protectedProcedure.input(z2.object({ savedStudySetId: z2.number().int().positive(), front: z2.string().trim().min(1).max(500), back: z2.string().trim().min(1).max(500) })).mutation(async ({ ctx, input }) => {
+    sendToStudySet: protectedProcedure.input(import_zod2.z.object({ savedStudySetId: import_zod2.z.number().int().positive(), front: import_zod2.z.string().trim().min(1).max(500), back: import_zod2.z.string().trim().min(1).max(500) })).mutation(async ({ ctx, input }) => {
       const access = await getFeatureAccess(ctx.user.id);
-      if (!access.premium) throw new TRPCError4({ code: "FORBIDDEN", message: "\u5358\u8A9E\u30AB\u30FC\u30C9\u9001\u4FE1\u306F\u30D7\u30EC\u30DF\u30A2\u30E0\u6A5F\u80FD\u3067\u3059\u3002\u30B7\u30E7\u30C3\u30D7\u3067\u89E3\u653E\u3067\u304D\u307E\u3059\u3002" });
+      if (!access.premium) throw new import_server4.TRPCError({ code: "FORBIDDEN", message: "\u5358\u8A9E\u30AB\u30FC\u30C9\u9001\u4FE1\u306F\u30D7\u30EC\u30DF\u30A2\u30E0\u6A5F\u80FD\u3067\u3059\u3002\u30B7\u30E7\u30C3\u30D7\u3067\u89E3\u653E\u3067\u304D\u307E\u3059\u3002" });
       try {
         return await sendNewsWordToStudySet(ctx.user.id, input);
       } catch (error) {
         return toUserMessage(error);
       }
     }),
-    record: protectedProcedure.input(z2.object({
-      articleId: z2.number().int().positive(),
-      level: z2.enum(["basic", "standard", "advanced"]),
-      elapsedSeconds: z2.number().int().min(1).max(86400),
-      wordCount: z2.number().int().positive(),
-      correctCount: z2.number().int().min(0).max(3)
+    record: protectedProcedure.input(import_zod2.z.object({
+      articleId: import_zod2.z.number().int().positive(),
+      level: import_zod2.z.enum(["basic", "standard", "advanced"]),
+      elapsedSeconds: import_zod2.z.number().int().min(1).max(86400),
+      wordCount: import_zod2.z.number().int().positive(),
+      correctCount: import_zod2.z.number().int().min(0).max(3)
     })).mutation(async ({ ctx, input }) => saveNewsStudyRecord(ctx.user.id, input)),
     generateNow: protectedProcedure.mutation(async ({ ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError4({ code: "FORBIDDEN", message: "\u5168\u4F53\u7BA1\u7406\u8005\u306E\u307F\u5B9F\u884C\u3067\u304D\u307E\u3059\u3002" });
+      if (ctx.user.role !== "admin") throw new import_server4.TRPCError({ code: "FORBIDDEN", message: "\u5168\u4F53\u7BA1\u7406\u8005\u306E\u307F\u5B9F\u884C\u3067\u304D\u307E\u3059\u3002" });
       return ensureTodayNews();
     }),
     cleanup: protectedProcedure.mutation(async ({ ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError4({ code: "FORBIDDEN", message: "\u5168\u4F53\u7BA1\u7406\u8005\u306E\u307F\u5B9F\u884C\u3067\u304D\u307E\u3059\u3002" });
+      if (ctx.user.role !== "admin") throw new import_server4.TRPCError({ code: "FORBIDDEN", message: "\u5168\u4F53\u7BA1\u7406\u8005\u306E\u307F\u5B9F\u884C\u3067\u304D\u307E\u3059\u3002" });
       return cleanupOldNews();
     })
   }),
   wordbookScan: router({
-    extract: protectedProcedure.input(z2.object({
-      images: z2.array(z2.object({
-        mimeType: z2.enum(["image/jpeg", "image/png", "image/webp"]),
-        data: z2.string().min(100).max(12e6)
+    extract: protectedProcedure.input(import_zod2.z.object({
+      images: import_zod2.z.array(import_zod2.z.object({
+        mimeType: import_zod2.z.enum(["image/jpeg", "image/png", "image/webp"]),
+        data: import_zod2.z.string().min(100).max(12e6)
       })).min(1).max(10)
     })).mutation(async ({ ctx, input }) => {
       const access = await getFeatureAccess(ctx.user.id);
-      if (!await getWordbookScanMode()) throw new TRPCError4({ code: "FORBIDDEN", message: "\u73FE\u5728\u306FAI\u30B9\u30AD\u30E3\u30F3\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093\u3002\u7BA1\u7406\u8005\u304C\u505C\u6B62\u3057\u3066\u3044\u307E\u3059\u3002" });
-      if (!access.aiScan) throw new TRPCError4({ code: "FORBIDDEN", message: "AI\u8AAD\u307F\u53D6\u308A\u306F\u30D7\u30EC\u30DF\u30A2\u30E0\u6A5F\u80FD\u3067\u3059\u3002\u30B7\u30E7\u30C3\u30D7\u3067\u89E3\u653E\u3067\u304D\u307E\u3059\u3002" });
+      if (!await getWordbookScanMode()) throw new import_server4.TRPCError({ code: "FORBIDDEN", message: "\u73FE\u5728\u306FAI\u30B9\u30AD\u30E3\u30F3\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093\u3002\u7BA1\u7406\u8005\u304C\u505C\u6B62\u3057\u3066\u3044\u307E\u3059\u3002" });
+      if (!access.aiScan) throw new import_server4.TRPCError({ code: "FORBIDDEN", message: "AI\u8AAD\u307F\u53D6\u308A\u306F\u30D7\u30EC\u30DF\u30A2\u30E0\u6A5F\u80FD\u3067\u3059\u3002\u30B7\u30E7\u30C3\u30D7\u3067\u89E3\u653E\u3067\u304D\u307E\u3059\u3002" });
       try {
         return await scanWordbookImages(input.images);
       } catch (error) {
-        throw new TRPCError4({ code: "BAD_REQUEST", message: error instanceof Error ? error.message : "AI\u8AAD\u307F\u53D6\u308A\u306B\u5931\u6557\u3057\u307E\u3057\u305F\u3002" });
+        throw new import_server4.TRPCError({ code: "BAD_REQUEST", message: error instanceof Error ? error.message : "AI\u8AAD\u307F\u53D6\u308A\u306B\u5931\u6557\u3057\u307E\u3057\u305F\u3002" });
       }
     })
   }),
@@ -8184,25 +8195,25 @@ var appRouter = router({
       try {
         return await requestPremiumCancellation(ctx.user.id);
       } catch (error) {
-        throw new TRPCError4({ code: "BAD_REQUEST", message: premiumErrorMessage(error instanceof Error ? error.message : "\u89E3\u7D04\u4E88\u7D04\u306B\u5931\u6557\u3057\u307E\u3057\u305F\u3002") });
+        throw new import_server4.TRPCError({ code: "BAD_REQUEST", message: premiumErrorMessage(error instanceof Error ? error.message : "\u89E3\u7D04\u4E88\u7D04\u306B\u5931\u6557\u3057\u307E\u3057\u305F\u3002") });
       }
     })
   }),
   shop: router({
     products: protectedProcedure.query(() => listShopProducts()),
-    buy: protectedProcedure.input(z2.object({ productId: z2.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    buy: protectedProcedure.input(import_zod2.z.object({ productId: import_zod2.z.number().int().positive() })).mutation(async ({ ctx, input }) => {
       try {
         return await purchaseShopProduct(ctx.user.id, input.productId);
       } catch (error) {
-        throw new TRPCError4({ code: "BAD_REQUEST", message: premiumErrorMessage(error instanceof Error ? error.message : "\u30B7\u30E7\u30C3\u30D7\u8CFC\u5165\u306B\u5931\u6557\u3057\u307E\u3057\u305F\u3002") });
+        throw new import_server4.TRPCError({ code: "BAD_REQUEST", message: premiumErrorMessage(error instanceof Error ? error.message : "\u30B7\u30E7\u30C3\u30D7\u8CFC\u5165\u306B\u5931\u6557\u3057\u307E\u3057\u305F\u3002") });
       }
     }),
     manage: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError4({ code: "FORBIDDEN", message: "\u5168\u4F53\u7BA1\u7406\u8005\u306E\u307F\u5229\u7528\u3067\u304D\u307E\u3059\u3002" });
+      if (ctx.user.role !== "admin") throw new import_server4.TRPCError({ code: "FORBIDDEN", message: "\u5168\u4F53\u7BA1\u7406\u8005\u306E\u307F\u5229\u7528\u3067\u304D\u307E\u3059\u3002" });
       return listManageableShopProducts();
     }),
-    update: protectedProcedure.input(z2.object({ productId: z2.number().int().positive(), price: z2.number().int().min(0).optional(), salePrice: z2.number().int().min(0).nullable().optional(), saleLabel: z2.string().max(80).nullable().optional(), active: z2.boolean().optional() })).mutation(async ({ ctx, input }) => {
-      if (ctx.user.role !== "admin") throw new TRPCError4({ code: "FORBIDDEN", message: "\u5168\u4F53\u7BA1\u7406\u8005\u306E\u307F\u5229\u7528\u3067\u304D\u307E\u3059\u3002" });
+    update: protectedProcedure.input(import_zod2.z.object({ productId: import_zod2.z.number().int().positive(), price: import_zod2.z.number().int().min(0).optional(), salePrice: import_zod2.z.number().int().min(0).nullable().optional(), saleLabel: import_zod2.z.string().max(80).nullable().optional(), active: import_zod2.z.boolean().optional() })).mutation(async ({ ctx, input }) => {
+      if (ctx.user.role !== "admin") throw new import_server4.TRPCError({ code: "FORBIDDEN", message: "\u5168\u4F53\u7BA1\u7406\u8005\u306E\u307F\u5229\u7528\u3067\u304D\u307E\u3059\u3002" });
       try {
         return await updateShopProduct(input);
       } catch (error) {
@@ -8268,9 +8279,9 @@ async function createContext(opts) {
 
 // server/_core/app.ts
 function createApp() {
-  const app2 = express();
-  app2.use(express.json({ limit: "50mb" }));
-  app2.use(express.urlencoded({ limit: "50mb", extended: true }));
+  const app2 = (0, import_express.default)();
+  app2.use(import_express.default.json({ limit: "50mb" }));
+  app2.use(import_express.default.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app2);
   registerGoogleOAuthRoutes(app2);
   const runSmartNotificationCron = async (req, res) => {
@@ -8302,7 +8313,7 @@ function createApp() {
   });
   app2.use(
     "/api/trpc",
-    createExpressMiddleware({
+    (0, import_express2.createExpressMiddleware)({
       router: appRouter,
       createContext
     })
@@ -8315,6 +8326,3 @@ var app = createApp();
 function handler(req, res) {
   return app(req, res);
 }
-export {
-  handler as default
-};
