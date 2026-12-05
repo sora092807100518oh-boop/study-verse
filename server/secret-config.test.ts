@@ -24,11 +24,11 @@ describe("smart notification push configuration", () => {
     expect(privateKey).toBeTruthy();
     expect(subject).toBeTruthy();
     const endpoint = new Request("https://studyverse.local/api/smart-notifications/config", {
-      headers: { "x-vapid-public-key": publicKey ?? "", "x-vapid-private-key": privateKey ?? "", "x-vapid-subject": subject ?? "" },
+      headers: { "x-vapid-public-key": publicKey ?? "", "x-vapid-subject": subject ?? "" },
     });
     expect(endpoint.url).toContain("/api/smart-notifications/config");
     expect(endpoint.headers.get("x-vapid-public-key")).toBe(publicKey);
-    expect(endpoint.headers.get("x-vapid-private-key")).toBe(privateKey);
+    expect(privateKey).not.toBe(endpoint.headers.get("x-vapid-private-key"));
     expect(endpoint.headers.get("x-vapid-subject")).toBe(subject);
   });
 });
