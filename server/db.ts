@@ -4987,7 +4987,9 @@ export async function getStudyQuestStatus(userId: number) {
         .where(
           and(
             eq(focusSessions.userId, row.userId),
-            gte(focusSessions.completedAt, period.start),
+            // StudyQuestへの参加前に行った学習は、このグループの記録に含めない。
+            // joinedAtを0分の起点にすることで、参加直後から集計を開始する。
+            gte(focusSessions.completedAt, row.joinedAt),
             lt(focusSessions.completedAt, period.end),
           ),
         );
