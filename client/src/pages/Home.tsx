@@ -1720,10 +1720,10 @@ export function LoginGate({
             <button
               type="button"
               onClick={handleBrandTap}
-              aria-label="StudyVerse"
+              aria-label="Worbit"
               className="cursor-default"
             >
-              StudyVerse
+              Worbit
             </button>
           </h1>
           <p className="login-lead">毎日の学習を、もっと軽やかに。</p>
@@ -1840,7 +1840,7 @@ export function LoginGate({
               >
                 {submitting
                   ? "認証画面へ移動しています。少しお待ちください。"
-                  : "Googleの認証後、このStudyVerseへ戻ります。"}
+                  : "Googleの認証後、このWorbitへ戻ります。"}
               </p>
             </div>
           ) : (
@@ -2143,7 +2143,7 @@ export function Header({
             <div>
               <p className="text-sm font-extrabold tracking-[-.04em]">{page}</p>
               <p className="font-mono text-[9px] tracking-[.16em] text-cyan-200">
-                STUDYVERSE
+                WORBIT
               </p>
             </div>
           </div>
@@ -7674,7 +7674,7 @@ function SmartNotificationControls() {
         開始と終了が同じ場合は終日。終了が開始より前の場合は日をまたいで通知します。
       </p>
       <p className="mt-2 rounded-lg bg-muted/50 px-2.5 py-2 text-[10px] leading-4 text-muted-foreground">
-        iPhoneはiOS 16.4以降で、ホーム画面に追加したStudyVerseから通知を許可してください。Androidは対応ブラウザで通知を許可すると利用できます。
+        iPhoneはiOS 16.4以降で、ホーム画面に追加したWorbitから通知を許可してください。Androidは対応ブラウザで通知を許可すると利用できます。
       </p>
       <button
         type="button"
@@ -7826,7 +7826,7 @@ function MaintenanceScreen({
     <main className="relative grid min-h-screen place-items-center overflow-hidden bg-slate-100 px-5 py-10 text-slate-900">
       <section className="relative z-10 w-full max-w-md rounded-[30px] border border-slate-200 bg-white p-7 text-center shadow-xl">
         <p className="text-[10px] font-bold uppercase tracking-[.22em] text-cyan-700">
-          studyverse
+          Worbit
         </p>
         <h1 className="mt-3 text-2xl font-extrabold">ただいま停止中です</h1>
         <p className="mt-3 text-sm leading-7 text-slate-600">
@@ -8639,7 +8639,7 @@ export default function Home() {
     pinSession.data?.classroom.name === "個人利用" ||
     pinSession.data?.classroom.name === "個人学習";
   const title: Record<NavKey, string> = {
-    home: "StudyVerse",
+    home: "Worbit",
     books: "単語帳",
     cards: "単語カード",
     market: "マーケット",

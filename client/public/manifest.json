@@ -1,7 +1,7 @@
 {
-  "name": "StudyVerse",
-  "short_name": "StudyVerse",
-  "description": "StudyVerse — 自分のペースで学びを続ける学習空間",
+  "name": "Worbit",
+  "short_name": "Worbit",
+  "description": "Worbit — 自分のペースで学びを続ける学習空間",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#070d20",

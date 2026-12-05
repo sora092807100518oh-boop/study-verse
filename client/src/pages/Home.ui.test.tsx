@@ -482,9 +482,9 @@ describe("OAuthログイン画面", () => {
       screen.getByRole("button", { name: "学校IDを読み取る" })
     ).toBeTruthy();
   });
-  it("新規ログイン画面はStudyVerseの名前とログイン操作を表示する", () => {
+  it("新規ログイン画面はWorbitの名前とログイン操作を表示する", () => {
     render(<LoginGate {...gateProps} hasExistingSession />);
-    expect(screen.getByRole("heading", { name: "StudyVerse" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Worbit" })).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Googleでログイン" })
     ).toBeTruthy();

@@ -4659,7 +4659,7 @@ async function sendSmartNotificationForSettings(
     return { sent: 0, skipped: "configuration", wordId: word.id } as const;
   }
   const payload = JSON.stringify({
-    title: `StudyVerse｜${book.title}`,
+    title: `Worbit｜${book.title}`,
     body: settings.direction === "question" ? word.front : word.back,
     answer: settings.direction === "question" ? word.back : word.front,
     direction: settings.direction,
@@ -5113,7 +5113,7 @@ function normalizeCoinTransfer(
   if (!record) throw new Error("COIN_TRANSFER_NOT_FOUND");
   return {
     ...record.transfer,
-    senderName: record.senderName ?? "StudyVerse利用者",
+    senderName: record.senderName ?? "Worbit利用者",
     isExpired: record.transfer.expiresAt.getTime() <= Date.now(),
   };
 }

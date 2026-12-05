@@ -135,7 +135,7 @@ export function CoinSharePanel({ balance, onClose }: CoinSharePanelProps) {
   const handleDetected = (raw: string) => {
     const parsed = parseCoinQr(raw);
     if (!parsed) {
-      toast.error("StudyVerseのコイン送金QRではありません。");
+      toast.error("Worbitのコイン送金QRではありません。");
       setScannerOpen(false);
       return;
     }

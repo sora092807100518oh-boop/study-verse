@@ -29,7 +29,7 @@ const words = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 const topicKey = (title: string) => title.toLowerCase().replace(/[^a-z0-9ぁ-んァ-ヶ一-龠]+/g, " ").split(/\s+/).filter(Boolean).slice(0, 18).join(" ");
 
 async function fetchFeed(name: string, url: string) {
-  const response = await fetch(url, { headers: { "user-agent": "StudyVerse News Reader/1.0" } });
+  const response = await fetch(url, { headers: { "user-agent": "Worbit News Reader/1.0" } });
   if (!response.ok) throw new Error(`RSS取得失敗: ${name}`);
   const xml = await response.text();
   return Array.from(xml.matchAll(/<item[\s\S]*?<\/item>/gi)).map(item => {

@@ -286,7 +286,7 @@ input:focus-visible {
   }
 }
 
-/* StudyVerse editorial refresh: calm paper, ink, and soft learning accents */
+/* Worbit editorial refresh: calm paper, ink, and soft learning accents */
 :root {
   --ink: #26334a;
   --soft-ink: #66738a;
@@ -1919,7 +1919,7 @@ input:focus-visible {
   }
 }
 
-/* StudyVerse introduction page */
+/* Worbit introduction page */
 .intro-page {
   min-height: 100svh;
   overflow: hidden;

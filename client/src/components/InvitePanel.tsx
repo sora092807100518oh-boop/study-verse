@@ -28,7 +28,7 @@ export function InvitePanel() {
   }, [current.data]);
   const url = useMemo(() => siteUrl.data || (typeof window !== "undefined" ? window.location.origin : ""), [siteUrl.data]);
   const message = issued
-    ? `【StudyVerse】への招待が届いています。\n新規登録時に以下のコードを入力すると、招待した方・された方の両方に【${BENEFIT}】が付与されます。\n■ 招待コード：【${issued.code}】\n■ 有効期限：【${formatExpiry(issued.expiresAt)}】まで（1回限り）\n▼ サイトはこちら\n${url}`
+    ? `【Worbit】への招待が届いています。\n新規登録時に以下のコードを入力すると、招待した方・された方の両方に【${BENEFIT}】が付与されます。\n■ 招待コード：【${issued.code}】\n■ 有効期限：【${formatExpiry(issued.expiresAt)}】まで（1回限り）\n▼ サイトはこちら\n${url}`
     : "";
   const issue = async () => {
     try {
@@ -92,7 +92,7 @@ export function InvitePage({ onBack }: { onBack: () => void }) {
           <div>
             <p className="eyebrow">invite friends</p>
             <h1 className="mt-1 text-xl font-extrabold">友達招待</h1>
-            <p className="mt-1 text-xs leading-5 text-slate-400">招待コードを発行して、友達と一緒にStudyVerseを始めよう。</p>
+            <p className="mt-1 text-xs leading-5 text-slate-400">招待コードを発行して、友達と一緒にWorbitを始めよう。</p>
           </div>
         </div>
       </section>

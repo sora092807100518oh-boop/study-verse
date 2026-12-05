@@ -1,8 +1,8 @@
-# StudyVerse Design Direction
+# Worbit Design Direction
 
 ## Product interpretation
 
-StudyVerse is designed as a **student-first learning cockpit**, not a generic dashboard. The experience starts at a compact PIN entry and unfolds into a calm, luminous study space where the student’s next action is always visually obvious. The initial implementation will make the core learning flows interactive and will use clearly labeled setup states for external services that are not yet configured.
+Worbit is designed as a **student-first learning cockpit**, not a generic dashboard. The experience starts at a compact PIN entry and unfolds into a calm, luminous study space where the student’s next action is always visually obvious. The initial implementation will make the core learning flows interactive and will use clearly labeled setup states for external services that are not yet configured.
 
 ## Visual system
 

@@ -652,7 +652,7 @@ export const appRouter = router({
                   name: `smart-notifications-${ctx.user.id}`,
                   cron: "0 0 * * * *",
                   path: "/api/scheduled/smart-notifications",
-                  description: "StudyVerse smart notification learning",
+                  description: "Worbit smart notification learning",
                 },
                 sessionToken
               );
