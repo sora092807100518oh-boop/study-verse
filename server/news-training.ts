@@ -19,10 +19,10 @@ const FEEDS = [
   ["VOX", "https://www.vox.com/rss/index.xml"],
 ] as const;
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
-const levelSpec: Record<NewsLevel, { min: number; max: number; label: string }> = {
-  basic: { min: 150, max: 250, label: "基本（中学・英検3級）" },
-  standard: { min: 400, max: 600, label: "標準（共通テスト・英検2級）" },
-  advanced: { min: 700, max: 1000, label: "応用（難関私大・英検準1級）" },
+const levelSpec: Record<NewsLevel, { min: number; max: number; target: string; label: string }> = {
+  basic: { min: 150, max: 250, target: "150〜250語程度。短い段落を3〜4段落", label: "基本（中学・英検3級）" },
+  standard: { min: 250, max: 600, target: "450〜600語程度。内容を詳しく説明する5〜7段落", label: "標準（共通テスト・英検2級）" },
+  advanced: { min: 350, max: 800, target: "600〜800語程度。背景・因果関係・複数の視点を含む7〜10段落", label: "応用（難関私大・英検準1級）" },
 };
 const todayJst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo" }).format(new Date());
 const cleanXml = (value: string) => value.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
@@ -66,7 +66,7 @@ function parseGeminiJson(text: string) {
 async function generateLesson(source: { title: string; summary: string }, level: NewsLevel) {
   if (!ENV.geminiApiKey) throw new Error("GEMINI_API_KEYが設定されていません");
   const spec = levelSpec[level];
-  const prompt = `You are an English teaching editor. Based only on this RSS item, create a ${spec.label} reading lesson. Return JSON only with keys body, translation, quizzes. body must be natural English between ${spec.min} and ${spec.max} words and retain important proper nouns. translation is a complete natural Japanese translation. quizzes must be exactly 3 four-choice questions: main idea, detail, inference. Each quiz has question, choices (exactly 4 strings), answer (0-3), explanation in Japanese. Never invent facts beyond the source.\nTITLE: ${source.title}\nSOURCE SUMMARY: ${source.summary}`;
+  const prompt = `You are an English teaching editor. Based only on this RSS item, create a ${spec.label} reading lesson. Return JSON only with keys body, translation, quizzes. Aim for ${spec.target}. The minimum validation length is ${spec.min} words, so do not produce an extremely short summary. Organize the body into the requested number of paragraphs, with natural transitions and enough detail for the level. Retain important proper nouns and explain relevant background, causes, effects, and viewpoints when appropriate. translation is a complete natural Japanese translation. quizzes must be exactly 3 four-choice questions: main idea, detail, inference. Each quiz has question, choices (exactly 4 strings), answer (0-3), explanation in Japanese. Never invent facts beyond the source.\nTITLE: ${source.title}\nSOURCE SUMMARY: ${source.summary}`;
   for (let attempt = 1; attempt <= 3; attempt++) {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.25, responseMimeType: "application/json" } }),

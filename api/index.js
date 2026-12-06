@@ -6004,9 +6004,9 @@ var FEEDS = [
 ];
 var GEMINI_MODEL = "gemini-3.5-flash-lite";
 var levelSpec = {
-  basic: { min: 150, max: 250, label: "\u57FA\u672C\uFF08\u4E2D\u5B66\u30FB\u82F1\u691C3\u7D1A\uFF09" },
-  standard: { min: 400, max: 600, label: "\u6A19\u6E96\uFF08\u5171\u901A\u30C6\u30B9\u30C8\u30FB\u82F1\u691C2\u7D1A\uFF09" },
-  advanced: { min: 700, max: 1e3, label: "\u5FDC\u7528\uFF08\u96E3\u95A2\u79C1\u5927\u30FB\u82F1\u691C\u6E961\u7D1A\uFF09" }
+  basic: { min: 150, max: 250, target: "150\u301C250\u8A9E\u7A0B\u5EA6\u3002\u77ED\u3044\u6BB5\u843D\u30923\u301C4\u6BB5\u843D", label: "\u57FA\u672C\uFF08\u4E2D\u5B66\u30FB\u82F1\u691C3\u7D1A\uFF09" },
+  standard: { min: 250, max: 600, target: "450\u301C600\u8A9E\u7A0B\u5EA6\u3002\u5185\u5BB9\u3092\u8A73\u3057\u304F\u8AAC\u660E\u3059\u308B5\u301C7\u6BB5\u843D", label: "\u6A19\u6E96\uFF08\u5171\u901A\u30C6\u30B9\u30C8\u30FB\u82F1\u691C2\u7D1A\uFF09" },
+  advanced: { min: 350, max: 800, target: "600\u301C800\u8A9E\u7A0B\u5EA6\u3002\u80CC\u666F\u30FB\u56E0\u679C\u95A2\u4FC2\u30FB\u8907\u6570\u306E\u8996\u70B9\u3092\u542B\u30807\u301C10\u6BB5\u843D", label: "\u5FDC\u7528\uFF08\u96E3\u95A2\u79C1\u5927\u30FB\u82F1\u691C\u6E961\u7D1A\uFF09" }
 };
 var todayJst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo" }).format(/* @__PURE__ */ new Date());
 var cleanXml = (value) => value.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
@@ -6047,7 +6047,7 @@ function parseGeminiJson(text2) {
 async function generateLesson(source, level) {
   if (!ENV.geminiApiKey) throw new Error("GEMINI_API_KEY\u304C\u8A2D\u5B9A\u3055\u308C\u3066\u3044\u307E\u305B\u3093");
   const spec = levelSpec[level];
-  const prompt = `You are an English teaching editor. Based only on this RSS item, create a ${spec.label} reading lesson. Return JSON only with keys body, translation, quizzes. body must be natural English between ${spec.min} and ${spec.max} words and retain important proper nouns. translation is a complete natural Japanese translation. quizzes must be exactly 3 four-choice questions: main idea, detail, inference. Each quiz has question, choices (exactly 4 strings), answer (0-3), explanation in Japanese. Never invent facts beyond the source.
+  const prompt = `You are an English teaching editor. Based only on this RSS item, create a ${spec.label} reading lesson. Return JSON only with keys body, translation, quizzes. Aim for ${spec.target}. The minimum validation length is ${spec.min} words, so do not produce an extremely short summary. Organize the body into the requested number of paragraphs, with natural transitions and enough detail for the level. Retain important proper nouns and explain relevant background, causes, effects, and viewpoints when appropriate. translation is a complete natural Japanese translation. quizzes must be exactly 3 four-choice questions: main idea, detail, inference. Each quiz has question, choices (exactly 4 strings), answer (0-3), explanation in Japanese. Never invent facts beyond the source.
 TITLE: ${source.title}
 SOURCE SUMMARY: ${source.summary}`;
   for (let attempt = 1; attempt <= 3; attempt++) {
