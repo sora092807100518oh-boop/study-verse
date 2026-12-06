@@ -6002,7 +6002,7 @@ var FEEDS = [
   ["The Guardian", "https://www.theguardian.com/world/rss"],
   ["VOX", "https://www.vox.com/rss/index.xml"]
 ];
-var GEMINI_MODEL = "gemini-2.5-flash";
+var GEMINI_MODEL = "gemini-3.5-flash-lite";
 var levelSpec = {
   basic: { min: 150, max: 250, label: "\u57FA\u672C\uFF08\u4E2D\u5B66\u30FB\u82F1\u691C3\u7D1A\uFF09" },
   standard: { min: 400, max: 600, label: "\u6A19\u6E96\uFF08\u5171\u901A\u30C6\u30B9\u30C8\u30FB\u82F1\u691C2\u7D1A\uFF09" },
@@ -6168,7 +6168,7 @@ async function cleanupOldNews() {
 }
 
 // server/wordbook-scan.ts
-var GEMINI_MODEL2 = "gemini-2.5-flash";
+var GEMINI_MODEL2 = "gemini-3.5-flash-lite";
 function cleanWord(value) {
   return value.replace(/^\s*(?:\d+|[.)\-])\s*/, "").replace(/\[[^\]]*\]|\([^)]*\)/g, "").replace(/[^A-Za-z][^A-Za-z' -]*$/g, "").replace(/\s+/g, " ").trim();
 }

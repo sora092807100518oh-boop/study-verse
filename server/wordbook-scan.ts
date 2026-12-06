@@ -2,7 +2,7 @@ import { ENV } from "./_core/env";
 
 type ScanImage = { mimeType: string; data: string };
 export type ScannedWordPair = { word: string; meaning: string };
-const GEMINI_MODEL = "gemini-2.5-flash";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 function cleanWord(value: string) {
   return value.replace(/^\s*(?:\d+|[.)\-])\s*/, "").replace(/\[[^\]]*\]|\([^)]*\)/g, "").replace(/[^A-Za-z][^A-Za-z' -]*$/g, "").replace(/\s+/g, " ").trim();

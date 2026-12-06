@@ -18,7 +18,7 @@ const FEEDS = [
   ["The Guardian", "https://www.theguardian.com/world/rss"],
   ["VOX", "https://www.vox.com/rss/index.xml"],
 ] as const;
-const GEMINI_MODEL = "gemini-2.5-flash";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const levelSpec: Record<NewsLevel, { min: number; max: number; label: string }> = {
   basic: { min: 150, max: 250, label: "基本（中学・英検3級）" },
   standard: { min: 400, max: 600, label: "標準（共通テスト・英検2級）" },
