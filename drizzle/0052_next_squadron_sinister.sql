@@ -1,0 +1,1 @@
+ALTER TABLE `marketTerms` ADD `content` mediumtext;

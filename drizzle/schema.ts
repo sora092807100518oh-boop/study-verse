@@ -543,6 +543,7 @@ export const marketItems = mysqlTable("marketItems", {
 export const marketTerms = mysqlTable("marketTerms", {
   id: int("id").autoincrement().primaryKey(),
   title: varchar("title", { length: 160 }).notNull(),
+  content: mediumtext("content"),
   fileName: varchar("fileName", { length: 255 }).notNull(),
   fileUrl: varchar("fileUrl", { length: 2048 }).notNull(),
   storageKey: varchar("storageKey", { length: 512 }).notNull(),

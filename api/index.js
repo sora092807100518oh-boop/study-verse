@@ -542,6 +542,7 @@ var marketItems = (0, import_mysql_core.mysqlTable)("marketItems", {
 var marketTerms = (0, import_mysql_core.mysqlTable)("marketTerms", {
   id: (0, import_mysql_core.int)("id").autoincrement().primaryKey(),
   title: (0, import_mysql_core.varchar)("title", { length: 160 }).notNull(),
+  content: (0, import_mysql_core.mediumtext)("content"),
   fileName: (0, import_mysql_core.varchar)("fileName", { length: 255 }).notNull(),
   fileUrl: (0, import_mysql_core.varchar)("fileUrl", { length: 2048 }).notNull(),
   storageKey: (0, import_mysql_core.varchar)("storageKey", { length: 512 }).notNull(),
@@ -4569,6 +4570,28 @@ async function uploadMarketTerm(userId, input) {
   });
   return { id: inserted[0]?.id, url: uploaded.url };
 }
+async function createMarketTermText(userId, input) {
+  const db = await assertSiteAdmin(userId);
+  const title = input.title.trim();
+  const content = input.content.trim();
+  if (!title || !content) throw new Error("MARKET_TERM_TEXT_INVALID");
+  const inserted = await db.insert(marketTerms).values({
+    title,
+    content,
+    fileName: "\u672C\u6587\u5165\u529B",
+    fileUrl: "",
+    storageKey: "",
+    mimeType: "text/plain",
+    uploadedBy: userId
+  }).$returningId();
+  await writeActivity({
+    actorUserId: userId,
+    category: "classroom",
+    action: "marketTerms.created",
+    details: title
+  });
+  return { id: inserted[0]?.id };
+}
 async function deleteMarketTerm(userId, termId) {
   const db = await assertSiteAdmin(userId);
   await db.delete(marketTermConsents).where((0, import_drizzle_orm.eq)(marketTermConsents.termId, termId));
@@ -7604,6 +7627,18 @@ var appRouter = router({
       ).mutation(async ({ ctx, input }) => {
         try {
           return await uploadMarketTerm(ctx.user.id, input);
+        } catch (error) {
+          return toUserMessage(error);
+        }
+      }),
+      createText: protectedProcedure.input(
+        import_zod2.z.object({
+          title: import_zod2.z.string().trim().min(1).max(160),
+          content: import_zod2.z.string().trim().min(1).max(1e5)
+        })
+      ).mutation(async ({ ctx, input }) => {
+        try {
+          return await createMarketTermText(ctx.user.id, input);
         } catch (error) {
           return toUserMessage(error);
         }

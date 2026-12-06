@@ -5353,6 +5353,35 @@ export async function uploadMarketTerm(
   return { id: inserted[0]?.id, url: uploaded.url };
 }
 
+export async function createMarketTermText(
+  userId: number,
+  input: { title: string; content: string }
+) {
+  const db = await assertSiteAdmin(userId);
+  const title = input.title.trim();
+  const content = input.content.trim();
+  if (!title || !content) throw new Error("MARKET_TERM_TEXT_INVALID");
+  const inserted = await db
+    .insert(marketTerms)
+    .values({
+      title,
+      content,
+      fileName: "本文入力",
+      fileUrl: "",
+      storageKey: "",
+      mimeType: "text/plain",
+      uploadedBy: userId,
+    })
+    .$returningId();
+  await writeActivity({
+    actorUserId: userId,
+    category: "classroom",
+    action: "marketTerms.created",
+    details: title,
+  });
+  return { id: inserted[0]?.id };
+}
+
 export async function deleteMarketTerm(userId: number, termId: number) {
   const db = await assertSiteAdmin(userId);
   await db

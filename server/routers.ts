@@ -22,6 +22,7 @@ import {
   createAnnouncement,
   createCalendarEvent,
   createClassroom,
+  createMarketTermText,
   createPinAccount,
   createRecommendedTest,
   createSiteAdminSession,
@@ -1657,6 +1658,20 @@ export const appRouter = router({
         .mutation(async ({ ctx, input }) => {
           try {
             return await uploadMarketTerm(ctx.user.id, input);
+          } catch (error) {
+            return toUserMessage(error);
+          }
+        }),
+      createText: protectedProcedure
+        .input(
+          z.object({
+            title: z.string().trim().min(1).max(160),
+            content: z.string().trim().min(1).max(100_000),
+          })
+        )
+        .mutation(async ({ ctx, input }) => {
+          try {
+            return await createMarketTermText(ctx.user.id, input);
           } catch (error) {
             return toUserMessage(error);
           }
