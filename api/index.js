@@ -6050,7 +6050,7 @@ async function generateLesson(source, level) {
 TITLE: ${source.title}
 SOURCE SUMMARY: ${source.summary}`;
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.25, responseMimeType: "application/json" } })
@@ -6070,7 +6070,7 @@ SOURCE SUMMARY: ${source.summary}`;
   }
   throw new Error("\u751F\u6210\u306B\u5931\u6557\u3057\u307E\u3057\u305F");
 }
-async function ensureTodayNews() {
+async function ensureTodayArticle() {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const day = todayJst();
@@ -6080,6 +6080,23 @@ async function ensureTodayNews() {
     await db.insert(newsArticles).values({ publishDay: day, ...source });
     return (await db.select().from(newsArticles).where((0, import_drizzle_orm3.eq)(newsArticles.sourceUrl, source.sourceUrl)).limit(1))[0];
   })();
+  return article;
+}
+async function ensureTodayLesson(level) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const article = await ensureTodayArticle();
+  const existing = (await db.select().from(newsLessons).where((0, import_drizzle_orm3.and)((0, import_drizzle_orm3.eq)(newsLessons.articleId, article.id), (0, import_drizzle_orm3.eq)(newsLessons.level, level))).limit(1))[0];
+  if (!existing) {
+    const generated = await generateLesson(article, level);
+    await db.insert(newsLessons).values({ articleId: article.id, level, body: generated.body, translation: generated.translation, quizJson: JSON.stringify(generated.quizzes), wordCount: generated.wordCount });
+  }
+  return getNewsById(article.id);
+}
+async function ensureTodayNews() {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const article = await ensureTodayArticle();
   const lessons = await db.select().from(newsLessons).where((0, import_drizzle_orm3.eq)(newsLessons.articleId, article.id));
   for (const level of ["basic", "standard", "advanced"]) {
     if (!lessons.some((lesson) => lesson.level === level)) {
@@ -6167,7 +6184,7 @@ async function scanWordbookImages(images) {
     ])
   ];
   for (let attempt = 1; attempt <= 3; attempt += 1) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } })
@@ -8187,6 +8204,10 @@ var appRouter = router({
     today: protectedProcedure.query(async ({ ctx }) => {
       await consumeTodayTopicDay(ctx.user.id);
       return ensureTodayNews();
+    }),
+    generateLevel: protectedProcedure.input(import_zod2.z.object({ level: import_zod2.z.enum(["basic", "standard", "advanced"]) })).mutation(async ({ ctx, input }) => {
+      await consumeTodayTopicDay(ctx.user.id);
+      return ensureTodayLesson(input.level);
     }),
     archive: protectedProcedure.query(async ({ ctx }) => {
       const access = await getFeatureAccess(ctx.user.id);

@@ -155,6 +155,7 @@ import { getSiteAdminSession } from "./db";
 import { revokeGoogleSession } from "./google-auth";
 import {
   cleanupOldNews,
+  ensureTodayLesson,
   ensureTodayNews,
   getNewsById,
   listNewsArchive,
@@ -2308,6 +2309,12 @@ export const appRouter = router({
   }),
   newsTraining: router({
     today: protectedProcedure.query(async ({ ctx }) => { await consumeTodayTopicDay(ctx.user.id); return ensureTodayNews(); }),
+    generateLevel: protectedProcedure
+      .input(z.object({ level: z.enum(["basic", "standard", "advanced"]) }))
+      .mutation(async ({ ctx, input }) => {
+        await consumeTodayTopicDay(ctx.user.id);
+        return ensureTodayLesson(input.level);
+      }),
     archive: protectedProcedure.query(async ({ ctx }) => { const access = await getFeatureAccess(ctx.user.id); if (!access.premium) throw new TRPCError({ code: "FORBIDDEN", message: "アーカイブはプレミアム機能です。" }); return listNewsArchive(); }),
     article: protectedProcedure
       .input(z.object({ articleId: z.number().int().positive() }))

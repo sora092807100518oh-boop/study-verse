@@ -67,7 +67,7 @@ async function generateLesson(source: { title: string; summary: string }, level:
   const spec = levelSpec[level];
   const prompt = `You are an English teaching editor. Based only on this RSS item, create a ${spec.label} reading lesson. Return JSON only with keys body, translation, quizzes. body must be natural English between ${spec.min} and ${spec.max} words and retain important proper nouns. translation is a complete natural Japanese translation. quizzes must be exactly 3 four-choice questions: main idea, detail, inference. Each quiz has question, choices (exactly 4 strings), answer (0-3), explanation in Japanese. Never invent facts beyond the source.\nTITLE: ${source.title}\nSOURCE SUMMARY: ${source.summary}`;
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.25, responseMimeType: "application/json" } }),
     });
     if (!response.ok) throw new Error(`Gemini API error ${response.status}`);
@@ -86,7 +86,7 @@ async function generateLesson(source: { title: string; summary: string }, level:
   throw new Error("生成に失敗しました");
 }
 
-export async function ensureTodayNews() {
+export async function ensureTodayArticle() {
   const db = await getDb();
   if (!db) throw new Error("DATABASE_UNAVAILABLE");
   const day = todayJst();
@@ -96,6 +96,25 @@ export async function ensureTodayNews() {
     await db.insert(newsArticles).values({ publishDay: day, ...source });
     return (await db.select().from(newsArticles).where(eq(newsArticles.sourceUrl, source.sourceUrl)).limit(1))[0]!;
   })();
+  return article;
+}
+
+export async function ensureTodayLesson(level: NewsLevel) {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const article = await ensureTodayArticle();
+  const existing = (await db.select().from(newsLessons).where(and(eq(newsLessons.articleId, article.id), eq(newsLessons.level, level))).limit(1))[0];
+  if (!existing) {
+    const generated = await generateLesson(article, level);
+    await db.insert(newsLessons).values({ articleId: article.id, level, body: generated.body, translation: generated.translation, quizJson: JSON.stringify(generated.quizzes), wordCount: generated.wordCount });
+  }
+  return getNewsById(article.id);
+}
+
+export async function ensureTodayNews() {
+  const db = await getDb();
+  if (!db) throw new Error("DATABASE_UNAVAILABLE");
+  const article = await ensureTodayArticle();
   const lessons = await db.select().from(newsLessons).where(eq(newsLessons.articleId, article.id));
   for (const level of ["basic", "standard", "advanced"] as NewsLevel[]) {
     if (!lessons.some(lesson => lesson.level === level)) {
