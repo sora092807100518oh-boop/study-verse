@@ -6002,6 +6002,7 @@ var FEEDS = [
   ["The Guardian", "https://www.theguardian.com/world/rss"],
   ["VOX", "https://www.vox.com/rss/index.xml"]
 ];
+var GEMINI_MODEL = "gemini-2.5-flash";
 var levelSpec = {
   basic: { min: 150, max: 250, label: "\u57FA\u672C\uFF08\u4E2D\u5B66\u30FB\u82F1\u691C3\u7D1A\uFF09" },
   standard: { min: 400, max: 600, label: "\u6A19\u6E96\uFF08\u5171\u901A\u30C6\u30B9\u30C8\u30FB\u82F1\u691C2\u7D1A\uFF09" },
@@ -6050,12 +6051,15 @@ async function generateLesson(source, level) {
 TITLE: ${source.title}
 SOURCE SUMMARY: ${source.summary}`;
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.25, responseMimeType: "application/json" } })
     });
-    if (!response.ok) throw new Error(`Gemini API error ${response.status}`);
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 800);
+      throw new Error(`Gemini API error ${response.status}: ${detail}`);
+    }
     const payload = await response.json();
     const text2 = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
     try {
@@ -6164,6 +6168,7 @@ async function cleanupOldNews() {
 }
 
 // server/wordbook-scan.ts
+var GEMINI_MODEL2 = "gemini-2.5-flash";
 function cleanWord(value) {
   return value.replace(/^\s*(?:\d+|[.)\-])\s*/, "").replace(/\[[^\]]*\]|\([^)]*\)/g, "").replace(/[^A-Za-z][^A-Za-z' -]*$/g, "").replace(/\s+/g, " ").trim();
 }
@@ -6184,12 +6189,15 @@ async function scanWordbookImages(images) {
     ])
   ];
   for (let attempt = 1; attempt <= 3; attempt += 1) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL2}:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } })
     });
-    if (!response.ok) throw new Error(`Gemini API error ${response.status}`);
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 800);
+      throw new Error(`Gemini API error ${response.status}: ${detail}`);
+    }
     const payload = await response.json();
     const text2 = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
     try {

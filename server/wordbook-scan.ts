@@ -2,6 +2,7 @@ import { ENV } from "./_core/env";
 
 type ScanImage = { mimeType: string; data: string };
 export type ScannedWordPair = { word: string; meaning: string };
+const GEMINI_MODEL = "gemini-2.5-flash";
 
 function cleanWord(value: string) {
   return value.replace(/^\s*(?:\d+|[.)\-])\s*/, "").replace(/\[[^\]]*\]|\([^)]*\)/g, "").replace(/[^A-Za-z][^A-Za-z' -]*$/g, "").replace(/\s+/g, " ").trim();
@@ -24,12 +25,15 @@ export async function scanWordbookImages(images: ScanImage[]) {
     ]),
   ];
   for (let attempt = 1; attempt <= 3; attempt += 1) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } }),
     });
-    if (!response.ok) throw new Error(`Gemini API error ${response.status}`);
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 800);
+      throw new Error(`Gemini API error ${response.status}: ${detail}`);
+    }
     const payload = await response.json() as any;
     const text = payload.candidates?.[0]?.content?.parts?.map((part: any) => part.text ?? "").join("") ?? "";
     try {

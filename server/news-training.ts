@@ -18,6 +18,7 @@ const FEEDS = [
   ["The Guardian", "https://www.theguardian.com/world/rss"],
   ["VOX", "https://www.vox.com/rss/index.xml"],
 ] as const;
+const GEMINI_MODEL = "gemini-2.5-flash";
 const levelSpec: Record<NewsLevel, { min: number; max: number; label: string }> = {
   basic: { min: 150, max: 250, label: "基本（中学・英検3級）" },
   standard: { min: 400, max: 600, label: "標準（共通テスト・英検2級）" },
@@ -67,10 +68,13 @@ async function generateLesson(source: { title: string; summary: string }, level:
   const spec = levelSpec[level];
   const prompt = `You are an English teaching editor. Based only on this RSS item, create a ${spec.label} reading lesson. Return JSON only with keys body, translation, quizzes. body must be natural English between ${spec.min} and ${spec.max} words and retain important proper nouns. translation is a complete natural Japanese translation. quizzes must be exactly 3 four-choice questions: main idea, detail, inference. Each quiz has question, choices (exactly 4 strings), answer (0-3), explanation in Japanese. Never invent facts beyond the source.\nTITLE: ${source.title}\nSOURCE SUMMARY: ${source.summary}`;
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(ENV.geminiApiKey)}`, {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.25, responseMimeType: "application/json" } }),
     });
-    if (!response.ok) throw new Error(`Gemini API error ${response.status}`);
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 800);
+      throw new Error(`Gemini API error ${response.status}: ${detail}`);
+    }
     const payload = await response.json() as any;
     const text = payload.candidates?.[0]?.content?.parts?.map((part: any) => part.text ?? "").join("") ?? "";
     try {
